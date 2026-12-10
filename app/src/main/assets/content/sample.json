@@ -1,5 +1,5 @@
 {
-  "contentVersion": 3,
+  "contentVersion": 5,
   "startLocationId": "player_home_start",
   "scenes": [
     {
@@ -3916,6 +3916,7 @@
         ]
       },
       "services": [
+        "SHOP",
         "MESSAGE",
         "TRAINING",
         "SECT"
@@ -4062,7 +4063,7 @@
         ]
       },
       "services": [
-        "ARMOUR",
+        "SHOP",
         "FIND"
       ]
     },
@@ -4133,7 +4134,78 @@
         ]
       },
       "services": [
+        "SHOP",
         "HERBS"
+      ]
+    },
+    {
+      "id": "town_trial_opponent",
+      "name": "试武对手",
+      "locationId": "town_trial_platform",
+      "morality": 35,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "在试武台前招呼",
+            "text": "在台下说就好。台上的人要看得见四边，边沿多留一步。"
+          },
+          {
+            "title": "问现在能否上台试武",
+            "text": "师门接引有记录。先核到哪一步了，你再决定这场上不上。",
+            "service": "TRIAL"
+          },
+          {
+            "title": "问一般要备什么护具",
+            "text": "衣带先系牢，护腕别打滑。穿平日用惯的，上台双脚才有准头。"
+          },
+          {
+            "title": "问正式试武怎么开始",
+            "text": "由你自己确认参加。上了北台，我就照正式试武的规矩出手。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "问他过去守哪条路",
+            "text": "镇外赶车的人走那段石路。风大时看不清尘土后面的车，我便先听车轮。"
+          },
+          {
+            "title": "看看这一场的试武安排",
+            "text": "凭牌和任务都有着落。你现在走到哪一步，在试武安排里看得清。",
+            "service": "TRIAL"
+          },
+          {
+            "title": "问他上台前最在意什么",
+            "text": "把袖口收好，走两步试试。到了台上，心思得放在脚下。"
+          },
+          {
+            "title": "问他和师父各管什么",
+            "text": "师父教人把练习一遍遍做熟。我在台上看，真遇到变化，你会怎么应。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "请他说实话看自己练得如何",
+            "text": "真要我说，先看你怎么站。心里一急，手上那点熟练就顾不过来了。"
+          },
+          {
+            "title": "请他帮忙核对本场试武",
+            "text": "你我虽然熟，台上的单子也得核一遍。条件齐了，你点头我便上台。",
+            "service": "TRIAL"
+          },
+          {
+            "title": "问他怎么练慢步",
+            "text": "从空地一头慢慢走到另一头，脚落下来心里清楚。练久了，遇上急事才站得住。"
+          },
+          {
+            "title": "聊他护路时怎么带新人",
+            "text": "我让他过窄桥时替我数车。数得稳了，才带他走下一趟长路。"
+          }
+        ]
+      },
+      "services": [
+        "TRIAL"
       ]
     }
   ],
@@ -4237,6 +4309,36 @@
           "completionText": "陪练说，今日东侧练拳，北台留给正式试武。回去告诉师父。"
         }
       ]
+    },
+    {
+      "id": "training_yard_trial",
+      "name": "校场试武",
+      "giverNpcId": "sample_master",
+      "turnInNpcId": "sample_master",
+      "requiresIntroduction": true,
+      "turnInItems": [
+        {
+          "itemId": "trial_token",
+          "quantity": 1
+        }
+      ],
+      "objectives": [
+        {
+          "id": "win_trial",
+          "name": "击败试武对手并领取凭牌",
+          "actionLabel": "参加试武",
+          "npcId": "town_trial_opponent",
+          "encounterId": "training_yard_trial",
+          "completionText": "试武凭牌已领取。回到校场西侧找师父交付。"
+        }
+      ],
+      "reward": {
+        "coins": 8,
+        "potential": 8,
+        "experience": 3,
+        "items": [],
+        "martialArts": []
+      }
     }
   ],
   "openingTraining": {
@@ -4278,6 +4380,227 @@
       { "weight": 5, "items": { "sample_light_wood_staff": 1, "cloth_cap": 1 } }
     ]
   },
+  "formalBattles": [
+    {
+      "id": "formal_battle_sample",
+      "npcId": "town_sparring_partner",
+      "requiresIntroduction": true,
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 8, "agility": 7, "maxHealth": 48, "maxInnerPower": 18,
+        "defense": {"baseParryPercent": 10, "protection": 6},
+        "powerBonus": 2,
+        "move": {
+          "id": "sample_shoulder_strike", "name": "错肩击", "innerPowerCost": 6, "wound": 5,
+          "showOpening": true,
+          "lines": ["递拳向前，直取肩侧", "错开身位，一拳压向肩头", "踏进半步，侧身出拳"]
+        }
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "training_yard_trial",
+      "npcId": "town_trial_opponent",
+      "requiresIntroduction": true,
+      "requiresQuestId": "training_yard_trial",
+      "firstVictoryExperience": 5,
+      "playerDefense": {
+        "baseParryPercent": 5
+      },
+      "opponent": {
+        "strength": 8,
+        "agility": 7,
+        "maxHealth": 48,
+        "maxInnerPower": 18,
+        "powerBonus": 2,
+        "defense": {
+          "baseParryPercent": 10,
+          "protection": 6
+        }
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 40
+        },
+        {
+          "weight": 25,
+          "items": {
+            "traveler_coat": 1
+          }
+        },
+        {
+          "weight": 20,
+          "items": {
+            "padded_coat": 1
+          }
+        },
+        {
+          "weight": 10,
+          "items": {
+            "thick_cloth_wristguard": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "plain_wood_saber": 1
+          }
+        }
+      ],
+      "requiredLoot": [
+        {
+          "questId": "training_yard_trial",
+          "stage": "IN_PROGRESS",
+          "objectiveId": "win_trial",
+          "items": {
+            "trial_token": 1
+          }
+        }
+      ]
+    }
+  ],
+  "basicWeaponArts": {"SWORD": "basic_sword", "SABER": "basic_saber", "WHIP": "basic_whip"},
+  "basicLightnessArtId": "basic_lightness",
+  "basicParryArtId": "basic_parry",
+  "combatMoves": [
+    {
+      "id": "tanbu_palm",
+      "name": "探步掌",
+      "innerPowerCost": 3,
+      "requirements": [
+        {"artId": "shouxian_palm", "level": 2, "slot": "UNARMED"},
+        {"artId": "yizhuang_step", "level": 1, "slot": "LIGHTNESS"}
+      ],
+      "lines": [
+        "探步贴近，掌根沿中线推出",
+        "侧身让出半步，随势送掌",
+        "提掌在前，踏入一步直取中路"
+      ],
+      "unarmed": true,
+      "power": 1,
+      "hit": 5
+    },
+    {
+      "id": "dianxi_sword",
+      "name": "点隙剑",
+      "innerPowerCost": 3,
+      "requirements": [
+        {"artId": "dingfeng_sword", "level": 2, "slot": "WEAPON"},
+        {"artId": "shouxi_inner", "level": 1, "slot": "INNER"}
+      ],
+      "lines": [
+        "剑尖微沉，循着空处疾点",
+        "按住剑柄，转腕刺向来路",
+        "向旁踏开半步，一剑点向空门"
+      ],
+      "weapon": "SWORD",
+      "power": 1,
+      "hit": 8,
+      "criticalBasisPoints": -100
+    },
+    {
+      "id": "yafeng_saber",
+      "name": "压锋斩",
+      "innerPowerCost": 6,
+      "requirements": [
+        {"artId": "zheshi_saber", "level": 2, "slot": "WEAPON"},
+        {"artId": "shouxi_inner", "level": 1, "slot": "INNER"}
+      ],
+      "lines": [
+        "沉肩压刃，刀锋直落",
+        "收紧刀势，斜斩而出",
+        "踏定一步，借势挥出沉重的一刀"
+      ],
+      "weapon": "SABER",
+      "power": 5,
+      "hit": -10,
+      "showOpening": true
+    },
+    {
+      "id": "fanchao_fist",
+      "name": "翻潮拳",
+      "innerPowerCost": 4,
+      "requirements": [
+        {"artId": "huichao_fist", "level": 2, "slot": "UNARMED"},
+        {"artId": "hengdu_step", "level": 1, "slot": "LIGHTNESS"}
+      ],
+      "lines": [
+        "撤半步蓄势，回身翻拳",
+        "收拳至腰际，拧身向前打出",
+        "错身踏实，拳锋随肩势翻出"
+      ],
+      "unarmed": true,
+      "power": 3,
+      "hit": -3,
+      "criticalBasisPoints": 100
+    },
+    {
+      "id": "zhuanjiang_staff",
+      "name": "转桨棍",
+      "innerPowerCost": 4,
+      "requirements": [
+        {"artId": "huiliu_staff", "level": 2, "slot": "WEAPON"},
+        {"artId": "xingzhou_inner", "level": 1, "slot": "INNER"}
+      ],
+      "lines": [
+        "转过棍尾，棍梢从侧面扫来",
+        "将长棍往身侧一收，借回转之势横扫",
+        "棍身一转，自下而上挑出"
+      ],
+      "weapon": "STAFF",
+      "power": 2,
+      "criticalBasisPoints": 200,
+      "showOpening": true
+    },
+    {
+      "id": "cuilang_whip",
+      "name": "催浪鞭",
+      "innerPowerCost": 4,
+      "requirements": [
+        {"artId": "raojiang_whip", "level": 2, "slot": "WEAPON"},
+        {"artId": "hengdu_step", "level": 1, "slot": "LIGHTNESS"}
+      ],
+      "lines": [
+        "腕上一抖，鞭梢贴着来路甩出",
+        "旋臂收鞭，反手向前一送",
+        "向侧面趋近，鞭梢扫向对手身侧"
+      ],
+      "weapon": "WHIP",
+      "power": 2,
+      "hit": 6
+    },
+    {
+      "id": "guard_stance",
+      "name": "守势",
+      "innerPowerCost": 5,
+      "requirements": [
+        {"artId": "shouxi_inner", "level": 2, "slot": "INNER"},
+        {"artId": "basic_parry", "level": 2, "slot": "BASIC"}
+      ],
+      "lines": [
+        "收肘稳住门户",
+        "沉身凝神，留意对手的来势",
+        "收住脚步，稳下架势"
+      ],
+      "effect": {"parry": 6}
+    },
+    {
+      "id": "boat_step",
+      "name": "移舟",
+      "innerPowerCost": 5,
+      "requirements": [
+        {"artId": "hengdu_step", "level": 2, "slot": "LIGHTNESS"},
+        {"artId": "xingzhou_inner", "level": 1, "slot": "INNER"}
+      ],
+      "lines": [
+        "脚下一错，身形斜移",
+        "退开半步，借势转身",
+        "脚尖一点，转向对手外侧"
+      ],
+      "effect": {"evasion": 8}
+    }
+  ],
   "martialArts": [
     {
       "id": "sample_basic_staff",
@@ -4305,11 +4628,15 @@
       "maxLevel": 5,
       "openingLevels": [
         { "potentialCost": 8, "powerBonus": 2 },
-        { "potentialCost": 8, "powerBonus": 3 }
+        { "potentialCost": 8, "powerBonus": 3 },
+        { "potentialCost": 12, "powerBonus": 4 },
+        { "potentialCost": 18, "powerBonus": 5 },
+        { "potentialCost": 26, "powerBonus": 6 }
       ]
     },
     {
       "id": "shouxian_palm",
+      "combatSlot": "UNARMED",
       "name": "守线掌",
       "maxLevel": 5,
       "openingAttackLines": [
@@ -4318,12 +4645,16 @@
         "立掌护肩，转腕推出一掌"
       ],
       "openingLevels": [
-        { "potentialCost": 10, "powerBonus": 3 },
-        { "potentialCost": 12, "powerBonus": 4, "criticalBonusBasisPoints": 50 }
+        {"potentialCost":10,"powerBonus":3},
+        {"potentialCost":12,"powerBonus":4,"parryBonus":1,"criticalBonusBasisPoints":50},
+        {"potentialCost":18,"powerBonus":5,"hitBonus":1,"parryBonus":2,"criticalBonusBasisPoints":100},
+        {"potentialCost":26,"powerBonus":6,"hitBonus":1,"parryBonus":3,"criticalBonusBasisPoints":150},
+        {"potentialCost":36,"powerBonus":7,"hitBonus":2,"parryBonus":4,"criticalBonusBasisPoints":200}
       ]
     },
     {
       "id": "huichao_fist",
+      "combatSlot": "UNARMED",
       "name": "回潮拳",
       "maxLevel": 5,
       "openingAttackLines": [
@@ -4332,94 +4663,365 @@
         "侧移半步，借回转之势递出一拳"
       ],
       "openingLevels": [
-        { "potentialCost": 10, "powerBonus": 3 },
-        { "potentialCost": 12, "powerBonus": 4, "criticalBonusBasisPoints": 50 }
+        {"potentialCost":10,"powerBonus":3},
+        {"potentialCost":12,"powerBonus":4,"parryBonus":1,"criticalBonusBasisPoints":50},
+        {"potentialCost":18,"powerBonus":5,"parryBonus":1,"criticalBonusBasisPoints":100},
+        {"potentialCost":26,"powerBonus":6,"hitBonus":1,"parryBonus":2,"criticalBonusBasisPoints":150},
+        {"potentialCost":36,"powerBonus":7,"hitBonus":1,"parryBonus":3,"criticalBonusBasisPoints":200}
       ]
     },
     {
       "id": "basic_sword",
       "name": "基本剑术",
-      "maxLevel": 5
+      "maxLevel": 5,
+      "combatSlot": "BASIC",
+      "openingLevels": [
+        {"potentialCost": 8, "powerBonus": 2},
+        {"potentialCost": 8, "powerBonus": 3},
+        {"potentialCost": 12, "powerBonus": 4},
+        {"potentialCost": 18, "powerBonus": 5},
+        {"potentialCost": 26, "powerBonus": 6}
+      ]
+    },
+    {
+      "id": "basic_saber",
+      "name": "基本刀法",
+      "maxLevel": 5,
+      "combatSlot": "BASIC",
+      "openingLevels": [
+        {"potentialCost": 8, "powerBonus": 2},
+        {"potentialCost": 8, "powerBonus": 3},
+        {"potentialCost": 12, "powerBonus": 4},
+        {"potentialCost": 18, "powerBonus": 6},
+        {"potentialCost": 26, "powerBonus": 7}
+      ]
+    },
+    {
+      "id": "basic_whip",
+      "name": "基本鞭法",
+      "maxLevel": 5,
+      "combatSlot": "BASIC",
+      "openingLevels": [
+        {"potentialCost": 8, "powerBonus": 2},
+        {"potentialCost": 8, "powerBonus": 3},
+        {"potentialCost": 12, "powerBonus": 4},
+        {"potentialCost": 18, "powerBonus": 5},
+        {"potentialCost": 26, "powerBonus": 6}
+      ]
+    },
+    {
+      "id": "basic_parry",
+      "name": "基本招架",
+      "maxLevel": 5,
+      "combatSlot": "BASIC",
+      "openingLevels": [
+        {"potentialCost": 8, "powerBonus": 0, "parryBonus": 1},
+        {"potentialCost": 8, "powerBonus": 0, "parryBonus": 2},
+        {"potentialCost": 12, "powerBonus": 0, "parryBonus": 3},
+        {"potentialCost": 18, "powerBonus": 0, "parryBonus": 4},
+        {"potentialCost": 26, "powerBonus": 0, "parryBonus": 5}
+      ]
+    },
+    {
+      "id": "basic_lightness",
+      "name": "基本轻功",
+      "maxLevel": 5,
+      "combatSlot": "BASIC",
+      "openingLevels": [
+        {"potentialCost": 8, "powerBonus": 0, "evasionBonus": 1},
+        {"potentialCost": 8, "powerBonus": 0, "evasionBonus": 2},
+        {"potentialCost": 12, "powerBonus": 0, "evasionBonus": 3},
+        {"potentialCost": 18, "powerBonus": 0, "evasionBonus": 4},
+        {"potentialCost": 26, "powerBonus": 0, "evasionBonus": 5}
+      ]
+    },
+    {
+      "id": "dingfeng_sword",
+      "name": "定锋剑法",
+      "maxLevel": 5,
+      "combatSlot": "WEAPON",
+      "weaponType": "SWORD",
+      "sectId": "qingheng",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 3, "hitBonus": 1, "parryBonus": 1},
+        {"potentialCost": 12, "powerBonus": 4, "hitBonus": 2, "parryBonus": 1, "criticalBonusBasisPoints": 50},
+        {"potentialCost": 18, "powerBonus": 5, "hitBonus": 3, "parryBonus": 2, "criticalBonusBasisPoints": 100},
+        {"potentialCost": 26, "powerBonus": 6, "hitBonus": 4, "parryBonus": 3, "criticalBonusBasisPoints": 150},
+        {"potentialCost": 36, "powerBonus": 7, "hitBonus": 5, "parryBonus": 4, "criticalBonusBasisPoints": 200}
+      ]
+    },
+    {
+      "id": "zheshi_saber",
+      "name": "折势刀法",
+      "maxLevel": 5,
+      "combatSlot": "WEAPON",
+      "weaponType": "SABER",
+      "sectId": "qingheng",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 3},
+        {"potentialCost": 12, "powerBonus": 4, "hitBonus": -1, "parryBonus": 1, "criticalBonusBasisPoints": 50},
+        {"potentialCost": 18, "powerBonus": 6, "hitBonus": -2, "parryBonus": 1, "criticalBonusBasisPoints": 100},
+        {"potentialCost": 26, "powerBonus": 7, "hitBonus": -2, "parryBonus": 1, "criticalBonusBasisPoints": 150},
+        {"potentialCost": 36, "powerBonus": 8, "hitBonus": -3, "parryBonus": 2, "criticalBonusBasisPoints": 200}
+      ]
+    },
+    {
+      "id": "huiliu_staff",
+      "name": "回流棍法",
+      "maxLevel": 5,
+      "combatSlot": "WEAPON",
+      "weaponType": "STAFF",
+      "sectId": "duchuan",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 3},
+        {"potentialCost": 12, "powerBonus": 4, "parryBonus": 1, "criticalBonusBasisPoints": 50},
+        {"potentialCost": 18, "powerBonus": 5, "hitBonus": 1, "parryBonus": 2, "criticalBonusBasisPoints": 100},
+        {"potentialCost": 26, "powerBonus": 7, "hitBonus": 1, "parryBonus": 2, "criticalBonusBasisPoints": 150},
+        {"potentialCost": 36, "powerBonus": 8, "hitBonus": 2, "parryBonus": 3, "criticalBonusBasisPoints": 200}
+      ]
+    },
+    {
+      "id": "raojiang_whip",
+      "name": "绕桨鞭法",
+      "maxLevel": 5,
+      "combatSlot": "WEAPON",
+      "weaponType": "WHIP",
+      "sectId": "duchuan",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 3, "hitBonus": 1},
+        {"potentialCost": 12, "powerBonus": 4, "hitBonus": 2, "criticalBonusBasisPoints": 50},
+        {"potentialCost": 18, "powerBonus": 5, "hitBonus": 3, "parryBonus": 1, "criticalBonusBasisPoints": 100},
+        {"potentialCost": 26, "powerBonus": 6, "hitBonus": 5, "parryBonus": 1, "criticalBonusBasisPoints": 150},
+        {"potentialCost": 36, "powerBonus": 7, "hitBonus": 6, "parryBonus": 2, "criticalBonusBasisPoints": 200}
+      ]
+    },
+    {
+      "id": "yizhuang_step",
+      "name": "移桩步",
+      "maxLevel": 5,
+      "combatSlot": "LIGHTNESS",
+      "sectId": "qingheng",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 0, "evasionBonus": 1},
+        {"potentialCost": 12, "powerBonus": 0, "evasionBonus": 2},
+        {"potentialCost": 18, "powerBonus": 0, "evasionBonus": 3},
+        {"potentialCost": 26, "powerBonus": 0, "evasionBonus": 4},
+        {"potentialCost": 36, "powerBonus": 0, "evasionBonus": 5}
+      ]
+    },
+    {
+      "id": "hengdu_step",
+      "name": "横渡步",
+      "maxLevel": 5,
+      "combatSlot": "LIGHTNESS",
+      "sectId": "duchuan",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 0, "evasionBonus": 2},
+        {"potentialCost": 12, "powerBonus": 0, "evasionBonus": 3},
+        {"potentialCost": 18, "powerBonus": 0, "evasionBonus": 5},
+        {"potentialCost": 26, "powerBonus": 0, "evasionBonus": 6},
+        {"potentialCost": 36, "powerBonus": 0, "evasionBonus": 7}
+      ]
+    },
+    {
+      "id": "shouxi_inner",
+      "name": "守息功",
+      "maxLevel": 5,
+      "combatSlot": "INNER",
+      "sectId": "qingheng",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 0},
+        {"potentialCost": 12, "powerBonus": 0},
+        {"potentialCost": 18, "powerBonus": 0},
+        {"potentialCost": 26, "powerBonus": 0},
+        {"potentialCost": 36, "powerBonus": 0}
+      ]
+    },
+    {
+      "id": "xingzhou_inner",
+      "name": "行舟内息",
+      "maxLevel": 5,
+      "combatSlot": "INNER",
+      "sectId": "duchuan",
+      "openingLevels": [
+        {"potentialCost": 10, "powerBonus": 0},
+        {"potentialCost": 12, "powerBonus": 0},
+        {"potentialCost": 18, "powerBonus": 0},
+        {"potentialCost": 26, "powerBonus": 0},
+        {"potentialCost": 36, "powerBonus": 0}
+      ]
     }
   ],
   "items": [
+    {"id": "ration", "name": "口粮"},
+    {"id": "bamboo_training_sword", "name": "竹脊练剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 2, "hit": 6, "parry": 2}}},
+    {"id": "short_edge_sword", "name": "短锋练剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 3, "hit": 10}}},
+    {"id": "willow_sword", "name": "柳脊剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 4, "hit": 6, "parry": 3}, "requiredArt": {"martialArtId": "basic_sword", "level": 2}}},
+    {"id": "soft_edge_sword", "name": "合口软剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 4, "hit": 12, "parry": 1}, "requiredAttributes": {"AGILITY": 7}, "requiredArt": {"martialArtId": "basic_sword", "level": 2}}},
+    {"id": "light_iron_sword", "name": "轻脊铁剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 5, "hit": 4, "parry": 3}, "requiredArt": {"martialArtId": "basic_sword", "level": 2}}},
+    {"id": "double_ridge_sword", "name": "双棱铁剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 6, "parry": 4}, "requiredAttributes": {"STRENGTH": 6}, "requiredArt": {"martialArtId": "basic_sword", "level": 2}}},
+    {"id": "broad_sword", "name": "短背阔剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 8, "hit": -7}, "requiredAttributes": {"STRENGTH": 7}, "requiredArt": {"martialArtId": "basic_sword", "level": 2}}},
+    {"id": "angled_guard_sword", "name": "斜格剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 5, "hit": 2, "parry": 7}, "requiredArt": {"martialArtId": "basic_sword", "level": 3}}},
+    {"id": "lantern_sword", "name": "灯纹细剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 5, "hit": 14, "parry": 2}, "requiredAttributes": {"AGILITY": 8}, "requiredArt": {"martialArtId": "basic_sword", "level": 2}}},
+    {"id": "paulownia_sword", "name": "桐纹佩剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 7, "hit": 5, "parry": 3}, "requiredArt": {"martialArtId": "basic_sword", "level": 3}}},
+    {"id": "heavy_guard_sword", "name": "厚格护剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 7, "hit": -3, "parry": 8}, "requiredAttributes": {"STRENGTH": 7}, "requiredArt": {"martialArtId": "basic_sword", "level": 3}}},
+    {"id": "folded_ridge_sword", "name": "折脊长剑", "equipment": {"slot": "WEAPON", "weaponType": "SWORD", "stats": {"power": 9, "hit": -1, "parry": 3}, "requiredAttributes": {"AGILITY": 7}, "requiredArt": {"martialArtId": "basic_sword", "level": 3}}},
+    {"id": "plain_wood_saber", "name": "平刃木刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 3, "hit": 1, "parry": 1}}},
+    {"id": "thick_wood_saber", "name": "厚背木刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 5, "hit": -8}, "requiredAttributes": {"STRENGTH": 6}}},
+    {"id": "light_short_saber", "name": "轻尖短刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 4, "hit": 6}, "requiredAttributes": {"AGILITY": 6}}},
+    {"id": "square_training_saber", "name": "方脊练刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 6, "hit": -5, "parry": 2}, "requiredAttributes": {"STRENGTH": 6}, "requiredArt": {"martialArtId": "basic_saber", "level": 2}}},
+    {"id": "handguard_saber", "name": "护手盘刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 5, "hit": 2, "parry": 6}, "requiredArt": {"martialArtId": "basic_saber", "level": 2}}},
+    {"id": "broad_chopping_saber", "name": "宽脊砍刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 8, "hit": -11}, "requiredAttributes": {"STRENGTH": 7}, "requiredArt": {"martialArtId": "basic_saber", "level": 2}}},
+    {"id": "reverse_curve_saber", "name": "反弧短刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 6, "hit": 9, "parry": 1}, "requiredAttributes": {"AGILITY": 8}, "requiredArt": {"martialArtId": "basic_saber", "level": 2}}},
+    {"id": "narrow_long_saber", "name": "窄背长刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 9, "hit": -10, "parry": 1}, "requiredAttributes": {"STRENGTH": 8}, "requiredArt": {"martialArtId": "basic_saber", "level": 3}}},
+    {"id": "backed_saber", "name": "夹背斩刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 10, "hit": -15, "parry": 3}, "requiredAttributes": {"STRENGTH": 9}, "requiredArt": {"martialArtId": "basic_saber", "level": 3}}},
+    {"id": "mountain_saber", "name": "重柄断山刀", "equipment": {"slot": "WEAPON", "weaponType": "SABER", "stats": {"power": 12, "hit": -16, "parry": 1}, "requiredAttributes": {"STRENGTH": 9}, "requiredArt": {"martialArtId": "basic_saber", "level": 3}}},
+    {"id": "sample_light_wood_staff", "name": "轻木棍", "equipment": {"slot": "WEAPON", "weaponType": "STAFF", "stats": {"power": 2, "hit": 8}}},
+    {"id": "rattan_staff", "name": "藤芯长棍", "equipment": {"slot": "WEAPON", "weaponType": "STAFF", "stats": {"power": 4, "hit": 8, "parry": 4}, "requiredArt": {"martialArtId": "sample_basic_staff", "level": 2}}},
+    {"id": "ironbound_staff", "name": "包铁齐眉棍", "equipment": {"slot": "WEAPON", "weaponType": "STAFF", "stats": {"power": 7, "hit": -3, "parry": 2}, "requiredAttributes": {"STRENGTH": 6}, "requiredArt": {"martialArtId": "sample_basic_staff", "level": 2}}},
+    {"id": "rope_whip", "name": "练手绳鞭", "equipment": {"slot": "WEAPON", "weaponType": "WHIP", "stats": {"power": 1, "hit": 11}}},
+    {"id": "braided_whip", "name": "编革短鞭", "equipment": {"slot": "WEAPON", "weaponType": "WHIP", "stats": {"power": 3, "hit": 12}, "requiredArt": {"martialArtId": "basic_whip", "level": 1}}},
+    {"id": "rattan_whip", "name": "藤节长鞭", "equipment": {"slot": "WEAPON", "weaponType": "WHIP", "stats": {"power": 5, "hit": 8, "parry": 2}, "requiredAttributes": {"AGILITY": 6}, "requiredArt": {"martialArtId": "basic_whip", "level": 2}}},
+    {"id": "silver_whip", "name": "银扣回环鞭", "equipment": {"slot": "WEAPON", "weaponType": "WHIP", "stats": {"power": 6, "hit": 10, "parry": 1}, "requiredAttributes": {"AGILITY": 8}, "requiredArt": {"martialArtId": "basic_whip", "level": 3}}},
+    {"id": "ring_whip", "name": "串环软鞭", "equipment": {"slot": "WEAPON", "weaponType": "WHIP", "stats": {"power": 8, "hit": 3}, "requiredAttributes": {"AGILITY": 8}, "requiredArt": {"martialArtId": "basic_whip", "level": 3}}},
+    {"id": "cloth_cap", "name": "布帽", "equipment": {"slot": "HEAD", "stats": {"protection": 1}}},
+    {"id": "bamboo_hat", "name": "窄檐竹笠", "equipment": {"slot": "HEAD", "stats": {"evasion": 4}}},
+    {"id": "reading_glasses", "name": "读书镜", "equipment": {"slot": "HEAD", "stats": {}}},
+    {"id": "leather_headband", "name": "缀皮护额", "equipment": {"slot": "HEAD", "stats": {"protection": 2, "evasion": -2}}},
+    {"id": "padded_cap", "name": "衬棉硬帽", "equipment": {"slot": "HEAD", "stats": {"protection": 3, "evasion": -4}, "requiredAttributes": {"CONSTITUTION": 6}}},
+    {"id": "light_crown", "name": "束发轻冠", "equipment": {"slot": "HEAD", "stats": {"protection": 1, "evasion": 5}, "requiredAttributes": {"AGILITY": 6}}},
+    {"id": "plated_helm", "name": "镶片护盔", "equipment": {"slot": "HEAD", "stats": {"protection": 4, "evasion": -7}, "requiredAttributes": {"STRENGTH": 7}}},
+    {"id": "traveler_coat", "name": "行脚衣", "equipment": {"slot": "BODY", "stats": {"protection": 2, "evasion": 3}}},
+    {"id": "short_training_coat", "name": "短袖练衣", "equipment": {"slot": "BODY", "stats": {"protection": 1, "evasion": 5}}},
+    {"id": "padded_coat", "name": "夹棉衣", "equipment": {"slot": "BODY", "stats": {"protection": 3, "evasion": -5}}},
+    {"id": "stitched_jacket", "name": "细缝短褂", "equipment": {"slot": "BODY", "stats": {"protection": 2, "evasion": 5}}},
+    {"id": "seamed_vest", "name": "缀线背衫", "equipment": {"slot": "BODY", "stats": {"protection": 3, "evasion": 1}}},
+    {"id": "wide_sleeve_coat", "name": "宽袖轻衫", "equipment": {"slot": "BODY", "stats": {"protection": 1, "evasion": 9}, "requiredAttributes": {"AGILITY": 6}}},
+    {"id": "layered_coat", "name": "层缝短衣", "equipment": {"slot": "BODY", "stats": {"protection": 4, "evasion": -2}}},
+    {"id": "crossed_collar_coat", "name": "交领护衣", "equipment": {"slot": "BODY", "stats": {"protection": 4, "evasion": 2}, "requiredAttributes": {"CONSTITUTION": 6}}},
+    {"id": "road_leather_armour", "name": "护路皮甲", "equipment": {"slot": "BODY", "stats": {"protection": 5, "evasion": -6}, "requiredAttributes": {"STRENGTH": 6}}},
+    {"id": "fitted_coat", "name": "贴身行衣", "equipment": {"slot": "BODY", "stats": {"protection": 3, "evasion": 7}, "requiredAttributes": {"AGILITY": 7}}},
+    {"id": "rattan_armour", "name": "藤编护心衣", "equipment": {"slot": "BODY", "stats": {"protection": 5, "evasion": -1}, "requiredAttributes": {"CONSTITUTION": 7}}},
+    {"id": "plated_coat", "name": "联片战衣", "equipment": {"slot": "BODY", "stats": {"protection": 7, "evasion": -9}, "requiredAttributes": {"STRENGTH": 8, "CONSTITUTION": 7}}},
+    {"id": "cloth_wristguard", "name": "布护腕", "equipment": {"slot": "HANDS", "stats": {"protection": 1, "evasion": 2}}},
+    {"id": "thin_leather_wrap", "name": "薄革缠手", "equipment": {"slot": "HANDS", "stats": {"protection": 1, "evasion": 4}}},
+    {"id": "thick_cloth_wristguard", "name": "厚布护腕", "equipment": {"slot": "HANDS", "stats": {"protection": 2, "evasion": -4}}},
+    {"id": "finger_wrap", "name": "束指练手", "equipment": {"slot": "HANDS", "stats": {"protection": 2, "evasion": 1}}},
+    {"id": "tied_handguard", "name": "扎腕护手", "equipment": {"slot": "HANDS", "stats": {"protection": 3, "evasion": -3}}},
+    {"id": "studded_wristguard", "name": "钉片护腕", "equipment": {"slot": "HANDS", "stats": {"protection": 4, "evasion": -6}, "requiredAttributes": {"STRENGTH": 7}}},
+    {"id": "cloth_shoes", "name": "软底布鞋", "equipment": {"slot": "FEET", "stats": {"protection": 1, "evasion": 3}}},
+    {"id": "straw_shoes", "name": "草编快履", "equipment": {"slot": "FEET", "stats": {"evasion": 5}}},
+    {"id": "ankle_boots", "name": "贴踝短靴", "equipment": {"slot": "FEET", "stats": {"protection": 1, "evasion": 5}, "requiredAttributes": {"AGILITY": 6}}},
+    {"id": "tied_leather_boots", "name": "系踝皮靴", "equipment": {"slot": "FEET", "stats": {"protection": 2, "evasion": 1}}},
+    {"id": "lined_boots", "name": "双层行靴", "equipment": {"slot": "FEET", "stats": {"protection": 3, "evasion": -2}, "requiredAttributes": {"CONSTITUTION": 6}}},
+    {"id": "heavy_boots", "name": "包趾重靴", "equipment": {"slot": "FEET", "stats": {"protection": 4, "evasion": -5}, "requiredAttributes": {"STRENGTH": 7}}},
+    {"id": "wound_balm", "name": "金疮膏", "healthRecovery": 12},
+    {"id": "trauma_powder", "name": "疗伤散", "kind": "MEDICINE", "woundRecovery": 5},
+    {"id": "ordinary_cloth", "name": "普通布", "kind": "MATERIAL", "description": "可用于寻物委托和换物。"},
+    {"id": "crucian_carp", "name": "鲫鱼", "kind": "MATERIAL", "description": "可向老婆婆换读书镜，或向北台试武对手换柳脊剑。"},
+    {"id": "dried_herbs", "name": "干药草", "kind": "MATERIAL", "description": "可向游方郎中换疗伤散。"},
+    {"id": "bamboo_rod", "name": "竹钓竿", "description": "与编鱼篓配合在镇东河埠钓鱼。"},
+    {"id": "woven_creel", "name": "编鱼篓", "description": "收纳渔获，与竹钓竿配合使用。"},
+    {"id": "trial_token", "name": "试武凭牌", "kind": "QUEST", "description": "校场试武的交付凭证，在师父处交付。"},
+    {"id": "stone_sect_token", "name": "砺石铜印", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
+    {"id": "duchuan_sect_token", "name": "渡川竹符", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
+    {"id": "qingheng_sect_token", "name": "青衡剑印", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
+    {"id": "pines_sect_token", "name": "听松木牌", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
+    {"id": "herbs_sect_token", "name": "济草药印", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
+    {"id": "gate_sect_token", "name": "守关铁牌", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"}
+  ],
+  "sectTokenItems": {"stone": "stone_sect_token", "duchuan": "duchuan_sect_token", "qingheng": "qingheng_sect_token", "pines": "pines_sect_token", "herbs": "herbs_sect_token", "gate": "gate_sect_token"},
+  "shops": [
     {
-      "id": "ration",
-      "name": "口粮"
+      "npcId": "sample_master",
+      "stock": [
+        {"itemId": "bamboo_training_sword", "sellPrice": 2, "buyPrice": 10, "unlock": "INTRODUCTION"},
+        {"itemId": "short_edge_sword", "sellPrice": 5, "buyPrice": 22, "unlock": "TRIAL"},
+        {"itemId": "willow_sword", "sellPrice": 4},
+        {"itemId": "soft_edge_sword", "sellPrice": 7, "buyPrice": 29, "unlock": "TRIAL"},
+        {"itemId": "light_iron_sword", "sellPrice": 9, "buyPrice": 36, "unlock": "TRIAL"},
+        {"itemId": "double_ridge_sword", "sellPrice": 11, "buyPrice": 44, "unlock": "TRIAL"},
+        {"itemId": "broad_sword", "sellPrice": 14, "buyPrice": 58, "unlock": "TWO_TOKENS"},
+        {"itemId": "angled_guard_sword", "sellPrice": 14, "buyPrice": 56, "unlock": "TWO_TOKENS"},
+        {"itemId": "lantern_sword", "sellPrice": 16, "buyPrice": 66, "unlock": "TWO_TOKENS"},
+        {"itemId": "paulownia_sword", "sellPrice": 18},
+        {"itemId": "heavy_guard_sword", "sellPrice": 21, "buyPrice": 86, "unlock": "FOUR_TOKENS"},
+        {"itemId": "folded_ridge_sword", "sellPrice": 27, "buyPrice": 108, "unlock": "FOUR_TOKENS"},
+        {"itemId": "plain_wood_saber", "sellPrice": 2, "buyPrice": 9, "unlock": "INTRODUCTION"},
+        {"itemId": "thick_wood_saber", "sellPrice": 3, "buyPrice": 12, "unlock": "INTRODUCTION"},
+        {"itemId": "light_short_saber", "sellPrice": 5, "buyPrice": 21, "unlock": "TRIAL"},
+        {"itemId": "square_training_saber", "sellPrice": 8, "buyPrice": 32, "unlock": "TRIAL"},
+        {"itemId": "handguard_saber", "sellPrice": 10, "buyPrice": 43, "unlock": "TRIAL"},
+        {"itemId": "broad_chopping_saber", "sellPrice": 12, "buyPrice": 48, "unlock": "TWO_TOKENS"},
+        {"itemId": "reverse_curve_saber", "sellPrice": 15, "buyPrice": 61, "unlock": "TWO_TOKENS"},
+        {"itemId": "narrow_long_saber", "sellPrice": 19, "buyPrice": 76, "unlock": "FOUR_TOKENS"},
+        {"itemId": "backed_saber", "sellPrice": 20},
+        {"itemId": "mountain_saber", "sellPrice": 28, "buyPrice": 112, "unlock": "FOUR_TOKENS"},
+        {"itemId": "sample_light_wood_staff", "sellPrice": 2, "buyPrice": 8, "unlock": "INTRODUCTION"},
+        {"itemId": "rattan_staff", "sellPrice": 7, "buyPrice": 30, "unlock": "TRIAL"},
+        {"itemId": "ironbound_staff", "sellPrice": 12, "buyPrice": 48, "unlock": "TRIAL"},
+        {"itemId": "rope_whip", "sellPrice": 3, "buyPrice": 12, "unlock": "INTRODUCTION"},
+        {"itemId": "braided_whip", "sellPrice": 6, "buyPrice": 24, "unlock": "TRIAL"},
+        {"itemId": "rattan_whip", "sellPrice": 10, "buyPrice": 42, "unlock": "TRIAL"},
+        {"itemId": "silver_whip", "sellPrice": 17, "buyPrice": 68, "unlock": "TWO_TOKENS"},
+        {"itemId": "ring_whip", "sellPrice": 21}
+      ]
     },
     {
-      "id": "sample_light_wood_staff",
-      "name": "轻木棍",
-      "equipment": { "slot": "WEAPON", "weaponType": "STAFF", "stats": { "power": 2, "hit": 8 } }
+      "npcId": "town_seamstress",
+      "stock": [
+        {"itemId": "cloth_cap", "sellPrice": 1, "buyPrice": 4, "unlock": "INTRODUCTION"},
+        {"itemId": "bamboo_hat", "sellPrice": 1, "buyPrice": 6, "unlock": "INTRODUCTION"},
+        {"itemId": "reading_glasses", "sellPrice": 2},
+        {"itemId": "leather_headband", "sellPrice": 4, "buyPrice": 18, "unlock": "TRIAL"},
+        {"itemId": "padded_cap", "sellPrice": 5, "buyPrice": 22, "unlock": "TRIAL"},
+        {"itemId": "light_crown", "sellPrice": 9, "buyPrice": 36, "unlock": "TWO_TOKENS"},
+        {"itemId": "plated_helm", "sellPrice": 13, "buyPrice": 55, "unlock": "FOUR_TOKENS"},
+        {"itemId": "traveler_coat", "sellPrice": 2, "buyPrice": 8, "unlock": "INTRODUCTION"},
+        {"itemId": "short_training_coat", "sellPrice": 2, "buyPrice": 9, "unlock": "INTRODUCTION"},
+        {"itemId": "padded_coat", "sellPrice": 3, "buyPrice": 12, "unlock": "INTRODUCTION"},
+        {"itemId": "stitched_jacket", "sellPrice": 4},
+        {"itemId": "seamed_vest", "sellPrice": 5, "buyPrice": 20, "unlock": "TRIAL"},
+        {"itemId": "wide_sleeve_coat", "sellPrice": 6, "buyPrice": 25, "unlock": "TRIAL"},
+        {"itemId": "layered_coat", "sellPrice": 7, "buyPrice": 30, "unlock": "TRIAL"},
+        {"itemId": "crossed_collar_coat", "sellPrice": 11, "buyPrice": 45, "unlock": "TWO_TOKENS"},
+        {"itemId": "road_leather_armour", "sellPrice": 13, "buyPrice": 52, "unlock": "TWO_TOKENS"},
+        {"itemId": "fitted_coat", "sellPrice": 13, "buyPrice": 54, "unlock": "TWO_TOKENS"},
+        {"itemId": "rattan_armour", "sellPrice": 14, "buyPrice": 58, "unlock": "TWO_TOKENS"},
+        {"itemId": "plated_coat", "sellPrice": 23, "buyPrice": 92, "unlock": "FOUR_TOKENS"},
+        {"itemId": "cloth_wristguard", "sellPrice": 1, "buyPrice": 4, "unlock": "INTRODUCTION"},
+        {"itemId": "thin_leather_wrap", "sellPrice": 1, "buyPrice": 6, "unlock": "INTRODUCTION"},
+        {"itemId": "thick_cloth_wristguard", "sellPrice": 2, "buyPrice": 8, "unlock": "INTRODUCTION"},
+        {"itemId": "finger_wrap", "sellPrice": 4, "buyPrice": 18, "unlock": "TRIAL"},
+        {"itemId": "tied_handguard", "sellPrice": 7, "buyPrice": 28, "unlock": "TRIAL"},
+        {"itemId": "studded_wristguard", "sellPrice": 10, "buyPrice": 42, "unlock": "FOUR_TOKENS"},
+        {"itemId": "cloth_shoes", "sellPrice": 1, "buyPrice": 4, "unlock": "INTRODUCTION"},
+        {"itemId": "straw_shoes", "sellPrice": 1, "buyPrice": 5, "unlock": "INTRODUCTION"},
+        {"itemId": "ankle_boots", "sellPrice": 5, "buyPrice": 22, "unlock": "TRIAL"},
+        {"itemId": "tied_leather_boots", "sellPrice": 6, "buyPrice": 24, "unlock": "TRIAL"},
+        {"itemId": "lined_boots", "sellPrice": 9, "buyPrice": 37, "unlock": "TWO_TOKENS"},
+        {"itemId": "heavy_boots", "sellPrice": 12, "buyPrice": 48, "unlock": "FOUR_TOKENS"},
+        {"itemId": "ordinary_cloth", "sellPrice": 1}
+      ]
     },
     {
-      "id": "cloth_wristguard",
-      "name": "布护腕",
-      "equipment": { "slot": "HANDS", "stats": { "protection": 1, "evasion": 2 } }
+      "npcId": "town_physician",
+      "stock": [
+        {"itemId": "wound_balm", "sellPrice": 3, "buyPrice": 14, "unlock": "INTRODUCTION"},
+        {"itemId": "trauma_powder", "sellPrice": 4, "buyPrice": 18, "unlock": "INTRODUCTION"},
+        {"itemId": "dried_herbs", "sellPrice": 1}
+      ]
     },
     {
-      "id": "cloth_cap",
-      "name": "布帽",
-      "equipment": { "slot": "HEAD", "stats": { "protection": 1 } }
-    },
-    {
-      "id": "bamboo_training_sword",
-      "name": "竹脊练剑",
-      "equipment": { "slot": "WEAPON", "weaponType": "SWORD", "stats": { "power": 2, "hit": 6, "parry": 2 } }
-    },
-    {
-      "id": "willow_sword",
-      "name": "柳脊剑",
-      "equipment": {
-        "slot": "WEAPON",
-        "weaponType": "SWORD",
-        "stats": { "power": 4, "hit": 6, "parry": 3 },
-        "requiredArt": { "martialArtId": "basic_sword", "level": 2 }
-      }
-    },
-    {
-      "id": "traveler_coat",
-      "name": "行脚衣",
-      "equipment": { "slot": "BODY", "stats": { "protection": 2, "evasion": 3 } }
-    },
-    {
-      "id": "cloth_shoes",
-      "name": "软底布鞋",
-      "equipment": { "slot": "FEET", "stats": { "protection": 1, "evasion": 3 } }
-    },
-    {
-      "id": "wound_balm",
-      "name": "金疮膏",
-      "healthRecovery": 12
-    },
-    {
-      "id": "ordinary_cloth",
-      "name": "普通布",
-      "kind": "MATERIAL",
-      "description": "可用于寻物委托和换物。"
-    },
-    {
-      "id": "crucian_carp",
-      "name": "鲫鱼",
-      "kind": "MATERIAL",
-      "description": "可向老婆婆换读书镜，或向北台试武对手换柳脊剑。"
-    },
-    {
-      "id": "trial_token",
-      "name": "试武凭牌",
-      "kind": "QUEST",
-      "description": "校场试武的交付凭证，在师父处交付。"
+      "npcId": "sample_granny",
+      "stock": [
+        {"itemId": "ration", "sellPrice": 1},
+        {"itemId": "bamboo_rod", "sellPrice": 4, "buyPrice": 16, "unlock": "TRIAL"},
+        {"itemId": "woven_creel", "sellPrice": 2, "buyPrice": 8, "unlock": "TRIAL"},
+        {"itemId": "crucian_carp", "sellPrice": 2}
+      ]
     }
   ],
-  "openingArmourShop": {
-    "npcId": "town_seamstress",
-    "stock": [
-      { "itemId": "cloth_cap", "price": 4 },
-      { "itemId": "traveler_coat", "price": 8 },
-      { "itemId": "cloth_wristguard", "price": 4 },
-      { "itemId": "cloth_shoes", "price": 4 }
-    ]
-  },
   "supplies": {
     "sellerNpcId": "sample_granny",
     "foodItemId": "ration",

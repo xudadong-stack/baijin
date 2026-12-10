@@ -9,14 +9,20 @@ data class SavedSparring(val boutId: String, val fight: SparringState, val resul
 @Serializable
 sealed interface SparringResult {
     @Serializable
-    data class Victory(val loot: Map<String, Int>) : SparringResult
+    data class Victory(val loot: Map<String, Int>, val experienceGranted: Int = 0) : SparringResult
 
     @Serializable
     data object Death : SparringResult
 }
 
 @Serializable
-data class SparringReceipt(val boutId: String, val sparedNotice: String? = null)
+data class SparringReceipt(
+    val boutId: String,
+    val sparedNotice: String? = null,
+    val escapeNotice: String? = null,
+) {
+    val notice get() = sparedNotice ?: escapeNotice
+}
 
 internal fun OpeningSparringDefinition.drawLoot(
     state: GameState,

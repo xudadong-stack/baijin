@@ -11,10 +11,13 @@ import com.baijin.game.core.Attribute
 import com.baijin.game.core.Attributes
 import com.baijin.game.core.Direction
 import com.baijin.game.core.GameAction
+import com.baijin.game.core.content.ShopUnlock
 import com.baijin.game.core.GameEngine
 import com.baijin.game.core.Gender
 import com.baijin.game.core.QuestStage
 import com.baijin.game.core.SparringRound
+import com.baijin.game.core.Force
+import com.baijin.game.core.WeaponType
 import com.baijin.game.core.content.CharacterCreationDefinition
 import com.baijin.game.core.content.ContentIssue
 import com.baijin.game.core.content.ContentLoadResult
@@ -123,7 +126,7 @@ internal class GameSession(private val application: Application) {
     fun continueGame() {
         val menu = screen as? Screen.Menu ?: return
         if (menu.save is SaveSlot.ReadResult.Available) {
-            show(activeScreen(menu.save, menu.save.state.lastSparring?.sparedNotice))
+            show(activeScreen(menu.save, menu.save.state.lastSparring?.notice))
         }
     }
 
@@ -158,6 +161,9 @@ internal class GameSession(private val application: Application) {
     fun meditate() = play(GameAction.Meditate)
 
     fun drink() = play(GameAction.Drink)
+
+    fun combatOptions(game: SaveSlot.ReadResult.Available, force: Force) =
+        engine.combatOptions(game.state, checkNotNull(game.sparring), force)
 
     fun play(action: GameAction): Boolean {
         val previous = screen
@@ -199,14 +205,20 @@ internal class GameSession(private val application: Application) {
                         action.targetLevel, state.potential - result.state.potential,
                     )
                     is GameAction.BuyFood -> application.getString(R.string.food_bought, state.coins - result.state.coins)
-                    is GameAction.BuyArmour -> application.getString(
-                        R.string.armour_bought, result.exploration.items.first { it.id == action.itemId }.name,
+                    is GameAction.BuyItem -> application.getString(
+                        R.string.shop_bought, result.exploration.items.first { it.id == action.itemId }.name,
                         state.coins - result.state.coins,
                     )
-                    is GameAction.Eat -> application.getString(R.string.food_eaten, state.hunger - result.state.hunger)
-                    is GameAction.UseMedicine -> application.getString(
-                        R.string.inventory_healed, result.state.character.health - state.character.health,
+                    is GameAction.SellItem -> application.getString(
+                        R.string.shop_sold, result.exploration.items.first { it.id == action.itemId }.name,
+                        result.state.coins - state.coins,
                     )
+                    is GameAction.Eat -> application.getString(R.string.food_eaten, state.hunger - result.state.hunger)
+                    is GameAction.UseMedicine -> {
+                        val woundRecovered = result.state.character.effectiveMaxHealth - state.character.effectiveMaxHealth
+                        if (woundRecovered > 0) application.getString(R.string.inventory_wound_repaired, woundRecovered)
+                        else application.getString(R.string.inventory_healed, result.state.character.health - state.character.health)
+                    }
                     is GameAction.Equip -> {
                         val item = result.exploration.items.first { it.id == action.itemId }
                         val slot = checkNotNull(item.equipment).slot
@@ -226,7 +238,9 @@ internal class GameSession(private val application: Application) {
                         )
                     }
                     is GameAction.AttackSparring -> result.state.lastSparring
-                        ?.takeIf { it.boutId == action.boutId }?.sparedNotice
+                        ?.takeIf { it.boutId == action.boutId }?.notice
+                    is GameAction.ActInBattle -> result.state.lastSparring
+                        ?.takeIf { it.boutId == action.boutId }?.notice
                     else -> null
                 }
                 commit(previous, result, notice)
@@ -310,6 +324,7 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.ItemMissing -> getString(R.string.inventory_item_missing)
     ActionRequirement.ItemNotHealing -> getString(R.string.item_not_healing)
     ActionRequirement.HealingUnavailable -> getString(R.string.inventory_healing_unavailable)
+    ActionRequirement.NoWound -> getString(R.string.inventory_no_wound)
     is ActionRequirement.EquipmentAttributeRequired -> getString(
         R.string.equipment_requirement, getString(requirement.attribute.label()), requirement.level, requirement.current,
     )
@@ -317,8 +332,17 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
         getString(R.string.equipment_art_requirement, requirement.name, requirement.level, requirement.current)
     ActionRequirement.SellerUnavailable -> getString(R.string.seller_unavailable)
     ActionRequirement.SellerTooFar -> getString(R.string.seller_too_far)
-    ActionRequirement.ArmourUnavailable -> getString(R.string.armour_unavailable)
-    ActionRequirement.ArmourShopTooFar -> getString(R.string.armour_shop_too_far)
+    ActionRequirement.ItemNotSoldHere -> getString(R.string.shop_item_not_sold)
+    ActionRequirement.ItemNotBoughtHere -> getString(R.string.shop_item_not_bought)
+    ActionRequirement.ItemQuestBound -> getString(R.string.shop_quest_item)
+    ActionRequirement.ItemWorn -> getString(R.string.shop_worn_item)
+    ActionRequirement.TradeCoinLimit -> getString(R.string.shop_coin_limit)
+    is ActionRequirement.ShopProgressRequired -> getString(when (requirement.unlock) {
+        ShopUnlock.START, ShopUnlock.INTRODUCTION -> R.string.shop_introduction_gate
+        ShopUnlock.TRIAL -> R.string.shop_trial_gate
+        ShopUnlock.TWO_TOKENS -> R.string.shop_two_tokens_gate
+        ShopUnlock.FOUR_TOKENS -> R.string.shop_four_tokens_gate
+    })
     is ActionRequirement.CoinsMissing -> getString(R.string.coins_missing, requirement.amount)
     ActionRequirement.InventoryFull -> getString(R.string.inventory_full)
     ActionRequirement.ItemNotEdible -> getString(R.string.item_not_edible)
@@ -328,6 +352,7 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.NotThirsty -> getString(R.string.not_thirsty)
     ActionRequirement.InvalidQuestState -> getString(R.string.quest_state_invalid)
     ActionRequirement.QuestUnavailable -> getString(R.string.quest_unavailable)
+    ActionRequirement.TrialIntroductionRequired -> getString(R.string.trial_introduction_required)
     ActionRequirement.QuestLocation -> getString(R.string.quest_wrong_location)
     ActionRequirement.QuestRoundChanged -> getString(R.string.quest_round_changed)
     ActionRequirement.QuestAlreadyActive -> getString(R.string.quest_already_active)
@@ -347,4 +372,20 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.SparringUnavailable -> getString(R.string.sparring_unavailable)
     ActionRequirement.SparringChanged -> getString(R.string.sparring_changed)
     ActionRequirement.InvalidSparring -> getString(R.string.sparring_invalid)
+    ActionRequirement.InnerPowerActionsLocked -> getString(R.string.combat_inner_locked)
+    ActionRequirement.MoveUnavailable -> getString(R.string.combat_move_unavailable)
+    ActionRequirement.FleeUnavailable -> getString(R.string.combat_flee_unavailable)
+    ActionRequirement.CombatHealthFull -> getString(R.string.inventory_full_health)
+    is ActionRequirement.CombatWeaponRequired -> when (val weapon = requirement.weapon) {
+        null -> getString(R.string.combat_unarmed)
+        else -> getString(R.string.combat_weapon_required, getString(when (weapon) {
+            WeaponType.SWORD -> R.string.combat_sword
+            WeaponType.SABER -> R.string.combat_saber
+            WeaponType.STAFF -> R.string.combat_staff
+            WeaponType.WHIP -> R.string.combat_whip
+        }))
+    }
+    is ActionRequirement.CombatArtNotApplied -> getString(R.string.combat_art_not_applied, requirement.name)
+    is ActionRequirement.CombatEffectActive -> getString(R.string.combat_effect_active, requirement.name, requirement.remaining)
+    is ActionRequirement.CombatInnerPowerMissing -> getString(R.string.combat_inner_missing, requirement.amount)
 }

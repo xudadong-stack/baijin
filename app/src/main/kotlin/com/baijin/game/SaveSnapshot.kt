@@ -14,7 +14,7 @@ import kotlinx.serialization.json.intOrNull
 internal class UnsupportedSaveVersion(val version: Int) : Exception()
 
 internal object SaveSnapshot {
-    private const val CURRENT_VERSION = 9
+    private const val CURRENT_VERSION = 12
     private const val LEGACY_CONTENT_VERSION = 1
 
     private val legacyLocations = mapOf(
@@ -66,7 +66,7 @@ internal object SaveSnapshot {
             5, 6, 7 -> Json.decodeFromJsonElement(ExplorationSnapshot.serializer(), snapshot).let { legacy ->
                 engine.restoreSavedGame(legacy.state)
             }
-            8, CURRENT_VERSION -> Json.decodeFromJsonElement(Snapshot.serializer(), snapshot).let { current ->
+            8, 9, 10, 11, CURRENT_VERSION -> Json.decodeFromJsonElement(Snapshot.serializer(), snapshot).let { current ->
                 engine.restoreSavedGame(current.state, current.sparring)
             }
             else -> throw UnsupportedSaveVersion(version)

@@ -90,7 +90,8 @@ internal class StarterQuests(private val content: GameContent, private val train
                 target.npcId?.let(::npcPlace) ?: locationPlace(target.locationId!!)
             },
             npcPlace(quest.giverNpcId), npcPlace(quest.turnInNpcId), acceptanceBlock(state, quest, round),
-            round?.stage == QuestStage.IN_PROGRESS && objective != null && at(state, objectiveLocation(objective)),
+            round?.stage == QuestStage.IN_PROGRESS && objective != null && objective.encounterId == null &&
+                at(state, objectiveLocation(objective)),
         )
     }
 
@@ -124,6 +125,7 @@ internal class StarterQuests(private val content: GameContent, private val train
             round.objectiveId != action.objectiveId
         ) return QuestChange.Blocked(ActionRequirement.QuestRoundChanged)
         val objective = quest.objectives.first { it.id == round.objectiveId }
+        if (objective.encounterId != null) return QuestChange.Blocked(ActionRequirement.QuestUnavailable)
         if (!at(state, objectiveLocation(objective))) return QuestChange.Blocked(ActionRequirement.QuestLocation)
         if (quest.settleOnObjective) return settle(state, quest, round)
         return change(state, quest, round.copy(stage = QuestStage.READY))
@@ -147,6 +149,16 @@ internal class StarterQuests(private val content: GameContent, private val train
             } else current
         }
 
+    fun claimBattleLoot(state: GameState, encounterId: String): GameState =
+        state.questRounds.entries.fold(state) { current, (id, round) ->
+            val quest = quests.getValue(id)
+            val objective = quest.objectives.first { it.id == round.objectiveId }
+            if (round.stage == QuestStage.IN_PROGRESS && objective.encounterId == encounterId &&
+                quest.turnInItems.all { (state.inventory[it.itemId] ?: 0) >= it.quantity }) {
+                change(current, quest, round.copy(stage = QuestStage.READY)).state
+            } else current
+        }
+
     private fun settle(state: GameState, quest: QuestDefinition, round: QuestRound): QuestChange {
         val isIntroduction = quest.id == staff?.questId
         if (isIntroduction) training.introductionBlock(state)?.let { return QuestChange.Blocked(it) }
@@ -155,6 +167,12 @@ internal class StarterQuests(private val content: GameContent, private val train
             state.experience > Int.MAX_VALUE - reward.experience
         ) return QuestChange.Blocked(ActionRequirement.RewardLimit)
         val inventory = state.inventory.toMutableMap()
+        for (required in quest.turnInItems) {
+            val available = state.availableQuantity(required.itemId)
+            if (available < required.quantity) return QuestChange.Blocked(ActionRequirement.ItemMissing)
+            val remaining = inventory.getValue(required.itemId) - required.quantity
+            if (remaining == 0) inventory.remove(required.itemId) else inventory[required.itemId] = remaining
+        }
         for (grant in reward.items) {
             val held = inventory[grant.itemId] ?: 0
             if (held > Int.MAX_VALUE - grant.quantity) return QuestChange.Blocked(ActionRequirement.InventoryFull)
@@ -174,6 +192,7 @@ internal class StarterQuests(private val content: GameContent, private val train
             experience = state.experience + reward.experience,
             inventory = inventory,
             martialTraining = martialTraining,
+            trialTurnedIn = state.trialTurnedIn || quest.objectives.any { it.encounterId == "training_yard_trial" },
         )
         return change(paid, quest, round.copy(stage = QuestStage.TURNED_IN))
     }
@@ -186,6 +205,7 @@ internal class StarterQuests(private val content: GameContent, private val train
             limit != null && state.experience >= limit -> ActionRequirement.HouseworkRetired(limit)
             round?.number == Int.MAX_VALUE -> ActionRequirement.QuestUnavailable
             quest.id == staff?.questId -> training.introductionBlock(state)
+            quest.requiresIntroduction && staff?.preparation(state)?.unlocked != true -> ActionRequirement.TrialIntroductionRequired
             else -> null
         }
     }

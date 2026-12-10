@@ -5,8 +5,10 @@ import com.baijin.game.core.content.GameTimeDefinition
 import com.baijin.game.core.content.ItemDefinition
 import com.baijin.game.core.content.LocationDefinition
 import com.baijin.game.core.content.NpcService
+import com.baijin.game.core.content.OpeningSparringDefinition
 import com.baijin.game.core.content.SceneDefinition
 import com.baijin.game.core.content.SupplyDefinition
+import com.baijin.game.core.content.ShopUnlock
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -29,6 +31,9 @@ data class GameState(
     val martialTraining: MartialTrainingState = MartialTrainingState(),
     val lastSparring: SparringReceipt? = null,
     val equipped: Map<EquipmentSlot, String> = emptyMap(),
+    // Set by the trial quest turn-in when its reward is committed.
+    val trialTurnedIn: Boolean = false,
+    val wonEncounters: Set<String> = emptySet(),
 )
 
 sealed interface GameAction {
@@ -37,7 +42,8 @@ sealed interface GameAction {
     data object Meditate : GameAction
     data object InspectLocation : GameAction
     data class BuyFood(val npcId: String) : GameAction
-    data class BuyArmour(val npcId: String, val itemId: String) : GameAction
+    data class BuyItem(val npcId: String, val itemId: String) : GameAction
+    data class SellItem(val npcId: String, val itemId: String) : GameAction
     data class Eat(val itemId: String) : GameAction
     data class UseMedicine(val itemId: String) : GameAction
     data class Equip(val itemId: String) : GameAction
@@ -51,6 +57,8 @@ sealed interface GameAction {
     data class LearnMartialArt(val npcId: String, val artId: String, val targetLevel: Int) : GameAction
     data class BeginSparring(val npcId: String, val seed: Long = Random.nextLong()) : GameAction
     data class AttackSparring(val boutId: String, val roundNumber: Int) : GameAction
+    data class BeginFormalBattle(val encounterId: String, val seed: Long = Random.nextLong()) : GameAction
+    data class ActInBattle(val boutId: String, val roundNumber: Int, val action: CombatAction) : GameAction
     data class ClaimSparringLoot(val boutId: String) : GameAction
     data class ReadBeforeSparring(val boutId: String) : GameAction
 }
@@ -70,11 +78,10 @@ data class Exploration(
     val quests: List<QuestView>,
     val martialTraining: MartialTrainingView,
     val inventory: InventoryView,
-    val armourOffers: List<ArmourOffer> = emptyList(),
+    val shop: ShopView? = null,
     val sectPreparation: SectPreparation? = null,
+    val formalBattleIds: List<String> = emptyList(),
 )
-
-data class ArmourOffer(val item: ItemDefinition, val price: Int)
 
 sealed interface ActionResult {
     data class Changed(
@@ -110,12 +117,17 @@ sealed interface ActionRequirement {
     data object ItemMissing : ActionRequirement
     data object ItemNotHealing : ActionRequirement
     data object HealingUnavailable : ActionRequirement
+    data object NoWound : ActionRequirement
     data class EquipmentAttributeRequired(val attribute: Attribute, val level: Int, val current: Int) : ActionRequirement
     data class EquipmentArtRequired(val name: String, val level: Int, val current: Int) : ActionRequirement
     data object SellerUnavailable : ActionRequirement
     data object SellerTooFar : ActionRequirement
-    data object ArmourUnavailable : ActionRequirement
-    data object ArmourShopTooFar : ActionRequirement
+    data object ItemNotSoldHere : ActionRequirement
+    data object ItemNotBoughtHere : ActionRequirement
+    data object ItemQuestBound : ActionRequirement
+    data object ItemWorn : ActionRequirement
+    data object TradeCoinLimit : ActionRequirement
+    data class ShopProgressRequired(val unlock: ShopUnlock) : ActionRequirement
     data class CoinsMissing(val amount: Int) : ActionRequirement
     data object InventoryFull : ActionRequirement
     data object ItemNotEdible : ActionRequirement
@@ -125,6 +137,7 @@ sealed interface ActionRequirement {
     data object NotThirsty : ActionRequirement
     data object InvalidQuestState : ActionRequirement
     data object QuestUnavailable : ActionRequirement
+    data object TrialIntroductionRequired : ActionRequirement
     data object QuestLocation : ActionRequirement
     data object QuestRoundChanged : ActionRequirement
     data object QuestAlreadyActive : ActionRequirement
@@ -143,6 +156,14 @@ sealed interface ActionRequirement {
     data object SparringUnavailable : ActionRequirement
     data object SparringChanged : ActionRequirement
     data object InvalidSparring : ActionRequirement
+    data object InnerPowerActionsLocked : ActionRequirement
+    data object MoveUnavailable : ActionRequirement
+    data object FleeUnavailable : ActionRequirement
+    data object CombatHealthFull : ActionRequirement
+    data class CombatWeaponRequired(val weapon: WeaponType?) : ActionRequirement
+    data class CombatArtNotApplied(val name: String) : ActionRequirement
+    data class CombatEffectActive(val name: String, val remaining: Int) : ActionRequirement
+    data class CombatInnerPowerMissing(val amount: Int) : ActionRequirement
 }
 
 class GameEngine(
@@ -160,35 +181,55 @@ class GameEngine(
     private val items = content.items.associateBy(ItemDefinition::id)
     private val itemIds = items.keys
     private val staff = content.openingTraining?.staff
-    private val armourShop = content.openingArmourShop
-    private val armourOffers = armourShop?.stock.orEmpty().map { ArmourOffer(items.getValue(it.itemId), it.price) }
     private val martialTraining = MartialTraining(content)
     private val quests = StarterQuests(content, martialTraining)
     private val inventory = Inventory(content)
+    private val shops = Shops(content, inventory)
+    private val combat = CombatActions(content, inventory)
+    private val formalBattles = content.formalBattles.associateBy { it.id }
 
     private fun at(state: GameState, locationId: String): Boolean = locations[locationId]?.let {
         state.position == WorldPosition(it.sceneId, it.tile)
     } == true
 
-    fun startSparring(state: GameState?, npcId: String, seed: Long = Random.nextLong()): SparringStart {
+    fun startSparring(state: GameState?, npcId: String, seed: Long = Random.nextLong()): SparringStart =
+        startBattle(state, content.openingSparring?.takeIf { it.npcId == npcId }, formal = false, seed)
+
+    fun combatOptions(state: GameState, battle: SavedSparring, force: Force): CombatOptions =
+        combat.options(state, battle.fight, force)
+
+    private fun startBattle(
+        state: GameState?,
+        definition: OpeningSparringDefinition?,
+        formal: Boolean,
+        seed: Long,
+    ): SparringStart {
         val inspection = when (val result = dispatch(state, GameAction.InspectLocation)) {
             is ActionResult.Display -> result
             is ActionResult.Blocked -> return SparringStart.InvalidExploration(result.requirement)
             is ActionResult.Changed -> error("Inspecting must preserve the exploration state")
         }
-        val definition = content.openingSparring?.takeIf { it.npcId == npcId }
-            ?: return SparringStart.Unavailable
+        if (definition == null) return SparringStart.Unavailable
         val npc = inspection.exploration.dialogue?.npc
-        if (npc?.id != npcId || NpcService.SPAR !in npc.services) return SparringStart.WrongLocation
+        if (npc?.id != definition.npcId || (!formal && NpcService.SPAR !in npc.services)) {
+            return SparringStart.WrongLocation
+        }
+        val introduced = inspection.exploration.sectPreparation?.unlocked == true
+        if ((definition.requiresIntroduction && !introduced) ||
+            (definition.requiresQuestId != null && definition.requiresQuestId !in inspection.state.questRounds)) {
+            return SparringStart.Unavailable
+        }
         val character = inspection.state.character
         if (character.health == 0) return SparringStart.NoHealth
         val training = inspection.exploration.martialTraining
         val weapon = inventory.weapon(inspection.state)
         val equipmentStats = inspection.exploration.inventory.stats
+        val lightness = martialTraining.lightness(inspection.state.martialTraining)
+        val parry = if (introduced) martialTraining.parry(inspection.state.martialTraining, weapon?.weaponType) else 0
         val opponent = definition.opponent
         return SparringStart.Started(SparringState(
             encounterId = definition.id,
-            opponentId = npcId,
+            opponentId = npc.id,
             opponentName = npc.name,
             explorationAtStart = inspection.state,
             player = SparringFighter(
@@ -204,11 +245,12 @@ class GameEngine(
                 defense = definition.playerDefense.copy(
                     protection = (definition.playerDefense.protection.toLong() + equipmentStats.protection)
                         .coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                    baseParryPercent = definition.playerDefense.baseParryPercent + equipmentStats.parry,
-                    evasionBonus = definition.playerDefense.evasionBonus + equipmentStats.evasion,
+                    baseParryPercent = definition.playerDefense.baseParryPercent + equipmentStats.parry + parry,
+                    evasionBonus = definition.playerDefense.evasionBonus + equipmentStats.evasion + lightness,
                 ),
-                attackLines = weapon?.let { martialTraining.weaponAttackLines(it.weaponType) }
-                    ?: training.appliedUnarmedArt?.openingAttackLines.orEmpty(),
+                attackLines = martialTraining.attackLines(inspection.state.martialTraining, weapon?.weaponType),
+                weaponType = weapon?.weaponType,
+                lightnessBonus = lightness,
             ),
             opponent = SparringFighter(
                 strength = opponent.strength,
@@ -219,11 +261,17 @@ class GameEngine(
                 effectiveMaxHealth = opponent.maxHealth,
                 innerPower = opponent.maxInnerPower,
                 maxInnerPower = opponent.maxInnerPower,
-                attack = unarmedAttack(opponent.strength),
-                defense = opponent.defense,
+                attack = unarmedAttack(opponent.strength).let {
+                    it.copy(power = (it.power.toLong() + opponent.powerBonus).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                },
+                defense = opponent.defense.copy(evasionBonus = opponent.defense.evasionBonus + opponent.lightnessBonus),
+                attackLines = martialTraining.weaponAttackLines(opponent.weaponType),
+                weaponType = opponent.weaponType,
+                lightnessBonus = opponent.lightnessBonus,
             ),
             damageVariance = definition.damageVariance,
             nextRoundSeed = seed,
+            formal = formal,
         ))
     }
 
@@ -236,6 +284,9 @@ class GameEngine(
         if (!scene.isWalkable(state.position.tile)) return ActionResult.Blocked(ActionRequirement.InvalidPosition)
         if (!hasValidCharacterState(state)) return ActionResult.Blocked(ActionRequirement.InvalidCharacterState)
         if (!quests.validState(state)) return ActionResult.Blocked(ActionRequirement.InvalidQuestState)
+        if (state.wonEncounters.any { it !in formalBattles && it != content.openingSparring?.id }) {
+            return ActionResult.Blocked(ActionRequirement.InvalidSparring)
+        }
         if (!martialTraining.validState(state)) {
             return ActionResult.Blocked(ActionRequirement.InvalidMartialTraining)
         }
@@ -249,7 +300,12 @@ class GameEngine(
             is GameAction.Move -> move(state, scene, action.direction)
             GameAction.Meditate -> advance(state, scene, time.meditationDuration, meditating = true)
             is GameAction.BuyFood -> buyFood(state, scene, action.npcId)
-            is GameAction.BuyArmour -> buyArmour(state, scene, action)
+            is GameAction.BuyItem -> shops.buy(state, quests.npcAt(state)?.npc?.id, action.npcId, action.itemId) {
+                ActionResult.Changed(it, describe(it, scene))
+            }
+            is GameAction.SellItem -> shops.sell(state, quests.npcAt(state)?.npc?.id, action.npcId, action.itemId) {
+                ActionResult.Changed(it, describe(it, scene))
+            }
             is GameAction.Eat -> eat(state, scene, action.itemId)
             is GameAction.UseMedicine -> inventory.heal(state, action.itemId) { ActionResult.Changed(it, describe(it, scene)) }
             is GameAction.Equip -> inventory.equip(state, action.itemId) { ActionResult.Changed(it, describe(it, scene)) }
@@ -277,27 +333,35 @@ class GameEngine(
                     ActionResult.Changed(next, describe(next, scene))
                 }
             }
-            is GameAction.BeginSparring -> when (val start = startSparring(state, action.npcId, action.seed)) {
-                is SparringStart.Started -> ActionResult.Changed(
-                    state, describe(state, scene), SavedSparring(UUID.randomUUID().toString(), start.state),
-                )
-                is SparringStart.InvalidExploration -> ActionResult.Blocked(start.requirement)
-                else -> ActionResult.Blocked(ActionRequirement.SparringUnavailable)
-            }
-            is GameAction.AttackSparring, is GameAction.ClaimSparringLoot, is GameAction.ReadBeforeSparring ->
+            is GameAction.BeginSparring -> beginBattle(state, scene, startSparring(state, action.npcId, action.seed))
+            is GameAction.BeginFormalBattle -> beginBattle(state, scene,
+                startBattle(state, formalBattles[action.encounterId], formal = true, action.seed))
+            is GameAction.AttackSparring, is GameAction.ActInBattle,
+            is GameAction.ClaimSparringLoot, is GameAction.ReadBeforeSparring ->
                 ActionResult.Blocked(ActionRequirement.SparringChanged)
             is GameAction.Start -> error("Start is handled before inspecting an existing character")
         }
+    }
+
+    private fun beginBattle(state: GameState, scene: SceneDefinition, start: SparringStart): ActionResult = when (start) {
+        is SparringStart.Started -> ActionResult.Changed(
+            state, describe(state, scene), SavedSparring(UUID.randomUUID().toString(), start.state),
+        )
+        is SparringStart.InvalidExploration -> ActionResult.Blocked(start.requirement)
+        else -> ActionResult.Blocked(ActionRequirement.SparringUnavailable)
     }
 
     private fun playSparring(
         state: GameState,
         scene: SceneDefinition,
         battle: SavedSparring,
-        action: GameAction,
+        requested: GameAction,
     ): ActionResult {
+        val action = if (requested is GameAction.AttackSparring) {
+            GameAction.ActInBattle(requested.boutId, requested.roundNumber, CombatAction.Attack())
+        } else requested
         val fight = battle.fight
-        val definition = content.openingSparring
+        val definition = if (fight.formal) formalBattles[fight.encounterId] else content.openingSparring
         val npc = quests.npcAt(state)?.npc
         if (definition?.id != fight.encounterId || definition.npcId != fight.opponentId || npc?.id != fight.opponentId) {
             return ActionResult.Blocked(ActionRequirement.InvalidSparring)
@@ -311,18 +375,33 @@ class GameEngine(
                 if (!validSparring(state, battle)) return ActionResult.Blocked(ActionRequirement.InvalidSparring)
                 ActionResult.Display(state, describe(state, scene), battle)
             }
-            is GameAction.AttackSparring -> {
-                if (action.boutId != battle.boutId || battle.result != null) return stale
-                val next = fight.attack(action.roundNumber) ?: return stale
-                val after = state.afterRound(next.player)
+            is GameAction.ActInBattle -> {
+                if (action.boutId != battle.boutId || battle.result != null ||
+                    action.roundNumber != fight.rounds.size + 1) return stale
+                val choice = action.action
+                combat.block(state, fight, choice)?.let { return ActionResult.Blocked(it) }
+                val medicine = choice as? CombatAction.Medicine
+                val use = medicine?.let { inventory.medicineUse(state, it.itemId, inCombat = true) }
+                val recovery = use?.let { it.after - it.current } ?: 0
+                val next = fight.advance(action.roundNumber, choice, combat.move(choice), recovery,
+                    definition.opponent.move, medicine?.let { items.getValue(it.itemId).name }) ?: return stale
+                val after = (medicine?.let { state.consumeOne(it.itemId) } ?: state).afterRound(next.player)
                 val settled = when (next.outcome) {
                     SparringOutcome.IN_PROGRESS -> changed(after, battle.copy(fight = next))
+                    SparringOutcome.ESCAPED -> changed(after.copy(lastSparring = SparringReceipt(
+                        battle.boutId, escapeNotice = checkNotNull(next.rounds.last().playerAction).text,
+                    )))
                     SparringOutcome.VICTORY -> {
                         val loot = definition.drawLoot(after, Random(next.nextRoundSeed)::nextLong)
                             ?: return ActionResult.Blocked(ActionRequirement.InventoryFull)
-                        changed(after, battle.copy(
+                        val experience = if (definition.id in after.wonEncounters) 0 else definition.firstVictoryExperience
+                        if (after.experience > Int.MAX_VALUE - experience) {
+                            return ActionResult.Blocked(ActionRequirement.RewardLimit)
+                        }
+                        changed(after.copy(experience = after.experience + experience,
+                            wonEncounters = if (experience > 0) after.wonEncounters + definition.id else after.wonEncounters), battle.copy(
                             fight = next.copy(explorationAtStart = null),
-                            result = SparringResult.Victory(loot),
+                            result = SparringResult.Victory(loot, experience),
                         ))
                     }
                     SparringOutcome.DEFEAT -> {
@@ -347,7 +426,8 @@ class GameEngine(
                     if (count > Int.MAX_VALUE) return ActionResult.Blocked(ActionRequirement.InventoryFull)
                     inventory[id] = count.toInt()
                 }
-                changed(state.copy(inventory = inventory, lastSparring = SparringReceipt(battle.boutId)))
+                val claimed = state.copy(inventory = inventory, lastSparring = SparringReceipt(battle.boutId))
+                changed(quests.claimBattleLoot(claimed, fight.encounterId))
             }
             is GameAction.ReadBeforeSparring -> {
                 if (action.boutId != battle.boutId || battle.result != SparringResult.Death) return stale
@@ -361,22 +441,36 @@ class GameEngine(
     private fun validSparring(state: GameState, battle: SavedSparring): Boolean {
         val fight = battle.fight
         if (battle.boutId.isBlank() || battle.boutId == state.lastSparring?.boutId) return false
-        if (fight.opponentName.isBlank() || fight.damageVariance < 0) return false
+        if (fight.opponentName.isBlank() || fight.damageVariance < 0 || fight.escaped) return false
         if (state != state.afterRound(fight.player)) return false
         if (listOf(fight.player, fight.opponent).any {
                 it.effectiveMaxHealth !in 1..it.maxHealth || it.health !in 0..it.effectiveMaxHealth ||
-                    it.maxInnerPower <= 0 || it.innerPower !in 0..it.maxInnerPower || it.luck !in 1..100
+                    it.maxInnerPower <= 0 || it.innerPower !in 0..it.maxInnerPower || it.luck !in 1..100 ||
+                    it.effects.values.any { effect -> effect.remainingActions !in 1..2 }
             }) return false
         if (fight.player.maxHealth != state.character.maxHealth || fight.player.maxInnerPower != state.character.maxInnerPower ||
             (fight.player.health == 0 && fight.opponent.health == 0)) return false
-        if (fight.rounds.withIndex().any { (index, round) -> round.number != index + 1 || round.strikes.isEmpty() }) return false
+        if (fight.rounds.withIndex().any { (index, round) ->
+                round.number != index + 1 ||
+                    (round.playerAction == null && round.strikes.none { it.attacker == SparringSide.PLAYER })
+            }) return false
         val before = fight.explorationAtStart
-        if (before != null && (before.character.health <= 0 || !hasValidCharacterState(before) ||
-                before.afterRound(fight.player) != state)) return false
+        if (before != null) {
+            if (before.character.health <= 0 || !hasValidCharacterState(before) || !inventory.validState(before)) return false
+            val consumed = fight.rounds.mapNotNull { it.medicineId }.groupingBy { it }.eachCount()
+            val remaining = before.inventory.toMutableMap()
+            for ((id, count) in consumed) {
+                val original = remaining[id] ?: return false
+                if (items[id]?.healthRecovery == null || count > original) return false
+                if (count == original) remaining.remove(id) else remaining[id] = original - count
+            }
+            if (before.afterRound(fight.player).copy(inventory = remaining) != state) return false
+        }
         return when (val result = battle.result) {
             null -> before != null && fight.outcome == SparringOutcome.IN_PROGRESS
             is SparringResult.Victory -> before == null && fight.rounds.isNotEmpty() && fight.player.health > 0 &&
-                fight.outcome == SparringOutcome.VICTORY && result.loot.all { (id, quantity) -> id in itemIds && quantity > 0 }
+                fight.outcome == SparringOutcome.VICTORY && result.experienceGranted >= 0 &&
+                result.loot.all { (id, quantity) -> id in itemIds && quantity > 0 }
             SparringResult.Death -> before != null && fight.rounds.isNotEmpty() && fight.outcome == SparringOutcome.DEFEAT
         }
     }
@@ -395,30 +489,10 @@ class GameEngine(
     }
 
     private fun buyFood(state: GameState, scene: SceneDefinition, npcId: String): ActionResult {
-        val seller = content.npcs.firstOrNull { it.id == npcId && it.id == supplies.sellerNpcId }
-            ?: return ActionResult.Blocked(ActionRequirement.SellerUnavailable)
-        if (!at(state, seller.locationId)) return ActionResult.Blocked(ActionRequirement.SellerTooFar)
-        return buyOne(state, scene, supplies.foodItemId, supplies.foodPrice)
-    }
-
-    private fun buyArmour(state: GameState, scene: SceneDefinition, action: GameAction.BuyArmour): ActionResult {
-        val offer = armourOffers.firstOrNull { it.item.id == action.itemId }
-        if (armourShop?.npcId != action.npcId || offer == null) {
-            return ActionResult.Blocked(ActionRequirement.ArmourUnavailable)
+        if (npcId != supplies.sellerNpcId) return ActionResult.Blocked(ActionRequirement.SellerUnavailable)
+        return shops.buy(state, quests.npcAt(state)?.npc?.id, npcId, supplies.foodItemId) {
+            ActionResult.Changed(it, describe(it, scene))
         }
-        if (quests.npcAt(state)?.npc?.id != action.npcId) {
-            return ActionResult.Blocked(ActionRequirement.ArmourShopTooFar)
-        }
-        if (staff?.preparation(state)?.unlocked == false) return ActionResult.Blocked(ActionRequirement.EquipmentLocked)
-        return buyOne(state, scene, action.itemId, offer.price)
-    }
-
-    private fun buyOne(state: GameState, scene: SceneDefinition, itemId: String, price: Int): ActionResult {
-        if (state.coins < price) return ActionResult.Blocked(ActionRequirement.CoinsMissing(price - state.coins))
-        val count = state.inventory[itemId] ?: 0
-        if (count == Int.MAX_VALUE) return ActionResult.Blocked(ActionRequirement.InventoryFull)
-        val next = state.copy(coins = state.coins - price, inventory = state.inventory + (itemId to count + 1))
-        return ActionResult.Changed(next, describe(next, scene))
     }
 
     private fun eat(state: GameState, scene: SceneDefinition, itemId: String): ActionResult {
@@ -455,7 +529,7 @@ class GameEngine(
     }
 
     fun restoreLegacyLocation(contentVersion: Int, locationId: String): ActionResult {
-        if (contentVersion != 1 && !isBeforeHomeRenovation(contentVersion)) {
+        if (contentVersion != 1 && !isBeforeHomeRenovation(contentVersion) && !isBeforeTrade(contentVersion)) {
             versionMismatch(contentVersion)?.let { return it }
         }
         val location = locations[locationId]
@@ -477,9 +551,10 @@ class GameEngine(
     }
 
     fun restoreSavedGame(state: GameState, battle: SavedSparring? = null): ActionResult {
-        if (!isBeforeHomeRenovation(state.contentVersion)) return inspectRestoredGame(state, battle)
+        val homeRenovated = isBeforeHomeRenovation(state.contentVersion)
+        if (!homeRenovated && !isBeforeTrade(state.contentVersion)) return inspectRestoredGame(state, battle)
         val position = state.position
-        val home = scenes[position.sceneId]?.takeIf { it.id == "player_home" }
+        val home = scenes[position.sceneId]?.takeIf { homeRenovated && it.id == "player_home" }
         if (home != null && !LegacyWorldLayout.validHomeInVersionTwo(position.tile)) {
             return ActionResult.Blocked(ActionRequirement.InvalidPosition)
         }
@@ -497,17 +572,23 @@ class GameEngine(
     }
 
     private fun inspectRestoredGame(state: GameState, battle: SavedSparring?): ActionResult {
-        val inspected = dispatch(state, GameAction.InspectLocation, battle)
+        val weapon = inventory.weapon(state)?.weaponType
+        val restored = if (battle != null && battle.fight.player.weaponType == null && weapon != null) {
+            battle.copy(fight = battle.fight.copy(player = battle.fight.player.copy(weaponType = weapon)))
+        } else battle
+        val inspected = dispatch(state, GameAction.InspectLocation, restored)
         if (inspected !is ActionResult.Display) return inspected
         val settled = quests.settlePreviouslyCompletedObjectives(state)
         if (settled == state) return inspected
-        val settledBattle = battle?.copy(fight = battle.fight.copy(
-            explorationAtStart = battle.fight.explorationAtStart?.let(quests::settlePreviouslyCompletedObjectives),
+        val settledBattle = restored?.copy(fight = restored.fight.copy(
+            explorationAtStart = restored.fight.explorationAtStart?.let(quests::settlePreviouslyCompletedObjectives),
         ))
         return ActionResult.Display(settled, describe(settled, inspected.exploration.scene), settledBattle)
     }
 
-    private fun isBeforeHomeRenovation(version: Int): Boolean = version == 2 && contentVersion == 3
+    private fun isBeforeHomeRenovation(version: Int): Boolean = version == 2 && contentVersion in 3..5
+
+    private fun isBeforeTrade(version: Int): Boolean = version in 3..4 && contentVersion in (version + 1)..5
 
     private fun openingState(location: LocationDefinition, gender: Gender, attributes: Attributes, draw: Int): GameState {
         val min = creation.minAttribute
@@ -595,8 +676,12 @@ class GameEngine(
         return Exploration(scene, landmarks, here, here?.name ?: exit?.name ?: scene.name, appearance, time,
             supplies, content.items, at(state, supplies.wellLocationId), dialogue,
             quests.markers(scene.id), quests.views(state), martialTraining.view(state), inventory.view(state),
-            if (dialogue?.npc?.id == armourShop?.npcId) armourOffers else emptyList(),
-            staff?.preparation(state))
+            dialogue?.npc?.let { shops.view(state, it.id) },
+            staff?.preparation(state),
+            content.formalBattles.filter {
+                it.npcId == dialogue?.npc?.id && (!it.requiresIntroduction || staff?.preparation(state)?.unlocked == true) &&
+                    (it.requiresQuestId == null || it.requiresQuestId in state.questRounds)
+            }.map { it.id })
     }
 
     private fun versionMismatch(actual: Int): ActionResult.Blocked? =

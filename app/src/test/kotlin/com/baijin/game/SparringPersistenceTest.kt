@@ -2,6 +2,9 @@ package com.baijin.game
 
 import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.ActionResult
+import com.baijin.game.core.CombatAction
+import com.baijin.game.core.Force
+import com.baijin.game.core.MartialTrainingState
 import com.baijin.game.core.GameAction
 import com.baijin.game.core.GameEngine
 import com.baijin.game.core.GameState
@@ -65,15 +68,90 @@ class SparringPersistenceTest {
     }
 
     @Test
-    fun contentVersionTwoBattleKeepsItsRoundAndPreBattleSave() {
+    fun olderContentBattleKeepsItsRoundAndPreBattleSave() {
         val round = attack(begin(before, 853))
         val battle = checkNotNull(round.sparring)
-        val original = SaveSnapshot.encode(round.state.copy(contentVersion = 2),
-            battle.copy(fight = battle.fight.copy(explorationAtStart = before.copy(contentVersion = 2))))
+        for ((version, schema) in listOf(2 to 9, 3 to 9, 4 to 10)) {
+            val original = SaveSnapshot.encode(round.state.copy(contentVersion = version),
+                battle.copy(fight = battle.fight.copy(explorationAtStart = before.copy(contentVersion = version))))
+                .replace("\"schemaVersion\":12", "\"schemaVersion\":$schema")
 
-        val resumed = SaveSnapshot.restore(original, engine) as ActionResult.Display
-        assertEquals(round.state, resumed.state)
-        assertEquals(battle, resumed.sparring)
+            val resumed = SaveSnapshot.restore(original, engine) as ActionResult.Display
+            assertEquals(round.state, resumed.state)
+            assertEquals(battle, resumed.sparring)
+        }
+    }
+
+    @Test
+    fun medicineAndGuardAreSavedWithTheirFullRoundAndContinueDeterministically() {
+        val state = before.copy(
+            inventory = before.inventory + ("wound_balm" to 1),
+            character = before.character.copy(health = 31, effectiveMaxHealth = 35, innerPower = 22),
+            questRounds = before.questRounds +
+                ("sample_sect_introduction" to QuestRound(1, "confirm_trial", QuestStage.TURNED_IN)),
+            martialTraining = MartialTrainingState(
+                sectId = "qingheng",
+                levels = mapOf("basic_unarmed" to 1, "shouxian_palm" to 1, "sample_basic_staff" to 1,
+                    "sample_training_staff" to 1, "shouxi_inner" to 2, "basic_parry" to 2),
+                appliedUnarmedArtId = "shouxian_palm",
+                appliedStaffArtId = "sample_training_staff",
+                appliedInnerArtId = "shouxi_inner",
+            ),
+        )
+        val started = engine.dispatch(state, GameAction.BeginFormalBattle("formal_battle_sample", 853))
+            as ActionResult.Changed
+        fun play(source: ActionResult.Changed, action: CombatAction): ActionResult {
+            val battle = checkNotNull(source.sparring)
+            return engine.dispatch(source.state, GameAction.ActInBattle(battle.boutId, battle.fight.rounds.size + 1, action), battle)
+        }
+        val healed = play(started, CombatAction.Medicine("wound_balm")) as ActionResult.Changed
+        val healedBattle = checkNotNull(healed.sparring)
+        assertEquals(state.inventory - "wound_balm", healed.state.inventory)
+        assertEquals(state, healedBattle.fight.explorationAtStart)
+        assertEquals(healedBattle, checkNotNull(restored(healed).sparring))
+        assertEquals(ActionResult.Blocked(ActionRequirement.InvalidSparring),
+            SaveSnapshot.restore(SaveSnapshot.encode(healed.state.copy(inventory = state.inventory), healedBattle), engine))
+        val startFight = checkNotNull(started.sparring).fight
+        val healingRound = checkNotNull(healed.completedSparringRound)
+        val cues = healingRound.playback(SparringReadings(startFight.player, startFight.opponent))
+        assertEquals(35, cues.first().readings.player.health)
+        assertEquals(healed.state.character.effectiveMaxHealth, cues.last().readings.player.effectiveMaxHealth)
+        assertEquals(healingRound.logLines(), cues.flatMap { it.lines })
+
+        val guard = CombatAction.Move("guard_stance")
+        val guarded = play(healed, guard) as ActionResult.Changed
+        val resumed = restored(guarded)
+        val battle = checkNotNull(resumed.sparring)
+        assertEquals(1, battle.fight.player.effects.getValue("guard_stance").remainingActions)
+        assertEquals(17, battle.fight.player.innerPower)
+        assertEquals(ActionResult.Blocked(ActionRequirement.CombatEffectActive("守势", 1)), play(resumed, guard))
+        val next = play(guarded, CombatAction.Attack(Force.LIGHT)) as ActionResult.Changed
+        assertEquals(next, play(resumed, CombatAction.Attack(Force.LIGHT)))
+        assertEquals(listOf("你的守势结束。"), next.completedSparringRound?.afterOpponent)
+    }
+
+    @Test
+    fun leavingAFormalBattleKeepsTheCommittedMedicineAndReturnsToTheEntry() {
+        val formal = content.formalBattles.single { it.id == "formal_battle_sample" }.copy(requiresIntroduction = false)
+        val rules = GameEngine(content.copy(formalBattles = listOf(formal))) { 50 }
+        val injury = before.copy(character = before.character.copy(health = 25),
+            inventory = before.inventory + ("wound_balm" to 1))
+        fun play(source: ActionResult.Changed, action: CombatAction): ActionResult.Changed {
+            val battle = checkNotNull(source.sparring)
+            return rules.dispatch(source.state, GameAction.ActInBattle(battle.boutId, battle.fight.rounds.size + 1, action), battle)
+                as ActionResult.Changed
+        }
+        val escaped = (0L..100L).asSequence().map { seed ->
+            val opened = rules.dispatch(injury, GameAction.BeginFormalBattle(formal.id, seed)) as ActionResult.Changed
+            play(play(opened, CombatAction.Medicine("wound_balm")), CombatAction.Flee)
+        }.first { it.state.lastSparring?.escapeNotice != null }
+        val loaded = restored(escaped, rules)
+        assertEquals(injury.position, loaded.state.position)
+        assertEquals(injury.questRounds, loaded.state.questRounds)
+        assertEquals(injury.gameTime, loaded.state.gameTime)
+        assertEquals(injury.inventory - "wound_balm", loaded.state.inventory)
+        assertNull(loaded.sparring)
+        assertTrue(loaded.state.lastSparring?.notice.orEmpty().contains("撤离"))
     }
 
     @Test
@@ -199,7 +277,7 @@ class SparringPersistenceTest {
         val battle = checkNotNull(initial.sparring)
         val encoded = SaveSnapshot.encode(initial.state, battle.copy(result = SparringResult.Death))
         assertEquals(ActionResult.Blocked(ActionRequirement.InvalidSparring), SaveSnapshot.restore(encoded, engine))
-        val legacy = SaveSnapshot.encode(before).replace("\"schemaVersion\":9", "\"schemaVersion\":7")
+        val legacy = SaveSnapshot.encode(before).replace("\"schemaVersion\":12", "\"schemaVersion\":7")
         val loaded = SaveSnapshot.restore(legacy, engine) as ActionResult.Display
         assertEquals(before, loaded.state)
         assertNull(loaded.sparring)

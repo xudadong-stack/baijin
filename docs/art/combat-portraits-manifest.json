@@ -1,0 +1,50 @@
+[
+  {
+    "id": "sparring_partner",
+    "file": "app/src/main/res/drawable-nodpi/combat_portrait_sparring_partner.webp",
+    "dimensions": [
+      256,
+      256
+    ],
+    "background": "opaque warm ivory",
+    "source": {
+      "kind": "generated",
+      "provider": "Grsai",
+      "model": "gpt-image-2.6",
+      "task_id": "16-a8193bcd-a991-4736-b0f8-5a54447372b9",
+      "reference": "docs/art/images/baijin-opening-travelers.png"
+    },
+    "license": "Generated asset; subject to Grsai service terms",
+    "edits": [
+      "split sheet into square slots",
+      "mirror young partner toward player",
+      "resize to 256x256",
+      "WebP quality 92"
+    ],
+    "technical_checks_passed": true
+  },
+  {
+    "id": "trial_opponent",
+    "file": "app/src/main/res/drawable-nodpi/combat_portrait_trial_opponent.webp",
+    "dimensions": [
+      256,
+      256
+    ],
+    "background": "opaque warm ivory",
+    "source": {
+      "kind": "generated",
+      "provider": "Grsai",
+      "model": "gpt-image-2.6",
+      "task_id": "16-a8193bcd-a991-4736-b0f8-5a54447372b9",
+      "reference": "docs/art/images/baijin-opening-travelers.png"
+    },
+    "license": "Generated asset; subject to Grsai service terms",
+    "edits": [
+      "split sheet into square slots",
+      "preserve facing",
+      "resize to 256x256",
+      "WebP quality 92"
+    ],
+    "technical_checks_passed": true
+  }
+]

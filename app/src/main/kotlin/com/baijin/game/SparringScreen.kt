@@ -9,7 +9,9 @@ import android.os.Handler
 import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextUtils
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -21,6 +23,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.OneShotPreDrawListener
 import com.baijin.game.core.GameAction
+import com.baijin.game.core.CombatAction
+import com.baijin.game.core.CombatOption
+import com.baijin.game.core.CombatOptions
+import com.baijin.game.core.Force
+import com.baijin.game.core.SparringSide
 import com.baijin.game.core.SavedSparring
 import com.baijin.game.core.SparringFighter
 import com.baijin.game.core.SparringResult
@@ -35,11 +42,16 @@ internal class SparringScreen(private val context: Context, private val session:
     private var latestPending = false
     private var hasUnread = false
     private var dialog: AlertDialog? = null
+    private var force = Force.NONE
 
-    private val title = context.gameText(22f).apply { useDisplayTypeface() }
-    private val roundLabel = context.gameText(14f, R.color.muted_ink)
-    private val player = FighterPanel(context)
-    private val opponent = FighterPanel(context)
+    private val title = context.gameText(16f).apply {
+        useDisplayTypeface()
+        gravity = Gravity.CENTER
+    }
+    private val roundLabel = context.gameText(14f, R.color.muted_ink).apply { gravity = Gravity.CENTER }
+    private val forceLabel = context.gameText(14f, R.color.action_ink)
+    private val player = FighterPanel(context, Gravity.START)
+    private val opponent = FighterPanel(context, Gravity.END)
     private val log = readingText()
     private val logScroll = ScrollView(context).apply { addView(log) }
     private val resultText = readingText()
@@ -48,15 +60,9 @@ internal class SparringScreen(private val context: Context, private val session:
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
     private val attack = context.gameButton(R.string.sparring_attack, primary = true)
-    private val moves = context.gameButton(R.string.sparring_moves).apply {
-        setOnClickListener { showMenu(R.string.sparring_moves, R.string.sparring_no_moves) }
-    }
-    private val items = context.gameButton(R.string.sparring_items).apply {
-        setOnClickListener { showMenu(R.string.sparring_items, R.string.sparring_no_items) }
-    }
-    private val more = context.gameButton(R.string.sparring_more).apply {
-        setOnClickListener { showMenu(R.string.sparring_more, R.string.sparring_no_more) }
-    }
+    private val moves = context.gameButton(R.string.sparring_moves)
+    private val items = context.gameButton(R.string.sparring_items)
+    private val more = context.gameButton(R.string.sparring_more)
     private val actions = listOf(attack, moves, items, more)
     private val skip = context.gameButton(R.string.sparring_skip).apply {
         visibility = View.GONE
@@ -90,58 +96,53 @@ internal class SparringScreen(private val context: Context, private val session:
     private val resultControls = buttonRow(listOf(review, confirm))
 
     val view = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
         val gap = context.dp(12)
         setPadding(gap, gap, gap, gap)
         setBackgroundColor(context.getColor(R.color.paper))
-        val fighters = ScrollView(context).apply {
-            isFillViewport = true
-            background = GradientDrawable().apply {
-                setColor(context.getColor(R.color.ink))
-                cornerRadius = context.dp(6).toFloat()
-            }
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(player.view, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(context.column().apply {
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(gap, gap, gap, gap)
-                addView(player.view)
-                addView(View(context).apply { setBackgroundColor(context.getColor(R.color.action_ink)) },
-                    LinearLayout.LayoutParams(MATCH_PARENT, context.dp(1)).apply {
-                        topMargin = gap
-                        bottomMargin = gap
-                    })
-                addView(opponent.view)
-            })
-        }
-        addView(fighters, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { marginEnd = gap })
-        addView(context.column().apply {
-            val header = LinearLayout(context).apply {
-                gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = context.dp(48)
-                addView(context.column().apply {
-                    addView(title)
-                    addView(roundLabel)
-                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(latest)
-                addView(skip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                    marginStart = context.dp(4)
+                gravity = Gravity.CENTER
+                setPadding(gap, 0, gap, 0)
+                addView(title, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(context.gameText(30f, R.color.action_ink).apply {
+                    text = context.getText(R.string.sparring_versus)
+                    useDisplayTypeface()
+                    gravity = Gravity.CENTER
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+                    topMargin = context.dp(4)
+                    bottomMargin = context.dp(4)
                 })
-            }
-            addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(FrameLayout(context).apply {
-                background = GradientDrawable().apply {
-                    setColor(context.getColor(R.color.paper_shade))
-                    cornerRadius = context.dp(4).toFloat()
-                }
-                addView(logScroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-                addView(resultScroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
-                topMargin = context.dp(6)
-                bottomMargin = context.dp(8)
+                addView(roundLabel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            }, LinearLayout.LayoutParams(0, WRAP_CONTENT, .8f))
+            addView(opponent.view, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(forceLabel, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(latest)
+            addView(skip, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
+                marginStart = context.dp(4)
             })
-            addView(notice)
-            addView(retry)
-            addView(combatControls)
-            addView(resultControls)
-        }, LinearLayout.LayoutParams(0, MATCH_PARENT, 2.7f))
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(FrameLayout(context).apply {
+            background = GradientDrawable().apply {
+                setColor(context.getColor(R.color.paper_shade))
+                cornerRadius = context.dp(4).toFloat()
+            }
+            addView(logScroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(resultScroll, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f).apply {
+            topMargin = context.dp(8)
+            bottomMargin = context.dp(8)
+        })
+        addView(notice)
+        addView(retry)
+        addView(combatControls)
+        addView(resultControls)
     }
 
     init {
@@ -155,9 +156,10 @@ internal class SparringScreen(private val context: Context, private val session:
         val fight = battle.fight
         if (shownBattle !== battle) {
             val previous = shownBattle
+            if (previous?.boutId != battle.boutId) force = Force.NONE
             val justPlayed = playback?.round === fight.rounds.lastOrNull() && playback != null
             if (!justPlayed && (previous?.boutId != battle.boutId || previous.fight.rounds != fight.rounds)) {
-                log.text = if (fight.rounds.isEmpty()) context.getText(R.string.sparring_first_attack) else {
+                log.text = if (fight.rounds.isEmpty()) context.getText(R.string.sparring_first_action) else {
                     SpannableStringBuilder().apply {
                         fight.rounds.forEachIndexed { index, round ->
                             if (index > 0) append("\n\n")
@@ -172,13 +174,19 @@ internal class SparringScreen(private val context: Context, private val session:
         stopPlayback()
         val result = battle.result
         title.text = when (result) {
-            is SparringResult.Victory -> context.getText(R.string.sparring_victory)
+            is SparringResult.Victory -> context.getText(
+                if (fight.formal) R.string.combat_victory else R.string.sparring_victory,
+            )
             SparringResult.Death -> context.getText(R.string.sparring_death)
-            null -> context.getString(R.string.sparring_title, fight.opponentName)
+            null -> context.getString(
+                if (fight.formal) R.string.combat_title else R.string.sparring_title, fight.opponentName,
+            )
         }
         roundLabel.text = context.getString(R.string.sparring_round, fight.rounds.size + if (result == null) 1 else 0)
         player.name.setText(R.string.sparring_player)
         opponent.name.text = fight.opponentName
+        player.portrait.showPlayer(game.state.character.gender, game.state.equipped)
+        opponent.portrait.showOpponent(fight.opponentId, fight.opponentName)
         showReadings(SparringReadings(fight.player, fight.opponent))
         logScroll.visibility = if (result == null) View.VISIBLE else View.GONE
         resultScroll.visibility = if (result != null) View.VISIBLE else View.GONE
@@ -190,12 +198,20 @@ internal class SparringScreen(private val context: Context, private val session:
         retry.visibility = if (canRetry) View.VISIBLE else View.GONE
         actions.forEach { it.isEnabled = !locked }
         confirm.isEnabled = !locked
-        attack.setOnClickListener { session.play(GameAction.AttackSparring(battle.boutId, fight.rounds.size + 1)) }
+        showForce(result == null && !locked)
+        val submit: (CombatAction) -> Unit = { action ->
+            session.play(GameAction.ActInBattle(battle.boutId, fight.rounds.size + 1, action))
+        }
+        attack.setOnClickListener { submit(CombatAction.Attack(force)) }
+        moves.setOnClickListener { showMoves(session.combatOptions(game, force).moves, submit) }
+        items.setOnClickListener { showItems(session.combatOptions(game, force).medicines, submit) }
+        more.setOnClickListener { showMore(session.combatOptions(game, force), submit) }
         if (result != null) showResult(game, battle, result)
     }
 
     fun play(round: GameSession.Screen.PlayingSparring) {
         if (playback === round) return
+        if (round.round.strikes.any { it.attacker == SparringSide.PLAYER }) force = Force.NONE
         render(round.previous.game, locked = true, message = null, canRetry = false)
         val fight = checkNotNull(round.previous.game.sparring).fight
         playback = round
@@ -209,6 +225,7 @@ internal class SparringScreen(private val context: Context, private val session:
     fun leave() {
         stopPlayback()
         shownBattle = null
+        force = Force.NONE
         latestPending = false
         setUnread(false)
         dismissDialog()
@@ -282,6 +299,9 @@ internal class SparringScreen(private val context: Context, private val session:
         }
         val decisiveRound = battle.fight.rounds.last().logLines()
         val text = formatLines(decisiveRound).append("\n\n").append(summary)
+        if (result is SparringResult.Victory && result.experienceGranted > 0) {
+            text.append("\n").append(context.getString(R.string.combat_first_victory_experience, result.experienceGranted))
+        }
         if (resultText.text.toString() != text.toString()) {
             resultText.text = text
             resultScroll.scrollTo(0, 0)
@@ -324,28 +344,115 @@ internal class SparringScreen(private val context: Context, private val session:
         }
     }
 
-    private fun showMenu(title: Int, message: Int) {
+    private fun showForce(visible: Boolean = true) {
+        forceLabel.visibility = if (visible && force != Force.NONE) View.VISIBLE else View.GONE
+        forceLabel.text = context.getString(R.string.combat_force_selected, force.cost, force.power)
+    }
+
+    private fun showMoves(options: List<CombatOption>, submit: (CombatAction) -> Unit) {
+        showChoices(R.string.sparring_moves, R.string.sparring_no_moves, options.map {
+            val label = context.getString(R.string.combat_action_cost, it.name, it.cost)
+            choice(label, it) { submit(it.action) }
+        })
+    }
+
+    private fun showItems(options: List<CombatOption>, submit: (CombatAction) -> Unit) {
+        showChoices(R.string.sparring_items, R.string.sparring_no_items, options.map {
+            val label = context.getString(R.string.combat_medicine_owned, it.name, it.quantity)
+            choice(label, it) {
+                confirmAction(it.name, context.getString(R.string.combat_medicine_confirm, it.name, it.recovery)) {
+                    submit(it.action)
+                }
+            }
+        })
+    }
+
+    private fun showMore(options: CombatOptions, submit: (CombatAction) -> Unit) {
+        val choices = buildList {
+            if (options.innerPowerUnlocked) {
+                val breath = options.breath
+                add(choice(context.getString(R.string.combat_action_cost, breath.name, breath.cost), breath) {
+                    submit(breath.action)
+                })
+                add(context.getString(R.string.combat_force) to { chooseForce() })
+            }
+            options.fleePercent?.let { percent ->
+                val label = context.getString(R.string.combat_flee_chance, percent)
+                add(label to {
+                    confirmAction(context.getString(R.string.combat_flee), context.getString(R.string.combat_flee_confirm, percent)) {
+                        submit(CombatAction.Flee)
+                    }
+                })
+            }
+        }
+        showChoices(R.string.sparring_more, R.string.combat_inner_locked, choices)
+    }
+
+    private fun chooseForce() {
+        dialog = AlertDialog.Builder(context).setTitle(R.string.combat_force)
+            .setSingleChoiceItems(Force.entries.map {
+                context.getString(R.string.combat_force_option, it.cost, it.power)
+            }.toTypedArray(), force.ordinal) { menu, index ->
+                force = Force.entries[index]
+                showForce()
+                menu.dismiss()
+            }
+            .setNegativeButton(R.string.cancel, null).show()
+    }
+
+    private fun choice(label: String, option: CombatOption, select: () -> Unit): Pair<String, () -> Unit> {
+        val reason = option.requirement?.let(context::requirementText) ?: return label to select
+        return "$label\n$reason" to {
+            dialog = AlertDialog.Builder(context).setTitle(option.name).setMessage(reason)
+                .setPositiveButton(R.string.close, null).show()
+        }
+    }
+
+    private fun showChoices(title: Int, emptyMessage: Int, choices: List<Pair<String, () -> Unit>>) {
+        val menu = AlertDialog.Builder(context).setTitle(title).setNegativeButton(R.string.close, null)
+        if (choices.isEmpty()) menu.setMessage(emptyMessage)
+        else menu.setItems(choices.map { it.first }.toTypedArray()) { _, index -> choices[index].second() }
+        dialog = menu.show()
+    }
+
+    private fun confirmAction(title: String, message: String, submit: () -> Unit) {
         dialog = AlertDialog.Builder(context).setTitle(title).setMessage(message)
-            .setPositiveButton(R.string.close, null).show()
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.combat_confirm) { _, _ -> submit() }.show()
     }
 }
 
-private class FighterPanel(context: Context) {
-    val name = context.gameText(20f, R.color.paper).apply { useDisplayTypeface() }
-    private val health = context.gameText(14f, R.color.paper)
-    private val originalHealthLimit = context.gameText(12f, R.color.paper_line)
-    private val innerPower = context.gameText(14f, R.color.paper)
+private class FighterPanel(context: Context, alignment: Int) {
+    val name = context.gameText(20f).apply {
+        useDisplayTypeface()
+        gravity = alignment
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        setAutoSizeTextTypeUniformWithConfiguration(14, 20, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
+    val portrait = BattlePortraitView(context)
+    private val health = context.gameText(14f)
+    private val originalHealthLimit = context.gameText(12f, R.color.muted_ink)
+    private val innerPower = context.gameText(14f)
     private val healthBar = track(context, R.color.health_ink)
     private val innerPowerBar = track(context, R.color.thirst_ink)
     val view = context.column().apply {
-        addView(name)
-        addView(health)
-        addView(healthBar, LinearLayout.LayoutParams(MATCH_PARENT, context.dp(6)))
-        addView(originalHealthLimit)
-        addView(innerPower, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = context.dp(4)
+        gravity = alignment
+        addView(name, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(portrait, LinearLayout.LayoutParams(context.dp(72), context.dp(72)).apply {
+            topMargin = context.dp(3)
+            bottomMargin = context.dp(4)
         })
-        addView(innerPowerBar, LinearLayout.LayoutParams(MATCH_PARENT, context.dp(6)))
+        addView(LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(health, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(originalHealthLimit)
+        }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        addView(healthBar, LinearLayout.LayoutParams(MATCH_PARENT, context.dp(5)))
+        addView(innerPower, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
+            topMargin = context.dp(3)
+        })
+        addView(innerPowerBar, LinearLayout.LayoutParams(MATCH_PARENT, context.dp(5)))
     }
 
     fun render(fighter: SparringFighter) {
@@ -366,6 +473,6 @@ private class FighterPanel(context: Context) {
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             progressTintList = ColorStateList.valueOf(context.getColor(tint))
             secondaryProgressTintList = ColorStateList.valueOf(context.getColor(R.color.paper_line))
-            progressBackgroundTintList = ColorStateList.valueOf(context.getColor(R.color.action_ink))
+            progressBackgroundTintList = ColorStateList.valueOf(context.getColor(R.color.paper_line))
         }
 }

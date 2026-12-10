@@ -1,6 +1,7 @@
 package com.baijin.game.core
 
 import com.baijin.game.core.content.GameContent
+import com.baijin.game.core.content.CombatArtSlot
 import com.baijin.game.core.content.MartialArtDefinition
 import com.baijin.game.core.content.OpeningMartialArtLevel
 import com.baijin.game.core.content.OpeningSectDefinition
@@ -12,6 +13,10 @@ data class MartialTrainingState(
     val levels: Map<String, Int> = emptyMap(),
     val appliedUnarmedArtId: String? = null,
     val appliedStaffArtId: String? = null,
+    val appliedWeaponArts: Map<WeaponType, String> = emptyMap(),
+    val appliedLightnessArtId: String? = null,
+    val appliedInnerArtId: String? = null,
+    val appliedParryArtId: String? = null,
 ) {
     fun levelOf(artId: String): Int = levels[artId] ?: 0
 }
@@ -53,12 +58,13 @@ internal fun unarmedAttack(
     )
 }
 
-internal class MartialTraining(content: GameContent) {
+internal class MartialTraining(private val content: GameContent) {
     private val arts = content.martialArts.associateBy { it.id }
     private val basic = content.openingTraining?.basicUnarmedArtId?.let(arts::getValue)
     private val sects = content.openingTraining?.sects.orEmpty()
     private val sectsById = sects.associateBy { it.id }
     private val staff = content.openingTraining?.staff
+    private val equipmentArtIds = content.items.mapNotNull { it.equipment?.requiredArt?.martialArtId }.toSet()
     private val staffArtIds = listOfNotNull(staff?.basicArtId, staff?.appliedArtId)
 
     fun validState(state: GameState): Boolean {
@@ -70,15 +76,29 @@ internal class MartialTraining(content: GameContent) {
         val expectedApplied = sectArtId.takeIf { sectLevel > 0 }
         val introductionComplete = staff?.preparation(state)?.unlocked == true
         val expectedStaffArt = staff?.appliedArtId?.takeIf { introductionComplete }
+        fun appliedArtValid(id: String, slot: CombatArtSlot, weapon: WeaponType? = null): Boolean =
+            training.levelOf(id) > 0 && arts[id]?.let { it.combatSlot == slot && it.weaponType == weapon } == true
         return training.levels.all { (id, level) ->
             when {
-                id == basic?.id || id == sectArtId -> level in 1..arts.getValue(id).openingLevels.size
-                id in staffArtIds -> level in 1..arts.getValue(id).maxLevel
+                id == basic?.id || id == sectArtId -> level in 1..arts.getValue(id).openingLevels.size &&
+                    (level <= 2 || introductionComplete)
+                id in staffArtIds || (sect != null && introductionComplete && id in equipmentArtIds) ->
+                    level in 1..arts.getValue(id).maxLevel
+                introductionComplete -> arts[id]?.let { art ->
+                    art.combatSlot != null && level in 1..art.openingLevels.size &&
+                        (art.sectId == null || art.sectId == sect?.id)
+                } == true
                 else -> false
             }
         } && sectLevel <= basicLevel && (basicLevel < 2 || sectLevel >= 1) &&
             training.appliedUnarmedArtId == expectedApplied && training.appliedStaffArtId == expectedStaffArt &&
-            (!introductionComplete || (sectLevel > 0 && staffArtIds.all { training.levelOf(it) > 0 }))
+            (!introductionComplete || (sectLevel > 0 && staffArtIds.all { training.levelOf(it) > 0 })) &&
+            training.appliedWeaponArts.all { (weapon, id) -> appliedArtValid(id, CombatArtSlot.WEAPON, weapon) } &&
+            training.appliedLightnessArtId?.let { appliedArtValid(it, CombatArtSlot.LIGHTNESS) } != false &&
+            training.appliedInnerArtId?.let { appliedArtValid(it, CombatArtSlot.INNER) } != false &&
+            training.appliedParryArtId?.let { id ->
+                training.levelOf(id) > 0 && arts[id]?.combatSlot in listOf(CombatArtSlot.WEAPON, CombatArtSlot.UNARMED)
+            } != false
     }
 
     fun introductionBlock(state: GameState): ActionRequirement? {
@@ -90,21 +110,44 @@ internal class MartialTraining(content: GameContent) {
 
     fun weaponAttack(state: GameState, weapon: EquipmentDefinition): UnarmedAttack {
         val training = state.martialTraining
-        fun level(id: String?) = id?.let { arts.getValue(it).openingLevels.getOrNull(training.levelOf(it) - 1) }
-        val base = if (weapon.weaponType == WeaponType.STAFF) {
-            unarmedAttack(state.character.attributes.strength, level(staff?.basicArtId), level(training.appliedStaffArtId))
-        } else unarmedAttack(state.character.attributes.strength)
+        val type = checkNotNull(weapon.weaponType)
+        val basicId = if (type == WeaponType.STAFF) staff?.basicArtId else content.basicWeaponArts[type]
+        val basicStats = level(training, basicId)
+        val base = unarmedAttack(state.character.attributes.strength, basicStats,
+            level(training, appliedAttackArt(training, type).takeIf { basicStats != null }))
         return base.copy(
             power = (base.power.toLong() + weapon.stats.power).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
             hitBonus = base.hitBonus + weapon.stats.hit,
         )
     }
 
+    fun attackLines(training: MartialTrainingState, weapon: WeaponType?) =
+        arts[appliedAttackArt(training, weapon)]?.openingAttackLines.orEmpty().ifEmpty { weaponAttackLines(weapon) }
+
+    fun lightness(training: MartialTrainingState) =
+        (level(training, content.basicLightnessArtId)?.evasionBonus ?: 0) +
+            (level(training, training.appliedLightnessArtId)?.evasionBonus ?: 0)
+
+    fun parry(training: MartialTrainingState, weapon: WeaponType?): Int {
+        val applied = arts[training.appliedParryArtId]?.takeIf { it.weaponType == weapon }
+        return (level(training, content.basicParryArtId)?.parryBonus ?: 0) +
+            (level(training, applied?.id)?.parryBonus ?: 0)
+    }
+
+    private fun level(training: MartialTrainingState, id: String?) =
+        arts[id]?.openingLevels?.getOrNull(training.levelOf(checkNotNull(id)) - 1)
+
+    private fun appliedAttackArt(training: MartialTrainingState, weapon: WeaponType?): String? = when (weapon) {
+        null -> training.appliedUnarmedArtId
+        WeaponType.STAFF -> training.appliedWeaponArts[weapon] ?: training.appliedStaffArtId
+        else -> training.appliedWeaponArts[weapon]
+    }
+
     fun weaponAttackLines(type: WeaponType?) = when (type) {
-        WeaponType.STAFF -> listOf("横棍进步，顺势点出", "拧身递棍，直取对手中路")
-        WeaponType.SWORD -> listOf("提剑向前，剑锋一送")
-        WeaponType.SABER -> listOf("进步扬刀，斜斩而下")
-        WeaponType.WHIP -> listOf("扬腕送鞭，鞭梢一甩")
+        WeaponType.STAFF -> listOf("横棍进步，顺势点出", "拧身递棍，直取对手中路", "收回棍尾，转势迎面挑出")
+        WeaponType.SWORD -> listOf("提剑向前，剑锋一送", "转腕递剑，循来势平刺", "向旁移步，剑尖斜挑")
+        WeaponType.SABER -> listOf("进步扬刀，斜斩而下", "收刀到身侧，借转身横扫", "错开半步，顺势挥刀")
+        WeaponType.WHIP -> listOf("扬腕送鞭，鞭梢一甩", "转身抖腕，鞭梢从侧面甩出", "收住鞭身，向前踏步挥出")
         null -> emptyList()
     }
 
@@ -156,7 +199,7 @@ internal class MartialTraining(content: GameContent) {
     private fun lesson(state: GameState, art: MartialArtDefinition): MartialLesson {
         val training = state.martialTraining
         val level = training.levelOf(art.id)
-        val next = art.openingLevels.getOrNull(level)
+        val next = art.openingLevels.getOrNull(level)?.takeIf { level < 2 }
             ?: return MartialLesson(art, level, null, ActionRequirement.OpeningTrainingComplete)
         val discount = (state.character.attributes.insight - 4).coerceAtLeast(0) / 2
         val cost = (next.potentialCost - discount).coerceAtLeast(1)

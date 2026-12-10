@@ -1,6 +1,7 @@
 package com.baijin.game.core.content
 
 import com.baijin.game.core.QuestStage
+import com.baijin.game.core.WeaponType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -12,6 +13,9 @@ data class OpeningSparringDefinition(
     val damageVariance: Int,
     val lootGroups: List<SparringLootGroup> = listOf(SparringLootGroup(1)),
     val requiredLoot: List<SparringQuestLoot> = emptyList(),
+    val requiresIntroduction: Boolean = false,
+    val requiresQuestId: String? = null,
+    val firstVictoryExperience: Int = 0,
 )
 
 @Serializable
@@ -32,6 +36,10 @@ data class SparringOpponentDefinition(
     val maxHealth: Int,
     val maxInnerPower: Int,
     val defense: SparringDefenseDefinition,
+    val lightnessBonus: Int = 0,
+    val powerBonus: Int = 0,
+    val weaponType: WeaponType? = null,
+    val move: CombatMoveDefinition? = null,
 )
 
 @Serializable

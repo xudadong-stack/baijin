@@ -1,6 +1,7 @@
 package com.baijin.game.core.content
 
 import com.baijin.game.core.EquipmentDefinition
+import com.baijin.game.core.WeaponType
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -19,14 +20,28 @@ data class GameContent(
     val supplies: SupplyDefinition,
     val openingTraining: OpeningTrainingDefinition? = null,
     val openingSparring: OpeningSparringDefinition? = null,
-    val openingArmourShop: OpeningArmourShopDefinition? = null,
+    val shops: List<ShopDefinition> = emptyList(),
+    val sectTokenItems: Map<String, String> = emptyMap(),
+    val formalBattles: List<OpeningSparringDefinition> = emptyList(),
+    val combatMoves: List<CombatMoveDefinition> = emptyList(),
+    val basicWeaponArts: Map<WeaponType, String> = emptyMap(),
+    val basicLightnessArtId: String? = null,
+    val basicParryArtId: String? = null,
 )
 
 @Serializable
-data class OpeningArmourShopDefinition(val npcId: String, val stock: List<ArmourStock>)
+data class ShopDefinition(val npcId: String, val stock: List<ShopStock>)
 
 @Serializable
-data class ArmourStock(val itemId: String, val price: Int)
+data class ShopStock(
+    val itemId: String,
+    val buyPrice: Int? = null,
+    val sellPrice: Int? = null,
+    val unlock: ShopUnlock = ShopUnlock.INTRODUCTION,
+)
+
+@Serializable
+enum class ShopUnlock { START, INTRODUCTION, TRIAL, TWO_TOKENS, FOUR_TOKENS }
 
 @Serializable
 data class SupplyDefinition(
@@ -59,7 +74,7 @@ data class NpcDefinition(
 enum class AffinityBand { WARY, NORMAL, CLOSE }
 
 @Serializable
-enum class NpcService { HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, ARMOUR }
+enum class NpcService { HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL }
 
 @Serializable
 data class DialogueTopic(
@@ -81,6 +96,8 @@ data class QuestDefinition(
     val repeatBelowExperience: Int? = null,
     val assignOnDialogue: Boolean = false,
     val settleOnObjective: Boolean = false,
+    val requiresIntroduction: Boolean = false,
+    val turnInItems: List<ItemAmount> = emptyList(),
 ) : ContentEntry
 
 @Serializable
@@ -92,6 +109,7 @@ data class QuestObjective(
     val npcId: String? = null,
     val completionText: String,
     val assignmentText: String? = null,
+    val encounterId: String? = null,
 ) : ContentEntry
 
 @Serializable
@@ -116,6 +134,9 @@ data class MartialArtDefinition(
     val maxLevel: Int,
     val openingLevels: List<OpeningMartialArtLevel> = emptyList(),
     val openingAttackLines: List<String> = emptyList(),
+    val combatSlot: CombatArtSlot? = null,
+    val weaponType: WeaponType? = null,
+    val sectId: String? = null,
 ) : ContentEntry
 
 @Serializable
@@ -124,6 +145,8 @@ data class OpeningMartialArtLevel(
     val powerBonus: Int,
     val hitBonus: Int = 0,
     val criticalBonusBasisPoints: Int = 0,
+    val parryBonus: Int = 0,
+    val evasionBonus: Int = 0,
 )
 
 @Serializable
@@ -144,7 +167,7 @@ data class OpeningSectDefinition(
 ) : ContentEntry
 
 @Serializable
-enum class ItemKind { GENERAL, MATERIAL, QUEST }
+enum class ItemKind { GENERAL, MATERIAL, QUEST, MEDICINE }
 
 @Serializable
 data class ItemDefinition(
@@ -154,6 +177,7 @@ data class ItemDefinition(
     val healthRecovery: Int? = null,
     val description: String? = null,
     val kind: ItemKind = ItemKind.GENERAL,
+    val woundRecovery: Int? = null,
 ) : ContentEntry
 
 @Serializable

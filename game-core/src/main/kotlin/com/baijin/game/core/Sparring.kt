@@ -1,6 +1,8 @@
 package com.baijin.game.core
 
 import com.baijin.game.core.content.SparringDefenseDefinition
+import com.baijin.game.core.content.CombatEffect
+import com.baijin.game.core.content.CombatMoveDefinition
 import kotlin.random.Random
 import kotlin.random.nextInt
 import kotlinx.serialization.Serializable
@@ -26,9 +28,15 @@ data class SparringFighter(
     val attack: UnarmedAttack,
     val defense: SparringDefenseDefinition,
     val attackLines: List<String> = emptyList(),
+    val weaponType: WeaponType? = null,
+    val lightnessBonus: Int = 0,
+    val effects: Map<String, ActiveCombatEffect> = emptyMap(),
 )
 
-enum class SparringOutcome { IN_PROGRESS, VICTORY, DEFEAT }
+@Serializable
+data class ActiveCombatEffect(val name: String, val effect: CombatEffect, val remainingActions: Int = 2)
+
+enum class SparringOutcome { IN_PROGRESS, VICTORY, DEFEAT, ESCAPED }
 
 @Serializable
 enum class SparringSide { PLAYER, OPPONENT }
@@ -49,6 +57,17 @@ data class SparringStrike(
     val text: String,
     val opening: SparringOpening? = null,
     val defenderEffectiveMaxHealth: Int? = null,
+    val moveId: String? = null,
+    val attackerInnerPower: Int? = null,
+)
+
+@Serializable
+data class SparringActionLog(
+    val text: String,
+    val health: Int,
+    val innerPower: Int,
+    val moveId: String? = null,
+    val moveName: String? = null,
 )
 
 @Serializable
@@ -56,6 +75,11 @@ data class SparringRound(
     val number: Int,
     val strikes: List<SparringStrike>,
     val resultText: String? = null,
+    val playerAction: SparringActionLog? = null,
+    val opponentAction: SparringActionLog? = null,
+    val afterPlayer: List<String> = emptyList(),
+    val afterOpponent: List<String> = emptyList(),
+    val medicineId: String? = null,
 )
 
 @Serializable
@@ -69,75 +93,186 @@ data class SparringState(
     val damageVariance: Int,
     val nextRoundSeed: Long,
     val rounds: List<SparringRound> = emptyList(),
+    val formal: Boolean = false,
+    val escaped: Boolean = false,
 ) {
     val outcome: SparringOutcome
         get() = when {
+            escaped -> SparringOutcome.ESCAPED
             opponent.health == 0 -> SparringOutcome.VICTORY
             player.health == 0 -> SparringOutcome.DEFEAT
             else -> SparringOutcome.IN_PROGRESS
         }
 
     /** A stale round number or finished bout cannot consume another action. */
-    fun attack(roundNumber: Int): SparringState? {
+    fun attack(roundNumber: Int): SparringState? = advance(roundNumber, CombatAction.Attack())
+
+    internal fun advance(
+        roundNumber: Int,
+        action: CombatAction,
+        move: CombatMoveDefinition? = null,
+        recovery: Int = 0,
+        opponentMove: CombatMoveDefinition? = null,
+        medicineName: String? = null,
+    ): SparringState? {
         if (outcome != SparringOutcome.IN_PROGRESS || roundNumber != rounds.size + 1) return null
         val random = Random(nextRoundSeed)
         // The next seed is part of the same state update as the completed round.
-        return settleRound(random.nextLong()) { random.nextInt(it) }
+        return settleRound(random.nextLong(), action, move, recovery, opponentMove, medicineName) { random.nextInt(it) }
     }
 
-    internal fun settleRound(nextSeed: Long, draw: (IntRange) -> Int): SparringState {
+    fun fleePercent(): Int = (50 + 3L * (player.agility.toLong() - opponent.agility) +
+        player.lightnessBonus - opponent.lightnessBonus).coerceIn(10, 90).toInt()
+
+    internal fun settleRound(
+        nextSeed: Long,
+        action: CombatAction = CombatAction.Attack(),
+        move: CombatMoveDefinition? = null,
+        recovery: Int = 0,
+        opponentMove: CombatMoveDefinition? = null,
+        medicineName: String? = null,
+        draw: (IntRange) -> Int,
+    ): SparringState {
         val roundNumber = rounds.size + 1
-        val first = strike(SparringSide.PLAYER, player, opponent, roundNumber, draw)
-        val reply = if (first.defenderHealth > 0) {
-            strike(SparringSide.OPPONENT, opponent, player, roundNumber, draw)
-        } else {
-            null
-        }
+        val escaped = action == CombatAction.Flee && draw(0..99) < fleePercent()
+        val first = when (action) {
+            is CombatAction.Attack -> perform(SparringSide.PLAYER, player, opponent, null, action.force, draw)
+            is CombatAction.Move -> perform(SparringSide.PLAYER, player, opponent, checkNotNull(move), action.force, draw)
+            CombatAction.Breath -> {
+                val next = player.recover(BREATH_RECOVERY).copy(innerPower = player.innerPower - BREATH_COST)
+                Turn(next, opponent, log = next.log("你凝神吸气，恢复 ${next.health - player.health} 点气血。"))
+            }
+            is CombatAction.Medicine -> {
+                val next = player.recover(recovery)
+                Turn(next, opponent, log = next.log("你使用一份${checkNotNull(medicineName)}，恢复 ${next.health - player.health} 点气血。"))
+            }
+            CombatAction.Flee -> Turn(player, opponent, log = player.log(
+                if (escaped) "你抽身撤离，回到交战入口。" else "你试图抽身，对方截住了退路。",
+            ))
+        }.let { it.afterAction(opponentName) }
+        val reply = if (first.defender.health > 0 && !escaped) {
+            val response = opponentMove?.takeIf {
+                first.defender.innerPower >= it.innerPowerCost && it.id !in first.defender.effects
+            }
+            perform(SparringSide.OPPONENT, first.defender, first.attacker, response, Force.NONE, draw)
+                .afterAction("你")
+        } else null
+        val battleName = if (formal) "交战" else "切磋"
         val resultText = when {
-            first.defenderHealth == 0 -> "${opponentName}气血耗尽，你赢下这场切磋。"
-            reply?.defenderHealth == 0 -> "你气血耗尽，${opponentName}赢下这场切磋。"
+            first.defender.health == 0 -> "${opponentName}气血耗尽，你赢下这场${battleName}。"
+            reply?.defender?.health == 0 -> "你气血耗尽，${opponentName}赢下这场${battleName}。"
             else -> null
         }
         return copy(
-            player = player.copy(health = reply?.defenderHealth ?: player.health),
-            opponent = opponent.copy(health = first.defenderHealth),
+            player = reply?.defender ?: first.attacker,
+            opponent = reply?.attacker ?: first.defender,
             nextRoundSeed = nextSeed,
-            rounds = rounds + SparringRound(roundNumber, listOfNotNull(first, reply), resultText),
+            escaped = escaped,
+            rounds = rounds + SparringRound(
+                roundNumber, listOfNotNull(first.strike, reply?.strike), resultText,
+                first.log, reply?.log, first.expired, reply?.expired.orEmpty(),
+                (action as? CombatAction.Medicine)?.itemId,
+            ),
         )
+    }
+
+    private data class Turn(
+        val attacker: SparringFighter,
+        val defender: SparringFighter,
+        val strike: SparringStrike? = null,
+        val log: SparringActionLog? = null,
+        val expired: List<String> = emptyList(),
+    ) {
+        fun afterAction(owner: String) = copy(
+            defender = defender.copy(effects = defender.effects.filterValues { it.remainingActions > 1 }
+                .mapValues { (_, active) -> active.copy(remainingActions = active.remainingActions - 1) }),
+            expired = defender.effects.values.filter { it.remainingActions == 1 }.map { "${owner}的${it.name}结束。" },
+        )
+    }
+
+    private fun perform(
+        side: SparringSide,
+        attacker: SparringFighter,
+        defender: SparringFighter,
+        move: CombatMoveDefinition?,
+        force: Force,
+        draw: (IntRange) -> Int,
+    ): Turn {
+        val playerActs = side == SparringSide.PLAYER
+        val who = if (playerActs) "你" else opponentName
+        val uses = rounds.count { round ->
+            val action = if (playerActs) round.playerAction else round.opponentAction
+            round.strikes.any { it.attacker == side && it.moveId == move?.id } ||
+                (move != null && action?.moveId == move.id)
+        }
+        val lines = move?.lines ?: attacker.attackLines.ifEmpty { plainUnarmedLines }
+        val narration = "$who${lines[uses % lines.size]}。"
+        val paid = attacker.copy(innerPower = attacker.innerPower - (move?.innerPowerCost ?: 0) - force.cost)
+        move?.effect?.let { effect ->
+            val ready = paid.copy(effects = paid.effects + (move.id to ActiveCombatEffect(move.name, effect)))
+            val benefit = listOfNotNull(
+                effect.parry.takeIf { it != 0 }?.let { "招架修正提高 $it 个百分点" },
+                effect.evasion.takeIf { it != 0 }?.let { "闪避修正提高 $it 个百分点" },
+            ).joinToString("、")
+            return Turn(ready, defender, log = ready.log(
+                "$narration${move.name}生效，接下来两次对手行动中$benefit。", move,
+            ))
+        }
+        val hit = strike(side, paid, defender, move, force, narration, draw)
+        return Turn(paid, defender.copy(
+            health = hit.defenderHealth,
+            effectiveMaxHealth = hit.defenderEffectiveMaxHealth ?: defender.effectiveMaxHealth,
+        ), strike = hit)
     }
 
     private fun strike(
         side: SparringSide,
         attacker: SparringFighter,
         defender: SparringFighter,
-        roundNumber: Int,
+        move: CombatMoveDefinition?,
+        force: Force,
+        narration: String,
         draw: (IntRange) -> Int,
     ): SparringStrike {
-        val (who, target) = if (side == SparringSide.PLAYER) "你" to opponentName else opponentName to "你"
-        val lines = attacker.attackLines.ifEmpty { plainUnarmedLines }
-        val action = who + lines[(roundNumber - 1) % lines.size]
-        fun result(outcome: StrikeOutcome, damage: Int, text: String) = SparringStrike(
-            attacker = side,
-            outcome = outcome,
-            damage = damage,
-            defenderHealth = (defender.health - damage).coerceAtLeast(0),
-            text = "$action。$text",
-        )
+        val target = if (side == SparringSide.PLAYER) opponentName else "你"
+        val spendsPower = force != Force.NONE || move != null
+        fun result(outcome: StrikeOutcome, damage: Int, text: String): SparringStrike {
+            val wound = if (damage > 0) minOf(move?.wound ?: 0, defender.effectiveMaxHealth - 1) else 0
+            val effective = defender.effectiveMaxHealth - wound
+            val opening = move?.takeIf { it.showOpening }?.let { SparringOpening(it.name, narration, attacker.innerPower) }
+            val result = if (opening != null) text else "${move?.let { "【${it.name}】" }.orEmpty()}$narration$text"
+            return SparringStrike(
+                attacker = side,
+                outcome = outcome,
+                damage = damage,
+                defenderHealth = (minOf(defender.health, effective) - damage).coerceAtLeast(0),
+                text = result + if (wound > 0) "${target}的有效气血上限下降 $wound 点。" else "",
+                opening = opening,
+                defenderEffectiveMaxHealth = effective.takeIf { wound > 0 },
+                moveId = move?.id,
+                attackerInnerPower = attacker.innerPower.takeIf { spendsPower && opening == null },
+            )
+        }
 
         val hitPercent = (75 + 3L * (attacker.agility.toLong() - defender.agility) +
-            attacker.attack.hitBonus - defender.defense.evasionBonus).coerceIn(25, 95).toInt()
+            attacker.attack.hitBonus + (move?.hit ?: 0) - defender.defense.evasionBonus -
+            defender.effects.values.sumOf { it.effect.evasion }).coerceIn(25, 95).toInt()
         if (draw(0..99) >= hitPercent) {
             return result(StrikeOutcome.DODGED, 0, "${target}侧身避过，未受伤（0 点伤害）。")
         }
-        if (draw(0..99) < defender.defense.baseParryPercent.coerceIn(0, 50)) {
+        val parry = defender.defense.baseParryPercent + defender.effects.values.sumOf { it.effect.parry }
+        if (draw(0..99) < parry.coerceIn(0, 50)) {
             return result(StrikeOutcome.PARRIED, 0, "${target}抬手招架，挡住来招（0 点伤害）。")
         }
-        val variance = if (damageVariance == 0) 0 else draw(-damageVariance..damageVariance)
-        val ordinary = (attacker.attack.power.toLong() + variance - defender.defense.protection).coerceAtLeast(0)
+        val amplitude = move?.variance ?: damageVariance
+        val variance = if (amplitude == 0) 0 else draw(-amplitude..amplitude)
+        val ordinary = (attacker.attack.power.toLong() + (move?.power ?: 0) + force.power +
+            variance - defender.defense.protection).coerceAtLeast(0)
         if (ordinary == 0L) {
             return result(StrikeOutcome.BLOCKED_BY_PROTECTION, 0, "${target}的防护挡尽来招（0 点伤害）。")
         }
-        val nominalCritical = 500 + 50L * (attacker.strength.toLong() - 7) + attacker.attack.criticalBonusBasisPoints
+        val nominalCritical = 500 + 50L * (attacker.strength.toLong() - 7) +
+            attacker.attack.criticalBonusBasisPoints + (move?.criticalBasisPoints ?: 0)
         val criticalThreshold = (nominalCritical * attacker.luck / 50).coerceIn(0, 1500).toInt()
         val critical = draw(0..9999) < criticalThreshold
         val scaledDamage = if (critical) (ordinary * 3 + 1) / 2 else ordinary
@@ -149,6 +284,12 @@ data class SparringState(
         }
     }
 }
+
+private fun SparringFighter.recover(amount: Int) =
+    copy(health = health + minOf(amount, effectiveMaxHealth - health))
+
+private fun SparringFighter.log(text: String, move: CombatMoveDefinition? = null) =
+    SparringActionLog(text, health, innerPower, move?.id, move?.name)
 
 private val plainUnarmedLines = listOf(
     "踏前半步，递出一拳",

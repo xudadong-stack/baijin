@@ -17,6 +17,29 @@ class ContentLoaderTest {
     private val sample = loadBundledSample()
 
     @Test
+    fun validatesTrialEncounterReferencesDeliveryQuantitiesAndFirstVictoryExperience() {
+        val questIndex = sample.quests.indexOfFirst { it.id == "training_yard_trial" }
+        val encounterIndex = sample.formalBattles.indexOfFirst { it.id == "training_yard_trial" }
+        val quest = sample.quests[questIndex]
+        val invalid = sample.copy(
+            quests = sample.quests.map { if (it.id != quest.id) it else it.copy(
+                turnInItems = listOf(ItemAmount("missing_token", 0)),
+                objectives = it.objectives.map { objective -> objective.copy(encounterId = "missing_encounter") },
+            ) },
+            formalBattles = sample.formalBattles.map { if (it.id != "training_yard_trial") it else it.copy(
+                requiresQuestId = "missing_quest", firstVictoryExperience = -1,
+            ) },
+        )
+        assertTrue(paths(invalid).containsAll(setOf(
+            "$.quests[$questIndex].turnInItems[0].itemId",
+            "$.quests[$questIndex].turnInItems[0].quantity",
+            "$.quests[$questIndex].objectives[0].encounterId",
+            "$.formalBattles[$encounterIndex].requiresQuestId",
+            "$.formalBattles[$encounterIndex].firstVictoryExperience",
+        )))
+    }
+
+    @Test
     fun rejectsBrokenOpeningTrainingReferencesAndInvalidLessonCosts() {
         val training = checkNotNull(sample.openingTraining)
         val index = sample.martialArts.indexOfFirst { it.id == training.basicUnarmedArtId }
@@ -44,28 +67,31 @@ class ContentLoaderTest {
             foodItemId = "missing_food", wellLocationId = "missing_well", foodPrice = 0,
             hungerReduction = -1, thirstReduction = 0))
         assertEquals(setOf("$.supplies.sellerNpcId", "$.supplies.foodItemId", "$.supplies.wellLocationId",
-            "$.supplies.foodPrice", "$.supplies.hungerReduction", "$.supplies.thirstReduction"), paths(invalid))
+            "$.supplies.foodPrice", "$.supplies.hungerReduction", "$.supplies.thirstReduction", "$.shops[3].npcId"), paths(invalid))
         assertEquals(setOf("$.supplies.wellLocationId"), paths(sample.copy(
             supplies = sample.supplies.copy(wellLocationId = "town_start"))))
     }
 
     @Test
-    fun validatesOpeningArmourStockAndAcceptsContentWithoutTheShop() {
-        val shop = checkNotNull(sample.openingArmourShop)
+    fun rejectsInvalidTradeStockAndDuplicateTokens() {
+        val shop = sample.shops.first()
         val invalid = shop.copy(stock = listOf(
-            ArmourStock("missing_armour", 2),
-            ArmourStock(sample.supplies.foodItemId, 0),
+            ShopStock("missing_item", sellPrice = 2),
+            ShopStock("trial_token", 0, -1),
             shop.stock.first(),
             shop.stock.first(),
         ))
+        val tokens = sample.sectTokenItems + ("another_sect" to sample.sectTokenItems.values.first())
         assertEquals(setOf(
-            "$.openingArmourShop.stock[0].itemId",
-            "$.openingArmourShop.stock[1].itemId",
-            "$.openingArmourShop.stock[1].price",
-            "$.openingArmourShop.stock[3].itemId",
-        ), paths(sample.copy(openingArmourShop = invalid)))
-        val previous = sample.copy(openingArmourShop = null,
-            npcs = sample.npcs.map { it.copy(services = it.services - NpcService.ARMOUR) })
+            "$.shops[0].stock[0].itemId",
+            "$.shops[0].stock[1].itemId",
+            "$.shops[0].stock[1].buyPrice",
+            "$.shops[0].stock[1].sellPrice",
+            "$.shops[0].stock[3].itemId",
+            "$.sectTokenItems.another_sect",
+        ), paths(sample.copy(shops = listOf(invalid) + sample.shops.drop(1), sectTokenItems = tokens)))
+        val previous = sample.copy(shops = emptyList(), sectTokenItems = emptyMap(),
+            npcs = sample.npcs.map { it.copy(services = it.services - NpcService.SHOP) })
         assertEquals(ContentLoadResult.Loaded(previous), ContentLoader.load(Json.encodeToString(previous)))
     }
 
@@ -108,6 +134,20 @@ class ContentLoaderTest {
             }
         })
         assertEquals(setOf("$.martialArts[0].openingAttackLines", "$.martialArts[1].openingAttackLines"), paths(changed))
+    }
+
+    @Test
+    fun validatesEncounterMovesBeforeTheyCanEnterEitherBattleMode() {
+        val opening = checkNotNull(sample.openingSparring)
+        val formal = sample.formalBattles.single { it.id == "formal_battle_sample" }
+        val move = checkNotNull(formal.opponent.move)
+        val invalid = sample.copy(
+            openingSparring = opening.copy(opponent = opening.opponent.copy(move = move.copy(lines = emptyList()))),
+            formalBattles = sample.formalBattles.map { if (it.id == formal.id)
+                formal.copy(opponent = formal.opponent.copy(move = move.copy(innerPowerCost = -1))) else it },
+        )
+        assertEquals(setOf("$.openingSparring.opponent.move.lines", "$.formalBattles[0].opponent.move.innerPowerCost"),
+            paths(invalid))
     }
 
     @Test
@@ -188,7 +228,7 @@ class ContentLoaderTest {
                     items = listOf(ItemAmount("unknown_item", 1)),
                     martialArts = listOf(MartialArtGrant("unknown_martial_art", 1)),
                 ),
-            )),
+            )) + sample.quests.drop(1),
         )
         assertEquals(
             setOf(
@@ -216,7 +256,7 @@ class ContentLoaderTest {
                 "$.quests[0].reward.items[${reward.items.size}].itemId",
                 "$.quests[0].reward.martialArts[${reward.martialArts.size}].martialArtId",
             ),
-            paths(sample.copy(quests = listOf(quest.copy(reward = duplicated)))),
+            paths(sample.copy(quests = listOf(quest.copy(reward = duplicated)) + sample.quests.drop(1))),
         )
     }
 
@@ -236,7 +276,7 @@ class ContentLoaderTest {
                 sample.npcs[0].copy(morality = -101, initialAffinity = 101, luck = 0),
                 sample.npcs[1].copy(morality = 101, initialAffinity = -101, luck = 101),
             ) + sample.npcs.drop(2),
-            quests = listOf(quest.copy(reward = reward)),
+            quests = listOf(quest.copy(reward = reward)) + sample.quests.drop(1),
             martialArts = sample.martialArts.mapIndexed { index, art -> if (index == 0) art.copy(maxLevel = 0) else art },
         )
         assertEquals(
@@ -246,7 +286,11 @@ class ContentLoaderTest {
                 "$.martialArts[0].maxLevel", "$.quests[0].reward.coins", "$.quests[0].reward.potential",
                 "$.quests[0].reward.experience", "$.quests[0].reward.items[0].quantity",
                 "$.quests[0].reward.martialArts[0].level", "$.quests[0].reward.martialArts[1].level",
-            ),
+            ) + sample.items.mapIndexedNotNull { index, item ->
+                "$.items[$index].equipment.requiredArt.level".takeIf {
+                    item.equipment?.requiredArt?.martialArtId == sample.martialArts.first().id
+                }
+            },
             paths(content),
         )
     }
@@ -259,7 +303,7 @@ class ContentLoaderTest {
         val reward = quest.reward.copy(martialArts = listOf(grant.copy(level = maximum + 1)))
         assertEquals(
             setOf("$.quests[0].reward.martialArts[0].level"),
-            paths(sample.copy(quests = listOf(quest.copy(reward = reward)))),
+            paths(sample.copy(quests = listOf(quest.copy(reward = reward)) + sample.quests.drop(1))),
         )
     }
 

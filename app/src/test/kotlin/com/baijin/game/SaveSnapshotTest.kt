@@ -57,7 +57,7 @@ class SaveSnapshotTest {
             equipped = mapOf(EquipmentSlot.WEAPON to "sample_light_wood_staff"),
         )
         val encoded = SaveSnapshot.encode(state)
-        assertEquals("9", Json.parseToJsonElement(encoded).jsonObject.getValue("schemaVersion").jsonPrimitive.content)
+        assertEquals("12", Json.parseToJsonElement(encoded).jsonObject.getValue("schemaVersion").jsonPrimitive.content)
 
         val restored = SaveSnapshot.restore(encoded, engine) as ActionResult.Display
         assertEquals(state, restored.state)
@@ -143,10 +143,40 @@ class SaveSnapshotTest {
     }
 
     @Test
+    fun versionNineMigratesEquippedGearAndTheNextSaveKeepsTheSaleAndShopProgress() {
+        val base = (engine.restoreLegacyLocation(content.contentVersion, "town_mending_stall") as ActionResult.Display).state
+        val before = base.copy(
+            contentVersion = 3,
+            inventory = mapOf("cloth_wristguard" to 2),
+            equipped = mapOf(EquipmentSlot.HANDS to "cloth_wristguard"),
+            questRounds = mapOf("sample_sect_introduction" to QuestRound(1, "confirm_trial", QuestStage.TURNED_IN)),
+            martialTraining = MartialTrainingState(
+                sectId = "qingheng",
+                levels = mapOf("basic_unarmed" to 1, "shouxian_palm" to 1, "sample_basic_staff" to 1, "sample_training_staff" to 1),
+                appliedUnarmedArtId = "shouxian_palm",
+                appliedStaffArtId = "sample_training_staff",
+            ),
+        )
+        val oldJson = SaveSnapshot.encode(before).replace("\"schemaVersion\":12", "\"schemaVersion\":9")
+        val restored = SaveSnapshot.restore(oldJson, engine) as ActionResult.Display
+        assertEquals(before.copy(contentVersion = content.contentVersion), restored.state)
+        val result = engine.dispatch(restored.state.copy(trialTurnedIn = true),
+            GameAction.SellItem("town_seamstress", "cloth_wristguard")) as ActionResult.Changed
+        val reloaded = SaveSnapshot.restore(SaveSnapshot.encode(result.state), engine) as ActionResult.Display
+        assertEquals(result.state, reloaded.state)
+        val wristguard = reloaded.exploration.inventory.stacks.single()
+        assertEquals(1, wristguard.quantity)
+        assertTrue(wristguard.worn)
+        assertEquals(0, wristguard.available)
+        assertEquals(before.coins + 1, reloaded.state.coins)
+        assertTrue(reloaded.exploration.shop?.buy.orEmpty().any { it.item.id == "leather_headband" })
+    }
+
+    @Test
     fun versionEightKeepsItemsAndStartsWithoutAnyEquipment() {
         val state = (engine.restoreLegacyLocation(content.contentVersion, "town_well") as ActionResult.Display).state
             .copy(inventory = mapOf("sample_light_wood_staff" to 1, "cloth_wristguard" to 2))
-        val oldJson = SaveSnapshot.encode(state).replace("\"schemaVersion\":9", "\"schemaVersion\":8")
+        val oldJson = SaveSnapshot.encode(state).replace("\"schemaVersion\":12", "\"schemaVersion\":8")
         val restored = SaveSnapshot.restore(oldJson, engine) as ActionResult.Display
         assertEquals(state, restored.state)
         assertEquals(emptyMap<EquipmentSlot, String>(), restored.exploration.inventory.equipped)
@@ -157,10 +187,10 @@ class SaveSnapshotTest {
     fun versionFiveDefaultsQuestFieldsAndPreservesThePositionAndSupplies() {
         val state = (engine.restoreLegacyLocation(content.contentVersion, "town_well") as ActionResult.Display).state
             .copy(gameTime = 47, coins = 8, inventory = mapOf("ration" to 1))
-        val oldJson = SaveSnapshot.encode(state.copy(contentVersion = 2)).replace("\"schemaVersion\":9", "\"schemaVersion\":5")
+        val oldJson = SaveSnapshot.encode(state.copy(contentVersion = 2)).replace("\"schemaVersion\":12", "\"schemaVersion\":5")
         val restored = SaveSnapshot.restore(oldJson, engine) as ActionResult.Display
         assertEquals(state, restored.state)
-        assertEquals(3, restored.exploration.quests.count { it.round == null })
+        assertEquals(4, restored.exploration.quests.count { it.round == null })
     }
 
     @Test
@@ -184,7 +214,7 @@ class SaveSnapshotTest {
             .copy(potential = 26, questRounds = mapOf(
                 "training_message" to QuestRound(1, "confirm_arrangement", QuestStage.TURNED_IN),
             ))
-        val oldJson = SaveSnapshot.encode(state).replace("\"schemaVersion\":9", "\"schemaVersion\":6")
+        val oldJson = SaveSnapshot.encode(state).replace("\"schemaVersion\":12", "\"schemaVersion\":6")
         val restored = SaveSnapshot.restore(oldJson, engine) as ActionResult.Display
         assertEquals(state, restored.state)
         assertEquals(2, restored.exploration.martialTraining.sectChoices.size)
@@ -197,7 +227,7 @@ class SaveSnapshotTest {
             GameAction.Start(Gender.FEMALE, Attributes(7, 7, 7, 7))) as ActionResult.Changed).state
             .copy(contentVersion = 1, position = WorldPosition("player_home", Tile(3, 3)),
                 gameTime = 29, hunger = 7, thirst = 9, coins = 3)
-        val oldJson = SaveSnapshot.encode(source).replace("\"schemaVersion\":9", "\"schemaVersion\":3")
+        val oldJson = SaveSnapshot.encode(source).replace("\"schemaVersion\":12", "\"schemaVersion\":3")
         val restored = SaveSnapshot.restore(oldJson, engine) as ActionResult.Display
         assertEquals(source.copy(contentVersion = content.contentVersion, position = WorldPosition("player_home", Tile(6, 2))), restored.state)
         assertEquals(emptyMap<String, Int>(), restored.state.inventory)
@@ -215,13 +245,13 @@ class SaveSnapshotTest {
             WorldPosition("town", Tile(3, 3)) to WorldPosition("training_yard", Tile(3, 3)),
         )) {
             val state = original.copy(position = old)
-            val json = SaveSnapshot.encode(state).replace("\"schemaVersion\":9", "\"schemaVersion\":4")
+            val json = SaveSnapshot.encode(state).replace("\"schemaVersion\":12", "\"schemaVersion\":4")
             val migrated = SaveSnapshot.restore(json, engine) as ActionResult.Display
             assertEquals(state.copy(contentVersion = content.contentVersion, position = destination), migrated.state)
             assertEquals(migrated, SaveSnapshot.restore(SaveSnapshot.encode(migrated.state), engine))
         }
         val invalid = original.copy(position = WorldPosition("town", Tile(4, 10)))
-        val json = SaveSnapshot.encode(invalid).replace("\"schemaVersion\":9", "\"schemaVersion\":4")
+        val json = SaveSnapshot.encode(invalid).replace("\"schemaVersion\":12", "\"schemaVersion\":4")
         assertEquals(ActionResult.Blocked(ActionRequirement.InvalidPosition), SaveSnapshot.restore(json, engine))
     }
 
@@ -290,10 +320,10 @@ class SaveSnapshotTest {
 
     @Test
     fun unsupportedVersionIsReportedWithoutInterpretingItsState() {
-        val future = """{"schemaVersion":10,"characters":[]}"""
+        val future = """{"schemaVersion":13,"characters":[]}"""
 
         val error = assertThrows(UnsupportedSaveVersion::class.java) { SaveSnapshot.restore(future, engine) }
-        assertEquals(10, error.version)
+        assertEquals(13, error.version)
     }
 
     private fun resource(path: String): String = checkNotNull(javaClass.getResource(path)).readText(Charsets.UTF_8)

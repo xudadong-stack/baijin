@@ -56,6 +56,8 @@ internal class ContentValidator {
                 check(level.powerBonus >= 0, "$path.powerBonus", "威力加成须为非负整数")
                 check(level.hitBonus in -100..100, "$path.hitBonus", "命中修正须在 -100 至 100 个百分点之间")
                 check(level.criticalBonusBasisPoints in -10000..10000, "$path.criticalBonusBasisPoints", "暴击修正超出范围")
+                check(level.parryBonus in -100..100 && level.evasionBonus in -100..100,
+                    path, "招架和闪避修正超出范围")
             }
         }
         content.openingTraining?.let { validateOpeningTraining(it, martialArts) }
@@ -73,11 +75,16 @@ internal class ContentValidator {
                 check(it > 0 && item.equipment == null && item.id != content.supplies.foodItemId,
                     "$path.healthRecovery", "疗伤物品须有正数恢复量，且不能兼作装备或口粮")
             }
+            item.woundRecovery?.let {
+                check(it > 0 && item.healthRecovery == null && item.equipment == null && item.id != content.supplies.foodItemId,
+                    "$path.woundRecovery", "伤势修复量须为正数，且不能兼作其他消耗或装备")
+            }
             item.equipment?.let { equipment ->
                 val field = "$path.equipment"
                 val weapon = equipment.slot == EquipmentSlot.WEAPON
                 check(weapon == (equipment.weaponType != null), "$field.weaponType", "武器位须配置武器类型")
-                check(item.id != content.supplies.foodItemId, field, "口粮不能作为装备")
+                check(item.id != content.supplies.foodItemId && item.kind == ItemKind.GENERAL, field,
+                    "装备须为普通物品，且不能作为口粮")
                 val stats = equipment.stats
                 check(stats.power in 0..10000 && stats.protection in 0..10000 &&
                     listOf(stats.hit, stats.parry, stats.evasion).all { it in -100..100 },
@@ -85,8 +92,8 @@ internal class ContentValidator {
                 check(if (weapon) stats.protection == 0 && stats.evasion == 0
                     else stats.power == 0 && stats.hit == 0 && stats.parry == 0,
                     "$field.stats", "武器与护具须使用各自的属性")
-                check(equipment.requiredAttributes.values.all { it > 0 },
-                    "$field.requiredAttributes", "四维门槛须为正数")
+                check(equipment.requiredAttributes.values.all { it in 1..content.creation.maxAttribute },
+                    "$field.requiredAttributes", "四维门槛须在可分配范围内")
                 equipment.requiredArt?.let {
                     reference("$field.requiredArt.martialArtId", it.martialArtId, martialArts.keys)
                     val art = martialArts[it.martialArtId]
@@ -95,14 +102,22 @@ internal class ContentValidator {
                 }
             }
         }
-        content.openingSparring?.let {
-            validateOpeningSparring(it, npcs, items.keys, content.quests.associateBy(QuestDefinition::id))
-        }
-        validateArmourShop(content, npcs, items)
+        validateCombat(content, martialArts, npcs, items.keys)
+        validateShops(content, npcs, items)
         content.quests.forEachIndexed { index, quest ->
             val path = "$.quests[$index]"
             reference("$path.giverNpcId", quest.giverNpcId, npcs.keys)
             reference("$path.turnInNpcId", quest.turnInNpcId, npcs.keys)
+            if (quest.requiresIntroduction) {
+                check(staff != null, "$path.requiresIntroduction", "须配置师门接引")
+            }
+            check(quest.turnInItems.map { it.itemId }.distinct().size == quest.turnInItems.size,
+                "$path.turnInItems", "交付物品不能重复")
+            quest.turnInItems.forEachIndexed { itemIndex, amount ->
+                val field = "$path.turnInItems[$itemIndex]"
+                reference("$field.itemId", amount.itemId, items.keys)
+                check(amount.quantity > 0, "$field.quantity", "交付数量须为正整数")
+            }
             val issuesBeforeReward = issues.size
             validateReward("$path.reward", quest.reward, items.keys, martialArts)
             if (quest.id == staff?.questId && issues.size == issuesBeforeReward) {
@@ -131,6 +146,13 @@ internal class ContentValidator {
                 check((objective.locationId == null) != (objective.npcId == null), field, "须指定一个地点或 NPC")
                 objective.locationId?.let { reference("$field.locationId", it, locations.keys) }
                 objective.npcId?.let { reference("$field.npcId", it, npcs.keys) }
+                objective.encounterId?.let { encounterId ->
+                    val encounter = content.formalBattles.firstOrNull { it.id == encounterId }
+                    check(encounter != null && encounter.npcId == objective.npcId,
+                        "$field.encounterId", "须引用目标 NPC 的正式交战")
+                    check(!quest.settleOnObjective && quest.turnInItems.isNotEmpty(),
+                        "$field.encounterId", "试武胜利须确认领取后交付物品")
+                }
             }
         }
         validateAppearance(content.appearance)
@@ -149,31 +171,51 @@ internal class ContentValidator {
         return issues.toList()
     }
 
-    private fun validateArmourShop(
+    private fun validateShops(
         content: GameContent,
         npcs: Map<String, NpcDefinition>,
         items: Map<String, ItemDefinition>,
     ) {
-        val shop = content.openingArmourShop
-        content.npcs.forEachIndexed { index, npc ->
-            check((NpcService.ARMOUR in npc.services) == (shop?.npcId == npc.id),
-                "$.npcs[$index].services", "护具入口须与备战货单对应")
+        val tokenIds = mutableSetOf<String>()
+        content.sectTokenItems.forEach { (sectId, itemId) ->
+            val path = "$.sectTokenItems.$sectId"
+            check(ID_PATTERN.matches(sectId), path, "信物门派 ID 无效")
+            reference(path, itemId, items.keys)
+            check(tokenIds.add(itemId), path, "不同门派须配置不同信物")
+            items[itemId]?.let { check(it.kind == ItemKind.QUEST, path, "信物须为关键物品") }
         }
-        if (shop == null) return
-        val path = "$.openingArmourShop"
-        reference("$path.npcId", shop.npcId, npcs.keys)
-        check(content.openingTraining?.staff != null, path, "备战货单须配置师门接引")
-        check(shop.stock.isNotEmpty(), "$path.stock", "备战货单须配置商品")
-        val listed = mutableSetOf<String>()
-        shop.stock.forEachIndexed { index, entry ->
-            val row = "$path.stock[$index]"
-            reference("$row.itemId", entry.itemId, items.keys)
-            items[entry.itemId]?.let { item ->
-                check(item.equipment?.slot?.let { it != EquipmentSlot.WEAPON } == true,
-                    "$row.itemId", "备战护具货单须引用护具")
+        val sellers = mutableSetOf<String>()
+        content.shops.forEachIndexed { index, shop ->
+            val path = "$.shops[$index]"
+            reference("$path.npcId", shop.npcId, npcs.keys)
+            check(sellers.add(shop.npcId), "$path.npcId", "同一人物只能配置一份货单")
+            npcs[shop.npcId]?.let {
+                check(NpcService.SHOP in it.services ||
+                    (it.id == content.supplies.sellerNpcId && NpcService.FOOD in it.services),
+                    "$path.npcId", "商贩须提供对应交易入口")
             }
-            check(listed.add(entry.itemId), "$row.itemId", "同一物品不能重复上架")
-            check(entry.price > 0, "$row.price", "售价须为正整数")
+            check(shop.stock.isNotEmpty(), "$path.stock", "货单须配置商品或回收项")
+            val listed = mutableSetOf<String>()
+            shop.stock.forEachIndexed { stockIndex, entry ->
+                val row = "$path.stock[$stockIndex]"
+                reference("$row.itemId", entry.itemId, items.keys)
+                check(listed.add(entry.itemId), "$row.itemId", "同一货单不能重复列出物品")
+                items[entry.itemId]?.let { check(it.kind != ItemKind.QUEST, "$row.itemId", "关键物品不可交易") }
+                check(entry.buyPrice != null || entry.sellPrice != null, row, "至少须配置一项价格")
+                entry.buyPrice?.let {
+                    check(it > 0 && entry.itemId != content.supplies.foodItemId,
+                        "$row.buyPrice", "售价须为正整数，口粮售价由补给配置提供")
+                }
+                entry.sellPrice?.let { check(it > 0, "$row.sellPrice", "回收价须为正整数") }
+                if (entry.buyPrice != null && entry.unlock >= ShopUnlock.TWO_TOKENS) {
+                    val needed = if (entry.unlock == ShopUnlock.TWO_TOKENS) 2 else 4
+                    check(tokenIds.size >= needed, "$row.unlock", "对应阶段须配置足够的不同门派信物")
+                }
+            }
+        }
+        content.npcs.forEachIndexed { index, npc ->
+            check(NpcService.SHOP !in npc.services || npc.id in sellers,
+                "$.npcs[$index].services", "交易入口须配置货单")
         }
     }
 
@@ -188,7 +230,7 @@ internal class ContentValidator {
         fun validateArt(field: String, id: String) {
             reference(field, id, arts.keys)
             arts[id]?.let { art ->
-                check(art.openingLevels.size == 2 && art.maxLevel >= 2, field, "入门武学须配置 1 和 2 级")
+                check(art.openingLevels.size in 2..art.maxLevel, field, "入门武学须配置 1 和 2 级")
             }
             check(used.add(id), field, "同一武学只能用于一个开局课表位置")
         }
@@ -205,17 +247,76 @@ internal class ContentValidator {
         }
     }
 
-    private fun validateOpeningSparring(
+    private fun validateCombat(
+        content: GameContent,
+        arts: Map<String, MartialArtDefinition>,
+        npcs: Map<String, NpcDefinition>,
+        itemIds: Set<String>,
+    ) {
+        val quests = content.quests.associateBy(QuestDefinition::id)
+        val ids = mutableSetOf<String>()
+        content.openingSparring?.let {
+            ids.add(it.id)
+            validateEncounter("$.openingSparring", it, npcs, itemIds, quests, arts)
+        }
+        content.formalBattles.forEachIndexed { index, encounter ->
+            val path = "$.formalBattles[$index]"
+            check(ids.add(encounter.id), "$path.id", "场次 ID 重复")
+            validateEncounter(path, encounter, npcs, itemIds, quests, arts, formal = true)
+            if (encounter.requiresIntroduction) {
+                check(content.openingTraining?.staff != null, "$path.requiresIntroduction", "须配置师门接引")
+            }
+        }
+        content.basicWeaponArts.forEach { (type, id) -> reference("$.basicWeaponArts.$type", id, arts.keys) }
+        content.basicLightnessArtId?.let { reference("$.basicLightnessArtId", it, arts.keys) }
+        content.basicParryArtId?.let { reference("$.basicParryArtId", it, arts.keys) }
+        table("combatMoves", content.combatMoves)
+        content.combatMoves.forEachIndexed { index, move ->
+            validateMove("$.combatMoves[$index]", move, arts)
+            check(move.requirements.isNotEmpty(), "$.combatMoves[$index].requirements", "玩家招式须配置习得条件")
+        }
+    }
+
+    private fun validateMove(path: String, move: CombatMoveDefinition, arts: Map<String, MartialArtDefinition>) {
+        check(ID_PATTERN.matches(move.id) && move.name.isNotBlank(), path, "须填写有效招式 ID 与名称")
+        check(move.innerPowerCost in 1..10000, "$path.innerPowerCost", "招式内力消耗超出范围")
+        check(move.lines.size == 3 && move.lines.all { it.isNotBlank() }, "$path.lines", "招式须有三句动作")
+        check(move.weapon == null || !move.unarmed, "$path.weapon", "只能指定一种武器条件")
+        check(move.power in 0..10000 && move.hit in -100..100 && move.criticalBasisPoints in -10000..10000 &&
+            move.variance in 0..10000 && move.wound in 0..10000, path, "招式数值超出范围")
+        move.effect?.let {
+            check(it.parry in 0..100 && it.evasion in 0..100 && it != CombatEffect() && move.wound == 0,
+                "$path.effect", "防御招式须配置正的状态加成")
+        }
+        move.requirements.forEachIndexed { index, requirement ->
+            val field = "$path.requirements[$index]"
+            reference("$field.artId", requirement.artId, arts.keys)
+            val art = arts[requirement.artId]
+            check(requirement.level > 0 && (art == null || requirement.level <= art.maxLevel),
+                "$field.level", "招式所需等级超出范围")
+            if (art != null && requirement.slot != CombatArtSlot.PARRY) {
+                check(art.combatSlot == requirement.slot &&
+                    (requirement.slot != CombatArtSlot.WEAPON || art.weaponType == move.weapon),
+                    "$field.slot", "须引用对应运用类别的武学")
+            }
+        }
+    }
+
+    private fun validateEncounter(
+        path: String,
         sparring: OpeningSparringDefinition,
         npcs: Map<String, NpcDefinition>,
         itemIds: Set<String>,
         quests: Map<String, QuestDefinition>,
+        arts: Map<String, MartialArtDefinition>,
+        formal: Boolean = false,
     ) {
-        val path = "$.openingSparring"
         val opponent = sparring.opponent
         check(ID_PATTERN.matches(sparring.id), "$path.id", "场次 ID 无效")
+        check(sparring.firstVictoryExperience >= 0, "$path.firstVictoryExperience", "首胜经验须为非负整数")
+        sparring.requiresQuestId?.let { reference("$path.requiresQuestId", it, quests.keys) }
         reference("$path.npcId", sparring.npcId, npcs.keys)
-        npcs[sparring.npcId]?.let {
+        npcs[sparring.npcId]?.takeUnless { formal }?.let {
             check(NpcService.SPAR in it.services, "$path.npcId", "对手须提供切磋入口")
         }
         check(sparring.damageVariance >= 0, "$path.damageVariance", "浮动幅度须为非负整数")
@@ -223,6 +324,14 @@ internal class ContentValidator {
         check(opponent.agility > 0, "$path.opponent.agility", "敏捷须为正整数")
         check(opponent.maxHealth > 0, "$path.opponent.maxHealth", "气血上限须为正整数")
         check(opponent.maxInnerPower > 0, "$path.opponent.maxInnerPower", "内力上限须为正整数")
+        check(opponent.lightnessBonus in -100..100 && opponent.powerBonus in 0..10000,
+            "$path.opponent", "对手轻功或威力修正超出范围")
+        opponent.move?.let { move ->
+            validateMove("$path.opponent.move", move, arts)
+            check(move.requirements.isEmpty() && (move.weapon == null || move.weapon == opponent.weaponType) &&
+                (!move.unarmed || opponent.weaponType == null),
+                "$path.opponent.move", "对手招式须与其武器适配，由场次直接授予")
+        }
         validateSparringDefense("$path.playerDefense", sparring.playerDefense)
         validateSparringDefense("$path.opponent.defense", opponent.defense)
         check(sparring.lootGroups.sumOf { it.weight.toLong() } > 0, "$path.lootGroups", "总权重须为正整数")

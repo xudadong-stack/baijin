@@ -49,8 +49,8 @@ internal class InventoryDialog(private val context: Context, private val session
         fun includes(stack: InventoryStack): Boolean = when (this) {
             ALL -> true
             GEAR -> stack.item.equipment != null
-            SUPPLY -> stack.use != null
-            OTHER -> stack.item.equipment == null && stack.use == null
+            SUPPLY -> stack.use != null || stack.item.kind == ItemKind.MEDICINE
+            OTHER -> stack.item.equipment == null && !SUPPLY.includes(stack)
         }
     }
 
@@ -231,6 +231,7 @@ internal class InventoryDialog(private val context: Context, private val session
         val label = when {
             !blocked -> if (food) R.string.eat_one else R.string.inventory_use_one
             food -> R.string.inventory_not_hungry
+            use.effect == InventoryEffect.REPAIR_WOUND && use.current == use.maximum -> R.string.inventory_no_wound
             use.current == use.maximum -> R.string.inventory_full_health
             else -> R.string.inventory_unavailable
         }
@@ -249,6 +250,8 @@ internal class InventoryDialog(private val context: Context, private val session
         val description = when (stack.use?.effect) {
             InventoryEffect.FOOD -> context.getString(R.string.inventory_food_description, checkNotNull(stack.use).amount)
             InventoryEffect.HEAL -> context.getString(R.string.inventory_heal_description, checkNotNull(stack.use).amount)
+            InventoryEffect.REPAIR_WOUND ->
+                context.getString(R.string.inventory_wound_description, checkNotNull(stack.use).amount)
             null -> item.description
         }
         description?.let { line(it, 13f, gap = 8) }
@@ -401,7 +404,7 @@ internal class InventoryDialog(private val context: Context, private val session
                 context.getString(it.slot.label()))
         }
         return context.getString(when {
-            stack.use != null -> R.string.inventory_filter_supplies
+            stack.use != null || item.kind == ItemKind.MEDICINE -> R.string.inventory_filter_supplies
             item.kind == ItemKind.QUEST -> R.string.inventory_quest_item
             item.kind == ItemKind.MATERIAL -> R.string.inventory_material
             else -> R.string.inventory_other
@@ -429,7 +432,11 @@ internal class InventoryDialog(private val context: Context, private val session
 
     private fun LinearLayout.readings(use: InventoryUse) {
         val food = use.effect == InventoryEffect.FOOD
-        section(if (food) R.string.hunger else R.string.health)
+        section(when (use.effect) {
+            InventoryEffect.FOOD -> R.string.hunger
+            InventoryEffect.HEAL -> R.string.health
+            InventoryEffect.REPAIR_WOUND -> R.string.inventory_effective_health
+        })
         addView(row().apply {
             addView(context.gameText(14f).apply {
                 text = context.getString(R.string.inventory_effect_before, use.current, use.maximum)
@@ -674,7 +681,7 @@ private fun icon(item: ItemDefinition): Int {
         HANDS -> R.drawable.item_bracers
         FEET -> R.drawable.item_shoes
         null -> when {
-            item.healthRecovery != null -> R.drawable.item_medicine
+            item.healthRecovery != null || item.kind == ItemKind.MEDICINE -> R.drawable.item_medicine
             item.id == "ration" -> R.drawable.item_ration
             item.id == "crucian_carp" -> R.drawable.item_fish
             item.kind == ItemKind.MATERIAL -> R.drawable.item_cloth
