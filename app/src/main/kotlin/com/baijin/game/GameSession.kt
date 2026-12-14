@@ -190,12 +190,19 @@ internal class GameSession(private val application: Application) {
                             result.state.potential - state.potential, result.state.experience - state.experience,
                         ) else text
                     }
-                    is GameAction.TurnInQuest -> if (result.exploration.sectPreparation?.questId == action.questId) {
-                        application.getString(R.string.sect_preparation_unlocked, result.state.coins - state.coins)
-                    } else application.getString(
-                        R.string.quest_paid, result.state.coins - state.coins,
-                        result.state.potential - state.potential, result.state.experience - state.experience,
-                    )
+                    is GameAction.TurnInQuest -> {
+                        val view = result.exploration.quests.first { it.quest.id == action.questId }
+                        when {
+                            view.quest.itemCommission -> checkNotNull(view.objective).completionText
+                            result.exploration.sectPreparation?.questId == action.questId ->
+                                application.getString(R.string.sect_preparation_unlocked, result.state.coins - state.coins)
+                            else -> application.getString(
+                                if (view.quest.sectDrill) R.string.drill_paid else R.string.quest_paid,
+                                result.state.coins - state.coins,
+                                result.state.potential - state.potential, result.state.experience - state.experience,
+                            )
+                        }
+                    }
                     is GameAction.JoinSect -> application.getString(
                         R.string.sect_joined, checkNotNull(result.exploration.martialTraining.sect).name,
                     )
@@ -237,6 +244,9 @@ internal class GameSession(private val application: Application) {
                             result.state.character.innerPower - state.character.innerPower,
                         )
                     }
+                    is GameAction.ClaimSparringLoot -> result.exploration.quests.firstOrNull {
+                        state.questRounds[it.quest.id]?.pendingBoutId == action.boutId && it.awaitsTurnIn
+                    }?.objective?.completionText
                     is GameAction.AttackSparring -> result.state.lastSparring
                         ?.takeIf { it.boutId == action.boutId }?.notice
                     is GameAction.ActInBattle -> result.state.lastSparring
@@ -353,6 +363,10 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.InvalidQuestState -> getString(R.string.quest_state_invalid)
     ActionRequirement.QuestUnavailable -> getString(R.string.quest_unavailable)
     ActionRequirement.TrialIntroductionRequired -> getString(R.string.trial_introduction_required)
+    ActionRequirement.CommissionIntroductionRequired -> getString(R.string.commission_introduction_required)
+    is ActionRequirement.QuestItemMissing -> getString(
+        if (requirement.worn) R.string.commission_worn else R.string.commission_missing, requirement.name,
+    )
     ActionRequirement.QuestLocation -> getString(R.string.quest_wrong_location)
     ActionRequirement.QuestRoundChanged -> getString(R.string.quest_round_changed)
     ActionRequirement.QuestAlreadyActive -> getString(R.string.quest_already_active)

@@ -181,8 +181,15 @@ internal class QuestDialogs(private val context: Context, private val session: G
         when (service) {
             NpcService.HOUSEWORK, NpcService.MESSAGE -> exploration.quests.filter {
                 (it.quest.giverNpcId == npcId || it.quest.turnInNpcId == npcId) &&
-                    it.quest.id != exploration.sectPreparation?.questId && !it.quest.requiresIntroduction
+                    it.quest.id != exploration.sectPreparation?.questId && !it.quest.requiresIntroduction &&
+                    !it.quest.itemCommission && !it.quest.sectDrill
             }.forEach { questOffer(it, locked) }
+            NpcService.COMMISSION -> exploration.quests.filter {
+                it.quest.itemCommission && it.quest.giverNpcId == npcId
+            }.forEach {
+                line(it.quest.name, 17f)
+                questOffer(it, locked)
+            }
             NpcService.MESSAGE_HINT -> messageHint(exploration, locked)
             NpcService.FOOD, NpcService.SHOP -> error("Trade services open the shop page")
             NpcService.SECT -> sectArrangements(exploration, locked)
@@ -227,8 +234,13 @@ internal class QuestDialogs(private val context: Context, private val session: G
         }
         questOffer(introduction, locked)
         if (preparation.unlocked) line(context.getString(R.string.sect_preparation_guidance))
-        exploration.quests.filter { it.quest.requiresIntroduction && it.quest.giverNpcId == npcId }
+        exploration.quests.filter { it.quest.requiresIntroduction && !it.quest.itemCommission && it.quest.giverNpcId == npcId }
             .forEach { questOffer(it, locked) }
+        exploration.quests.filter { it.quest.sectDrill && it.quest.giverNpcId == npcId }.forEach { view ->
+            line(view.quest.name, 17f)
+            view.round?.let { line(context.getString(R.string.quest_round, it.number)) }
+            questOffer(view, locked)
+        }
     }
 
     private fun NpcService.page(): Page = when (this) {
@@ -387,7 +399,12 @@ internal class QuestDialogs(private val context: Context, private val session: G
         val quest = view.quest
         val round = view.round
         if (!quest.assignOnDialogue && view.acceptanceBlock == null && quest.giverNpcId == npcId) {
-            line(context.getString(R.string.quest_reward, quest.reward.coins, quest.reward.potential, quest.reward.experience))
+            if (quest.sectDrill) {
+                if (round != null) line(context.getString(R.string.drill_settled))
+                line(quest.objectives.single().name)
+            }
+            if (quest.itemCommission) line(quest.objectives.single().name)
+            else line(context.getString(R.string.quest_reward, quest.reward.coins, quest.reward.potential, quest.reward.experience))
             quest.objectives.forEach { objective ->
                 val label = if (quest.objectives.size == 1) quest.name else objective.name
                 button(context.getString(R.string.accept_quest, label), locked, primary = true) {
@@ -403,15 +420,24 @@ internal class QuestDialogs(private val context: Context, private val session: G
                 session.play(GameAction.CompleteQuestObjective(quest.id, objective.id, round.number))
             }
         }
-        if (round?.stage == QuestStage.READY && quest.turnInNpcId == npcId) {
-            button(context.getString(R.string.turn_in_quest, quest.name), locked, primary = true) {
-                session.play(GameAction.TurnInQuest(quest.id, round.number))
+        if (round != null && view.awaitsTurnIn && quest.turnInNpcId == npcId) {
+            val label = when {
+                quest.itemCommission -> checkNotNull(view.objective).actionLabel
+                quest.sectDrill -> context.getString(R.string.drill_report)
+                else -> context.getString(R.string.turn_in_quest, quest.name)
+            }
+            button(label, locked || view.turnInBlock != null, primary = true) {
+                val submitted = session.play(GameAction.TurnInQuest(quest.id, round.number))
+                // A second tap must not hit the next round's offer in the same position.
+                if (submitted && quest.sectDrill) dismiss()
             }
         }
     }
 
     private fun LinearLayout.messageHint(exploration: Exploration, locked: Boolean) {
-        val view = exploration.quests.firstOrNull { view -> view.quest.objectives.any { it.npcId == npcId } }
+        val view = exploration.quests.firstOrNull { view ->
+            view.quest.objectives.any { it.npcId == npcId && it.encounterId == null }
+        }
         val round = view?.round
         val objective = view?.objective
         if (view != null && round != null && objective != null && view.canCompleteHere) {
@@ -425,6 +451,26 @@ internal class QuestDialogs(private val context: Context, private val session: G
     }
 
     private fun LinearLayout.questStatus(view: QuestView) {
+        if (view.quest.sectDrill) {
+            line(context.drillStatus(view))
+            return
+        }
+        if (view.quest.itemCommission) {
+            when (view.round?.stage) {
+                null -> line(view.acceptanceBlock?.let(context::requirementText)
+                    ?: context.getString(R.string.commission_not_started, view.giverPlace))
+                QuestStage.TURNED_IN -> line(context.getString(R.string.quest_turned_in))
+                else -> {
+                    line(checkNotNull(view.objective).name)
+                    line(view.turnInBlock?.let(context::requirementText)
+                        ?: context.getString(R.string.commission_ready, view.turnInPlace))
+                    if (page == Page.Log && view.turnInBlock != null) {
+                        line(context.getString(R.string.quest_turn_in_place, view.turnInPlace))
+                    }
+                }
+            }
+            return
+        }
         view.objective?.takeIf { it.encounterId != null }?.let { line(it.name) }
         view.objective?.takeIf { it.npcId == null }?.let {
             line(context.getString(R.string.quest_selected_objective, it.name))
@@ -467,11 +513,21 @@ internal class QuestDialogs(private val context: Context, private val session: G
     private fun row() = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(5) }
 }
 
+internal fun Context.drillStatus(view: QuestView): String = when (view.round?.stage) {
+    null -> view.acceptanceBlock?.let(::requirementText) ?: getString(R.string.drill_available, view.giverPlace)
+    QuestStage.IN_PROGRESS -> if (view.awaitsConfirmation) getString(R.string.drill_pending)
+        else getString(R.string.drill_target, checkNotNull(view.objective).name)
+    QuestStage.READY -> getString(R.string.drill_ready, checkNotNull(view.objective).completionText)
+    QuestStage.TURNED_IN -> getString(R.string.drill_settled) + " " +
+        (view.acceptanceBlock?.let(::requirementText) ?: getString(R.string.drill_repeat))
+}
+
 private fun NpcService.label(): Int = when (this) {
     NpcService.HOUSEWORK -> R.string.housework
     NpcService.FOOD -> R.string.view_food
     NpcService.SHOP -> R.string.view_shop
     NpcService.MESSAGE -> R.string.training_message
+    NpcService.COMMISSION -> R.string.commission
     NpcService.MESSAGE_HINT -> R.string.view_message_hint
     NpcService.SECT -> R.string.sect_arrangements
     NpcService.TRAINING -> R.string.view_training

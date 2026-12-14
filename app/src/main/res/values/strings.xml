@@ -153,6 +153,12 @@
     <string name="housework">家务差事</string>
     <string name="view_food">查看口粮</string>
     <string name="training_message">校场口信</string>
+    <string name="commission">委托</string>
+    <string name="commission_introduction_required">交付师门接引后，可在师父的「委托」中接取。</string>
+    <string name="commission_not_started">未接取 · 到%1$s的「委托」中接取。</string>
+    <string name="commission_ready">可交付 · 到%1$s的「委托」中确认交物。</string>
+    <string name="commission_worn">%1$s正在穿戴，可用数量为零。请先卸下或再找一件。</string>
+    <string name="commission_missing">还缺一件%1$s，可向中年妇人购买或与校场陪练切磋取得。</string>
     <string name="view_message_hint">查看口信提示</string>
     <string name="sect_arrangements">师门安排</string>
     <string name="view_training">拜师与请教</string>
@@ -203,6 +209,14 @@
     <string name="quest_turn_in_place">交付地点 · %1$s</string>
     <string name="quest_another_round">可回%1$s接下一轮。</string>
     <string name="quest_reward">报酬 · 铜钱 %1$d、潜能 %2$d、实战经验 %3$d</string>
+    <string name="drill_available">未接取 · 到%1$s的「师门安排」中接取。</string>
+    <string name="drill_target">进行中 · %1$s败退可重试，正式交战不计。</string>
+    <string name="drill_pending">待确认 · 本轮切磋已胜，确认战利品后回师父处复命。</string>
+    <string name="drill_ready">待复命 · %1$s</string>
+    <string name="drill_report">师门演练复命</string>
+    <string name="drill_paid">师门演练已复命。获得铜钱 %1$d、潜能 %2$d、实战经验 %3$d。</string>
+    <string name="drill_settled">已复命 · 本轮报酬已结算。</string>
+    <string name="drill_repeat">可在师父的「师门安排」中接下一轮。</string>
     <string name="quest_accepted">已接取「%1$s」。</string>
     <string name="quest_paid">已交付。获得铜钱 %1$d、潜能 %2$d、实战经验 %3$d。</string>
     <string name="quest_objective_paid">%1$s 获得铜钱 %2$d、潜能 %3$d、实战经验 %4$d。</string>

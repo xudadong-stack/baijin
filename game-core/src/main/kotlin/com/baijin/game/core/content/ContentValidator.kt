@@ -111,6 +111,31 @@ internal class ContentValidator {
             if (quest.requiresIntroduction) {
                 check(staff != null, "$path.requiresIntroduction", "须配置师门接引")
             }
+            if (quest.sectDrill) {
+                val services = npcs[quest.giverNpcId]?.services.orEmpty()
+                check(staff != null && quest.giverNpcId == quest.turnInNpcId &&
+                    NpcService.TRAINING in services && NpcService.SECT in services,
+                    "$path.giverNpcId", "演练须在师父的师门安排接取和复命")
+                check(quest.repeatable && quest.repeatBelowExperience == null && !quest.assignOnDialogue &&
+                    !quest.requiresIntroduction && !quest.itemCommission && !quest.settleOnObjective &&
+                    quest.turnInItems.isEmpty() && quest.reward.items.isEmpty(),
+                    "$path.sectDrill", "演练学齐入门武学后可重复接取，胜利确认后复命，无需交物")
+                val target = quest.objectives.singleOrNull()
+                val sparring = content.openingSparring
+                check(target != null && sparring != null && target.encounterId == sparring.id &&
+                    target.npcId == sparring.npcId && !sparring.requiresIntroduction && sparring.requiresQuestId == null,
+                    "$path.objectives", "演练须指定入门时可参加的陪练切磋")
+            }
+            if (quest.itemCommission) {
+                val target = quest.objectives.singleOrNull()
+                check(quest.giverNpcId == quest.turnInNpcId &&
+                    NpcService.COMMISSION in npcs[quest.giverNpcId]?.services.orEmpty(),
+                    "$path.giverNpcId", "须由同一人物在委托入口接取和交付")
+                check(target != null && target.npcId == quest.turnInNpcId && target.encounterId == null,
+                    "$path.objectives", "交物目标须是委托人本人")
+                check(!quest.assignOnDialogue && !quest.settleOnObjective && quest.turnInItems.isNotEmpty(),
+                    "$path.itemCommission", "须明确接取并确认交物")
+            }
             check(quest.turnInItems.map { it.itemId }.distinct().size == quest.turnInItems.size,
                 "$path.turnInItems", "交付物品不能重复")
             quest.turnInItems.forEachIndexed { itemIndex, amount ->
@@ -146,7 +171,7 @@ internal class ContentValidator {
                 check((objective.locationId == null) != (objective.npcId == null), field, "须指定一个地点或 NPC")
                 objective.locationId?.let { reference("$field.locationId", it, locations.keys) }
                 objective.npcId?.let { reference("$field.npcId", it, npcs.keys) }
-                objective.encounterId?.let { encounterId ->
+                if (!quest.sectDrill) objective.encounterId?.let { encounterId ->
                     val encounter = content.formalBattles.firstOrNull { it.id == encounterId }
                     check(encounter != null && encounter.npcId == objective.npcId,
                         "$field.encounterId", "须引用目标 NPC 的正式交战")

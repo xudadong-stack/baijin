@@ -138,6 +138,8 @@ sealed interface ActionRequirement {
     data object InvalidQuestState : ActionRequirement
     data object QuestUnavailable : ActionRequirement
     data object TrialIntroductionRequired : ActionRequirement
+    data object CommissionIntroductionRequired : ActionRequirement
+    data class QuestItemMissing(val name: String, val worn: Boolean) : ActionRequirement
     data object QuestLocation : ActionRequirement
     data object QuestRoundChanged : ActionRequirement
     data object QuestAlreadyActive : ActionRequirement
@@ -283,13 +285,13 @@ class GameEngine(
             ?: return ActionResult.Blocked(ActionRequirement.UnknownScene(state.position.sceneId))
         if (!scene.isWalkable(state.position.tile)) return ActionResult.Blocked(ActionRequirement.InvalidPosition)
         if (!hasValidCharacterState(state)) return ActionResult.Blocked(ActionRequirement.InvalidCharacterState)
-        if (!quests.validState(state)) return ActionResult.Blocked(ActionRequirement.InvalidQuestState)
         if (state.wonEncounters.any { it !in formalBattles && it != content.openingSparring?.id }) {
             return ActionResult.Blocked(ActionRequirement.InvalidSparring)
         }
         if (!martialTraining.validState(state)) {
             return ActionResult.Blocked(ActionRequirement.InvalidMartialTraining)
         }
+        if (!quests.validState(state, sparring)) return ActionResult.Blocked(ActionRequirement.InvalidQuestState)
         if (!inventory.validState(state)) {
             return ActionResult.Blocked(ActionRequirement.InvalidInventory)
         }
@@ -398,8 +400,11 @@ class GameEngine(
                         if (after.experience > Int.MAX_VALUE - experience) {
                             return ActionResult.Blocked(ActionRequirement.RewardLimit)
                         }
-                        changed(after.copy(experience = after.experience + experience,
-                            wonEncounters = if (experience > 0) after.wonEncounters + definition.id else after.wonEncounters), battle.copy(
+                        val won = after.copy(
+                            experience = after.experience + experience,
+                            wonEncounters = if (experience > 0) after.wonEncounters + definition.id else after.wonEncounters,
+                        )
+                        changed(quests.recordSparringWin(won, battle), battle.copy(
                             fight = next.copy(explorationAtStart = null),
                             result = SparringResult.Victory(loot, experience),
                         ))
@@ -419,7 +424,7 @@ class GameEngine(
             }
             is GameAction.ClaimSparringLoot -> {
                 val victory = battle.result as? SparringResult.Victory ?: return stale
-                if (action.boutId != battle.boutId) return stale
+                if (action.boutId != battle.boutId || action.boutId == state.lastSparring?.boutId) return stale
                 val inventory = state.inventory.toMutableMap()
                 for ((id, quantity) in victory.loot) {
                     val count = (inventory[id] ?: 0).toLong() + quantity
@@ -427,7 +432,7 @@ class GameEngine(
                     inventory[id] = count.toInt()
                 }
                 val claimed = state.copy(inventory = inventory, lastSparring = SparringReceipt(battle.boutId))
-                changed(quests.claimBattleLoot(claimed, fight.encounterId))
+                changed(quests.claimBattleLoot(claimed, battle))
             }
             is GameAction.ReadBeforeSparring -> {
                 if (action.boutId != battle.boutId || battle.result != SparringResult.Death) return stale
