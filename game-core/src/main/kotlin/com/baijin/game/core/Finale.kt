@@ -1,0 +1,86 @@
+package com.baijin.game.core
+
+import com.baijin.game.core.content.GameContent
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class GateChoice { PUBLISH_RECORD, SEAL_NAMES }
+
+@Serializable
+enum class Ending { PUBLIC_RECORD, RESTITUTION, GATE_ARCHIVE }
+
+@Serializable
+data class FinaleProgress(val choice: GateChoice? = null, val ending: Ending? = null, val firstWinGameTime: Long? = null)
+
+enum class FinaleSite { CHOICE, ARENA }
+
+data class FinaleView(val progress: FinaleProgress, val site: FinaleSite?, val encounterId: String)
+
+internal class Finale(content: GameContent) {
+    private val rule = content.finale
+    private val choicePlace = content.locations.firstOrNull { it.id == rule?.choiceLocationId }
+    private val arena = content.locations.firstOrNull { it.id == rule?.arenaLocationId }
+    private val opponent = content.formalBattles.firstOrNull { it.id == rule?.encounterId }?.npcId
+        ?.let { id -> content.npcs.firstOrNull { it.id == id } }
+
+    fun validState(state: GameState): Boolean {
+        if (rule == null) return state.finale == FinaleProgress()
+        val firstWinTime = state.finale.firstWinGameTime
+        if (firstWinTime != null && (state.finale.ending == null || firstWinTime !in 0L..state.gameTime)) return false
+        return (state.finale.ending == null && state.position.sceneId != arena?.sceneId) || gateBlock(state) == null
+    }
+
+    fun view(state: GameState, locationId: String?): FinaleView? {
+        val rule = rule ?: return null
+        val site = when (locationId) {
+            rule.choiceLocationId -> FinaleSite.CHOICE
+            rule.arenaLocationId -> FinaleSite.ARENA
+            else -> null
+        }
+        return FinaleView(state.finale, site, rule.encounterId)
+    }
+
+    fun gateBlock(state: GameState, exitId: String): ActionRequirement? =
+        if (exitId == rule?.gateExitId) gateBlock(state) else null
+
+    private fun gateBlock(state: GameState): ActionRequirement.FinaleGateRequired? {
+        val missingSeal = !state.sealTrials.verified
+        val missingChoice = state.finale.choice == null
+        return if (missingSeal || missingChoice) ActionRequirement.FinaleGateRequired(missingSeal, missingChoice) else null
+    }
+
+    fun choose(state: GameState, choice: GateChoice, changed: (GameState) -> ActionResult): ActionResult {
+        if (choicePlace == null || state.position != WorldPosition(choicePlace.sceneId, choicePlace.tile)) {
+            return ActionResult.Blocked(ActionRequirement.QuestLocation)
+        }
+        if (state.finale.choice != null) return ActionResult.Blocked(ActionRequirement.FinaleAlreadyChosen)
+        return changed(state.copy(finale = state.finale.copy(choice = choice)))
+    }
+
+    fun isEncounter(id: String) = id == rule?.encounterId
+
+    fun opponentAt(state: GameState) = opponent?.takeIf {
+        arena != null && state.position == WorldPosition(arena.sceneId, arena.tile) && gateBlock(state) == null
+    }
+
+    fun marker(sceneId: String): NpcMarker? {
+        val place = arena?.takeIf { it.sceneId == sceneId } ?: return null
+        val occupied = place.objectTile ?: return null
+        val monk = opponent ?: return null
+        return NpcMarker(monk.name, occupied, place.tile, monk.id)
+    }
+
+    fun win(state: GameState, encounterId: String): GameState {
+        if (!isEncounter(encounterId) || state.finale.ending != null) return state
+        check(gateBlock(state) == null)
+        val story = state.story
+        val noWanted = story.wantedIncidents.isEmpty()
+        val ending = when {
+            state.finale.choice == GateChoice.PUBLISH_RECORD && story.herbDispute == HerbDisputeStage.REPORTED &&
+                story.reputation >= 0 && noWanted -> Ending.PUBLIC_RECORD
+            story.clearedIncidents.isNotEmpty() && noWanted -> Ending.RESTITUTION
+            else -> Ending.GATE_ARCHIVE
+        }
+        return state.copy(finale = state.finale.copy(ending = ending, firstWinGameTime = state.gameTime))
+    }
+}

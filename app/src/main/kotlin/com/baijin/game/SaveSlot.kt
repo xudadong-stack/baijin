@@ -55,7 +55,7 @@ internal class SaveSlot(file: File) {
         return when (result) {
             is ActionResult.Display -> ReadResult.Available(result.state, result.exploration, result.sparring)
             is ActionResult.Blocked -> ReadResult.IncompatibleContent(result.requirement)
-            is ActionResult.Changed -> error("InspectLocation changed the saved state")
+            is ActionResult.Changed, is ActionResult.PendingDisposition -> error("InspectLocation changed the saved state")
         }
     }
 

@@ -31,6 +31,9 @@ import com.baijin.game.core.SparringSide
 import com.baijin.game.core.SavedSparring
 import com.baijin.game.core.SparringFighter
 import com.baijin.game.core.SparringResult
+import com.baijin.game.core.Disposition
+import com.baijin.game.core.DispositionView
+import com.baijin.game.core.challengeImpact
 
 internal class SparringScreen(private val context: Context, private val session: GameSession) {
     private val handler = Handler(Looper.getMainLooper())
@@ -69,7 +72,8 @@ internal class SparringScreen(private val context: Context, private val session:
         setOnClickListener {
             val round = playback ?: return@setOnClickListener
             handler.removeCallbacks(advanceCue)
-            while (nextCue < cues.size) showNextCue()
+            cues.remainingCue(nextCue)?.let { showCue(it, firstCue = nextCue == 0) }
+            nextCue = cues.size
             session.finishSparringPlayback(round)
         }
     }
@@ -78,6 +82,7 @@ internal class SparringScreen(private val context: Context, private val session:
         setOnClickListener { followLatest() }
     }
     private val quests = context.gameButton(R.string.quests)
+    private val spare = context.gameButton(R.string.disposition_spare)
     private val confirm = context.gameButton(R.string.sparring_claim, primary = true)
     private val review = context.gameButton(R.string.sparring_log).apply {
         setOnClickListener {
@@ -94,7 +99,7 @@ internal class SparringScreen(private val context: Context, private val session:
         setOnClickListener { session.retrySave() }
     }
     private val combatControls = buttonRow(actions)
-    private val resultControls = buttonRow(listOf(review, quests, confirm))
+    private val resultControls = buttonRow(listOf(review, quests, spare, confirm))
 
     val view = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -174,7 +179,10 @@ internal class SparringScreen(private val context: Context, private val session:
         }
         stopPlayback()
         val result = battle.result
-        title.text = when (result) {
+        val disposition = game.exploration.disposition
+        val resolvedRound = result != null || disposition != null
+        val historical = battle.historicalSource != null
+        title.text = if (disposition != null) context.getText(R.string.combat_victory) else when (result) {
             is SparringResult.Victory -> context.getText(
                 if (fight.formal) R.string.combat_victory else R.string.sparring_victory,
             )
@@ -183,31 +191,35 @@ internal class SparringScreen(private val context: Context, private val session:
                 if (fight.formal) R.string.combat_title else R.string.sparring_title, fight.opponentName,
             )
         }
-        roundLabel.text = context.getString(R.string.sparring_round, fight.rounds.size + if (result == null) 1 else 0)
+        roundLabel.text = context.getString(R.string.sparring_round, fight.rounds.size + if (resolvedRound) 0 else 1)
         player.name.setText(R.string.sparring_player)
         opponent.name.text = fight.opponentName
         player.portrait.showPlayer(game.state.character.gender, game.state.equipped)
         opponent.portrait.showOpponent(fight.opponentId, fight.opponentName)
         showReadings(SparringReadings(fight.player, fight.opponent))
-        logScroll.visibility = if (result == null) View.VISIBLE else View.GONE
-        resultScroll.visibility = if (result != null) View.VISIBLE else View.GONE
-        combatControls.visibility = if (result == null) View.VISIBLE else View.GONE
-        resultControls.visibility = if (result != null) View.VISIBLE else View.GONE
-        latest.visibility = if (result == null && hasUnread) View.VISIBLE else View.GONE
+        logScroll.visibility = if (resolvedRound) View.GONE else View.VISIBLE
+        resultScroll.visibility = if (resolvedRound) View.VISIBLE else View.GONE
+        combatControls.visibility = if (resolvedRound) View.GONE else View.VISIBLE
+        resultControls.visibility = if (resolvedRound) View.VISIBLE else View.GONE
+        latest.visibility = if (!resolvedRound && hasUnread) View.VISIBLE else View.GONE
         notice.text = message.orEmpty()
         notice.visibility = if (message != null) View.VISIBLE else View.GONE
         retry.visibility = if (canRetry) View.VISIBLE else View.GONE
         actions.forEach { it.isEnabled = !locked }
+        listOf(moves, items, more).forEach { it.visibility = if (historical) View.GONE else View.VISIBLE }
         confirm.isEnabled = !locked
-        showForce(result == null && !locked)
+        spare.isEnabled = !locked
+        spare.visibility = if (disposition != null) View.VISIBLE else View.GONE
+        showForce(!historical && !resolvedRound && !locked)
         val submit: (CombatAction) -> Unit = { action ->
             session.play(GameAction.ActInBattle(battle.boutId, fight.rounds.size + 1, action))
         }
-        attack.setOnClickListener { submit(CombatAction.Attack(force)) }
+        attack.setOnClickListener { submit(CombatAction.Attack(if (historical) Force.NONE else force)) }
         moves.setOnClickListener { showMoves(session.combatOptions(game, force).moves, submit) }
         items.setOnClickListener { showItems(session.combatOptions(game, force).medicines, submit) }
         more.setOnClickListener { showMore(session.combatOptions(game, force), submit) }
-        if (result != null) showResult(game, battle, result)
+        if (disposition != null) showDisposition(battle, disposition, game.exploration.challengeImpact())
+        else if (result != null) showResult(game, battle, result)
     }
 
     fun play(round: GameSession.Screen.PlayingSparring) {
@@ -250,13 +262,14 @@ internal class SparringScreen(private val context: Context, private val session:
             session.finishSparringPlayback(round)
             return
         }
-        val delay = showNextCue().delayAfterMillis
+        val cue = cues[nextCue]
+        showCue(cue, firstCue = nextCue == 0)
+        nextCue++
+        val delay = cue.delayAfterMillis
         if (delay == 0L) session.finishSparringPlayback(round) else handler.postDelayed(advanceCue, delay)
     }
 
-    private fun showNextCue(): SparringCue {
-        val firstCue = nextCue == 0
-        val cue = cues[nextCue++]
+    private fun showCue(cue: SparringCue, firstCue: Boolean) {
         val follow = latestPending || !logScroll.canScrollVertically(1)
         val lines = formatLines(cue.lines)
         if (firstCue && playback?.round?.number == 1) log.text = lines else {
@@ -265,7 +278,6 @@ internal class SparringScreen(private val context: Context, private val session:
         }
         showReadings(cue.readings)
         if (follow) followLatest() else setUnread(true)
-        return cue
     }
 
     private fun followLatest() {
@@ -288,6 +300,23 @@ internal class SparringScreen(private val context: Context, private val session:
         opponent.render(readings.opponent)
     }
 
+    private fun showDisposition(battle: SavedSparring, disposition: DispositionView, impact: String?) {
+        val text = formatLines(battle.fight.rounds.last().logLines()).append("\n\n")
+            .append(context.getString(R.string.disposition_impact, disposition.name, disposition.reputationLoss))
+        impact?.let { text.append("\n").append(it) }
+        if (disposition.closedQuestNames.isNotEmpty()) {
+            text.append("\n").append(context.getString(R.string.disposition_quests, disposition.closedQuestNames.joinToString("、")))
+        }
+        if (resultText.text.toString() != text.toString()) {
+            resultText.text = text
+            resultScroll.scrollTo(0, 0)
+        }
+        quests.visibility = View.GONE
+        spare.setOnClickListener { session.play(GameAction.ResolveDisposition(battle.boutId, Disposition.SPARE)) }
+        confirm.setText(R.string.disposition_kill)
+        confirm.setOnClickListener { session.play(GameAction.ResolveDisposition(battle.boutId, Disposition.KILL)) }
+    }
+
     private fun showResult(game: SaveSlot.ReadResult.Available, battle: SavedSparring, result: SparringResult) {
         val summary = when (result) {
             is SparringResult.Victory -> if (result.loot.isEmpty()) context.getString(R.string.sparring_no_loot) else {
@@ -299,9 +328,13 @@ internal class SparringScreen(private val context: Context, private val session:
             SparringResult.Death -> context.getString(R.string.sparring_killed, battle.fight.opponentName)
         }
         val decisiveRound = battle.fight.rounds.last().logLines()
-        val text = formatLines(decisiveRound).append("\n\n").append(summary)
+        val ending = game.exploration.finale?.takeIf { it.encounterId == battle.fight.encounterId }?.progress?.let(context::endingText)
+        val text = formatLines(decisiveRound).append("\n\n").append(ending ?: summary)
         if (result is SparringResult.Victory && result.experienceGranted > 0) {
-            text.append("\n").append(context.getString(R.string.combat_first_victory_experience, result.experienceGranted))
+            val reward = if (result.potentialGranted > 0) {
+                context.getString(R.string.pursuit_paid, result.experienceGranted, result.potentialGranted)
+            } else context.getString(R.string.combat_first_victory_experience, result.experienceGranted)
+            text.append("\n").append(reward)
         }
         val drill = game.exploration.quests.firstOrNull { it.awaitsConfirmation }
         quests.visibility = if (drill == null) View.GONE else View.VISIBLE
@@ -321,7 +354,7 @@ internal class SparringScreen(private val context: Context, private val session:
         }
         when (result) {
             is SparringResult.Victory -> {
-                confirm.setText(R.string.sparring_claim)
+                confirm.setText(if (ending == null) R.string.sparring_claim else R.string.finale_return)
                 confirm.setOnClickListener { session.play(GameAction.ClaimSparringLoot(battle.boutId)) }
             }
             SparringResult.Death -> {
@@ -334,13 +367,11 @@ internal class SparringScreen(private val context: Context, private val session:
     private fun formatLines(lines: List<SparringLogLine>) = SpannableStringBuilder().apply {
         lines.forEachIndexed { index, line ->
             if (index > 0) append('\n')
-            line.moveName?.let { name ->
-                val start = length
-                append(name)
-                setSpan(StyleSpan(Typeface.BOLD), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                append('　')
+            val start = length
+            append(line.displayText)
+            if (line.boldLength > 0) {
+                setSpan(StyleSpan(Typeface.BOLD), start, start + line.boldLength, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
-            append(line.text)
         }
     }
 
@@ -365,7 +396,11 @@ internal class SparringScreen(private val context: Context, private val session:
     private fun showMoves(options: List<CombatOption>, submit: (CombatAction) -> Unit) {
         showChoices(R.string.sparring_moves, R.string.sparring_no_moves, options.map {
             val label = context.getString(R.string.combat_action_cost, it.name, it.cost)
-            choice(label, it) { submit(it.action) }
+            val selected = (it.action as? CombatAction.Move)?.force?.takeIf(Force::formalOnly)
+            val forceText = selected?.let { rate ->
+                context.getString(R.string.combat_force_option, rate.cost, rate.power)
+            }
+            choice(listOfNotNull(label, forceText).joinToString("\n"), it) { submit(it.action) }
         })
     }
 
@@ -402,11 +437,12 @@ internal class SparringScreen(private val context: Context, private val session:
     }
 
     private fun chooseForce() {
+        val rates = Force.entries.filterNot(Force::formalOnly)
         dialog = AlertDialog.Builder(context).setTitle(R.string.combat_force)
-            .setSingleChoiceItems(Force.entries.map {
+            .setSingleChoiceItems(rates.map {
                 context.getString(R.string.combat_force_option, it.cost, it.power)
-            }.toTypedArray(), force.ordinal) { menu, index ->
-                force = Force.entries[index]
+            }.toTypedArray(), rates.indexOf(force)) { menu, index ->
+                force = rates[index]
                 showForce()
                 menu.dismiss()
             }
