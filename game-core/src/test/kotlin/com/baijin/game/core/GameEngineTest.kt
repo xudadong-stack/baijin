@@ -18,15 +18,28 @@ class GameEngineTest {
         assertEquals(WorldPosition("player_home", Tile(6, 2)), start.state.position)
         assertEquals("player_home_start", start.exploration.currentLocation?.id)
         assertEquals(
-            CharacterState(Gender.MALE, balanced, 50, 4, 51, 51, 51, 22, 22),
+            CharacterState(Gender.MALE, balanced, 50, 4, 51, 51, 51, 120, 120),
             start.state.character,
         )
         assertEquals(12, start.state.coins)
         assertEquals(0L, start.state.gameTime)
         assertEquals(0, start.state.hunger)
         assertEquals(0, start.state.thirst)
-        assertEquals(16, start(Attributes(10, 10, 4, 4)).state.character.innerPower)
-        assertEquals(28, start(Attributes(4, 4, 10, 10)).state.character.innerPower)
+        assertEquals(70, start(Attributes(10, 10, 4, 4)).state.character.innerPower)
+        assertEquals(170, start(Attributes(4, 4, 10, 10)).state.character.innerPower)
+        assertEquals(75, start(Attributes(8, 8, 8, 4)).state.character.innerPower)
+        assertEquals(165, start(Attributes(6, 6, 6, 10)).state.character.innerPower)
+    }
+
+    @Test
+    fun restoringLegacyExplorationUpgradesCapacityWithoutRefillingInnerPower() {
+        val initial = start().state
+        val legacy = initial.copy(character = initial.character.copy(innerPower = 7, maxInnerPower = 22))
+        val restored = (engine.restoreSavedGame(legacy) as ActionResult.Display).state
+        assertEquals(initial.copy(character = initial.character.copy(innerPower = 7)), restored)
+        assertEquals(restored, (engine.restoreSavedGame(restored) as ActionResult.Display).state)
+        val invalid = legacy.copy(character = legacy.character.copy(innerPower = 23))
+        assertEquals(ActionResult.Blocked(ActionRequirement.InvalidCharacterState), engine.restoreSavedGame(invalid))
     }
 
     @Test
@@ -101,14 +114,14 @@ class GameEngineTest {
     @Test
     fun movementTicksHungerAndThirstAndRestoresOnlyToEffectiveLimits() {
         val initial = start().state
-        var state = initial.copy(character = initial.character.copy(health = 34, effectiveMaxHealth = 35, innerPower = 19))
+        var state = initial.copy(character = initial.character.copy(health = 34, effectiveMaxHealth = 35, innerPower = 117))
         repeat(6) { step ->
             state = move(state, if (step % 2 == 0) Direction.SOUTH else Direction.NORTH).state
             assertEquals((step + 1).toLong(), state.gameTime)
             assertEquals((step + 1) / 4, state.hunger)
             assertEquals((step + 1) / 3, state.thirst)
             assertEquals(if (step == 0) 34 else 35, state.character.health)
-            assertEquals(listOf(19, 19, 21, 21, 21, 22)[step], state.character.innerPower)
+            assertEquals(listOf(117, 117, 119, 119, 119, 120)[step], state.character.innerPower)
         }
     }
 
@@ -124,10 +137,8 @@ class GameEngineTest {
         assertEquals(injured, atThirstLimit.character)
         assertEquals(12, atHungerLimit.hunger)
         assertEquals(10, atThirstLimit.thirst)
-        val capped = (engine.dispatch(atHungerLimit.copy(thirst = 10), GameAction.Meditate) as ActionResult.Changed).state
-        assertEquals(12, capped.hunger)
-        assertEquals(10, capped.thirst)
-        assertEquals(injured, capped.character)
+        assertEquals(ActionResult.Blocked(ActionRequirement.StudyNeedsSupplies),
+            engine.dispatch(atHungerLimit.copy(thirst = 10), GameAction.Meditate))
     }
 
     @Test
@@ -141,12 +152,12 @@ class GameEngineTest {
         assertEquals(healthyNeeds.position, fullSession.position)
         assertEquals(4L, fullSession.gameTime)
         assertEquals(24, fullSession.character.health)
-        assertEquals(14, fullSession.character.innerPower)
+        assertEquals(62, fullSession.character.innerPower)
         assertEquals(31L, partSession.gameTime)
         assertEquals(7, partSession.hunger)
         assertEquals(10, partSession.thirst)
         assertEquals(22, partSession.character.health)
-        assertEquals(8, partSession.character.innerPower)
+        assertEquals(32, partSession.character.innerPower)
         val fullVitals = (engine.dispatch(initial, GameAction.Meditate) as ActionResult.Changed).state
         assertEquals(initial.character, fullVitals.character)
         assertEquals(4L, fullVitals.gameTime)

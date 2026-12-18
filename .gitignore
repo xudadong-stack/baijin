@@ -11,3 +11,7 @@
 .gradle/
 .kotlin/
 build/
+
+# Python 美术工具生成物
+__pycache__/
+*.py[cod]
