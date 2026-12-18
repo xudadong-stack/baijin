@@ -81,19 +81,21 @@ internal class TownLifeArtwork {
         }
     }
 
-    fun water(canvas: Canvas, scene: SceneDefinition, phase: Float) {
+    fun water(canvas: Canvas, scene: SceneDefinition, phase: Float, rippleVisible: (Float, Float) -> Boolean = { _, _ -> true }) {
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = .017f
         paint.strokeCap = Paint.Cap.ROUND
         scene.terrain.forEachIndexed { y, row -> row.forEachIndexed { x, tile ->
             if (tile == 'w' && (x + y) % 3 == 0) {
                 val wave = sin((phase * 2 * PI + x * .7 + y)).toFloat()
-                paint.color = 0xFFE4EAD2.toInt()
-                paint.alpha = (65 + wave * 30).toInt()
                 val cx = x + .5f + wave * .025f
                 val cy = y + .5f
-                canvas.drawArc(cx - .12f, cy - .12f, cx + .12f, cy + .06f, 20f, 125f, false, paint)
-                canvas.drawLine(cx - .055f, cy + .11f, cx + .06f, cy + .11f, paint)
+                if (rippleVisible(cx, cy)) {
+                    paint.color = 0xFFE4EAD2.toInt()
+                    paint.alpha = (65 + wave * 30).toInt()
+                    canvas.drawArc(cx - .12f, cy - .12f, cx + .12f, cy + .06f, 20f, 125f, false, paint)
+                    canvas.drawLine(cx - .055f, cy + .11f, cx + .06f, cy + .11f, paint)
+                }
             }
         } }
         paint.alpha = 255
