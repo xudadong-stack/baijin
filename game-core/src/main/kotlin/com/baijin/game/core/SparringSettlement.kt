@@ -9,7 +9,7 @@ data class SavedSparring(val boutId: String, val fight: SparringState, val resul
 @Serializable
 sealed interface SparringResult {
     @Serializable
-    data class Victory(val loot: Map<String, Int>, val experienceGranted: Int = 0) : SparringResult
+    data class Victory(val loot: Map<String, Int>, val experienceGranted: Int = 0, val potentialGranted: Int = 0) : SparringResult
 
     @Serializable
     data object Death : SparringResult

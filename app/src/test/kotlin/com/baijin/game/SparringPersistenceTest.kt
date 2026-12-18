@@ -68,6 +68,28 @@ class SparringPersistenceTest {
     }
 
     @Test
+    fun legacyLogWithoutRotationFieldsKeepsTheOldTextAndContinuesBothSidesOnce() {
+        val first = attack(begin(before, 853))
+        val battle = checkNotNull(first.sparring)
+        val round = battle.fight.rounds.single()
+        val preserved = round.copy(strikes = round.strikes.map { it.copy(text = "旧场已保存的文字。") })
+        val legacy = battle.copy(fight = battle.fight.copy(rounds = listOf(preserved), attackRotations = emptyList()))
+        val raw = SaveSnapshot.encode(first.state, legacy)
+        assertTrue("attackRotations" !in raw)
+        val saved = SaveSnapshot.restore(raw, engine) as ActionResult.Display
+        val resumed = ActionResult.Changed(saved.state, saved.exploration, saved.sparring)
+        val next = attack(resumed)
+        val continued = checkNotNull(next.sparring).fight
+        assertEquals(preserved, continued.rounds.first())
+        assertEquals(attack(first).completedSparringRound, next.completedSparringRound)
+        assertEquals(next, attack(resumed))
+        val hits = continued.rounds.last().strikes
+        assertTrue(hits.first().text.startsWith("你收肘护身，挥拳打出。"))
+        assertTrue(hits.last().text.startsWith("校场陪练收肘护身，挥拳打出。"))
+        assertEquals(attack(next), attack(restored(next)))
+    }
+
+    @Test
     fun olderContentBattleKeepsItsRoundAndPreBattleSave() {
         val round = attack(begin(before, 853))
         val battle = checkNotNull(round.sparring)

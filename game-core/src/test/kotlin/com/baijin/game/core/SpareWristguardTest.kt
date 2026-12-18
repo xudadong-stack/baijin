@@ -53,7 +53,7 @@ class SpareWristguardTest {
                 val talk = engine.dispatch(before, GameAction.TalkToNpc(master, 0)) as ActionResult.Display
                 assertEquals(before, talk.state)
                 assertTrue(NpcService.COMMISSION in talk.exploration.dialogue!!.npc.services)
-                assertFalse(talk.exploration.dialogue!!.topics.any { it.service == NpcService.COMMISSION })
+                assertTrue(talk.exploration.dialogue!!.opening is NpcOpening.SmallTalk)
             }
             assertFalse(view(accepted).canCompleteHere)
             assertTrue(view(accepted).awaitsTurnIn)

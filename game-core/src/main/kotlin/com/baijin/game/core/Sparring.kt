@@ -44,7 +44,7 @@ enum class SparringSide { PLAYER, OPPONENT }
 @Serializable
 enum class StrikeOutcome { DODGED, PARRIED, BLOCKED_BY_PROTECTION, HIT, CRITICAL }
 
-/** An optional opening shown before the saved strike result. */
+/** An optional opening shown before the saved result. */
 @Serializable
 data class SparringOpening(val name: String, val text: String, val innerPower: Int)
 
@@ -68,6 +68,8 @@ data class SparringActionLog(
     val innerPower: Int,
     val moveId: String? = null,
     val moveName: String? = null,
+    val opening: SparringOpening? = null,
+    val targetInnerPower: Int? = null,
 )
 
 @Serializable
@@ -80,6 +82,59 @@ data class SparringRound(
     val afterPlayer: List<String> = emptyList(),
     val afterOpponent: List<String> = emptyList(),
     val medicineId: String? = null,
+) {
+    /** Replay and history consume the same saved events. Only the final paragraph carries the turn's tail. */
+    fun paragraphs(): List<SparringParagraph> = buildList {
+        fun turn(side: SparringSide, action: SparringActionLog?, expired: List<String>) {
+            val hits = strikes.filter { it.attacker == side }
+            if (action == null && hits.isEmpty()) return
+            val opening = action?.opening ?: hits.firstOrNull()?.opening
+            if (opening != null) {
+                add(SparringParagraph(side, opening.text, opening.name, actorInnerPower = opening.innerPower))
+            }
+            if (action != null) {
+                add(SparringParagraph(
+                    side, action.text, action.moveName.takeIf { opening == null },
+                    actorHealth = action.health, actorInnerPower = action.innerPower,
+                    targetInnerPower = action.targetInnerPower,
+                ))
+            }
+            hits.forEachIndexed { index, hit ->
+                val line = if (hits.size > 1) "第 ${index + 1} 击　${hit.text}" else hit.text
+                add(SparringParagraph(
+                    side, line, actorInnerPower = hit.attackerInnerPower,
+                    targetHealth = hit.defenderHealth, targetEffectiveMaxHealth = hit.defenderEffectiveMaxHealth,
+                ))
+            }
+            if (expired.isNotEmpty()) this[lastIndex] = last().copy(following = expired)
+        }
+
+        turn(SparringSide.PLAYER, playerAction, afterPlayer)
+        turn(SparringSide.OPPONENT, opponentAction, afterOpponent)
+        if (resultText != null && isNotEmpty()) this[lastIndex] = last().copy(following = last().following + resultText)
+    }
+}
+
+/** Absolute readings at the time of display. A missing value keeps the previous reading. */
+data class SparringParagraph(
+    val side: SparringSide,
+    val text: String,
+    val moveName: String? = null,
+    val actorHealth: Int? = null,
+    val actorInnerPower: Int? = null,
+    val targetHealth: Int? = null,
+    val targetEffectiveMaxHealth: Int? = null,
+    val targetInnerPower: Int? = null,
+    val following: List<String> = emptyList(),
+)
+
+/** Keep the actual selected lines once per group, including weapon fallbacks shared by several arts. */
+@Serializable
+data class SparringAttackRotation(
+    val side: SparringSide,
+    val weaponType: WeaponType?,
+    val lines: List<String>,
+    val nextIndex: Int,
 )
 
 @Serializable
@@ -95,6 +150,7 @@ data class SparringState(
     val rounds: List<SparringRound> = emptyList(),
     val formal: Boolean = false,
     val escaped: Boolean = false,
+    val attackRotations: List<SparringAttackRotation> = emptyList(),
 ) {
     val outcome: SparringOutcome
         get() = when {
@@ -135,9 +191,10 @@ data class SparringState(
     ): SparringState {
         val roundNumber = rounds.size + 1
         val escaped = action == CombatAction.Flee && draw(0..99) < fleePercent()
+        val rotations = attackRotations.toMutableList()
         val first = when (action) {
-            is CombatAction.Attack -> perform(SparringSide.PLAYER, player, opponent, null, action.force, draw)
-            is CombatAction.Move -> perform(SparringSide.PLAYER, player, opponent, checkNotNull(move), action.force, draw)
+            is CombatAction.Attack -> perform(SparringSide.PLAYER, player, opponent, null, action.force, rotations, draw)
+            is CombatAction.Move -> perform(SparringSide.PLAYER, player, opponent, checkNotNull(move), action.force, rotations, draw)
             CombatAction.Breath -> {
                 val next = player.recover(BREATH_RECOVERY).copy(innerPower = player.innerPower - BREATH_COST)
                 Turn(next, opponent, log = next.log("你凝神吸气，恢复 ${next.health - player.health} 点气血。"))
@@ -154,7 +211,7 @@ data class SparringState(
             val response = opponentMove?.takeIf {
                 first.defender.innerPower >= it.innerPowerCost && it.id !in first.defender.effects
             }
-            perform(SparringSide.OPPONENT, first.defender, first.attacker, response, Force.NONE, draw)
+            perform(SparringSide.OPPONENT, first.defender, first.attacker, response, Force.NONE, rotations, draw)
                 .afterAction("你")
         } else null
         val battleName = if (formal) "交战" else "切磋"
@@ -168,6 +225,7 @@ data class SparringState(
             opponent = reply?.attacker ?: first.defender,
             nextRoundSeed = nextSeed,
             escaped = escaped,
+            attackRotations = rotations,
             rounds = rounds + SparringRound(
                 roundNumber, listOfNotNull(first.strike, reply?.strike), resultText,
                 first.log, reply?.log, first.expired, reply?.expired.orEmpty(),
@@ -190,23 +248,47 @@ data class SparringState(
         )
     }
 
+    private fun attackLine(
+        side: SparringSide,
+        attacker: SparringFighter,
+        rotations: MutableList<SparringAttackRotation>,
+    ): String {
+        val lines = attacker.attackLines.ifEmpty { plainUnarmedLines }
+        val group = rotations.indexOfFirst {
+            it.side == side && it.weaponType == attacker.weaponType && it.lines == lines
+        }
+        val index = when {
+            group >= 0 -> rotations[group].nextIndex.mod(lines.size)
+            rotations.any { it.side == side } -> 0
+            // Older saves had one fixed attack group per side and no rotation records.
+            else -> rounds.count { round ->
+                round.strikes.any { it.attacker == side && it.moveId == null }
+            } % lines.size
+        }
+        val next = SparringAttackRotation(side, attacker.weaponType, lines, (index + 1) % lines.size)
+        if (group >= 0) rotations[group] = next else rotations.add(next)
+        return lines[index]
+    }
+
     private fun perform(
         side: SparringSide,
         attacker: SparringFighter,
         defender: SparringFighter,
         move: CombatMoveDefinition?,
         force: Force,
+        rotations: MutableList<SparringAttackRotation>,
         draw: (IntRange) -> Int,
     ): Turn {
         val playerActs = side == SparringSide.PLAYER
         val who = if (playerActs) "你" else opponentName
-        val uses = rounds.count { round ->
-            val action = if (playerActs) round.playerAction else round.opponentAction
-            round.strikes.any { it.attacker == side && it.moveId == move?.id } ||
-                (move != null && action?.moveId == move.id)
+        val line = if (move == null) attackLine(side, attacker, rotations) else {
+            val uses = rounds.count { round ->
+                val action = if (playerActs) round.playerAction else round.opponentAction
+                action?.moveId == move.id || round.strikes.any { it.attacker == side && it.moveId == move.id }
+            }
+            move.lines[uses % move.lines.size]
         }
-        val lines = move?.lines ?: attacker.attackLines.ifEmpty { plainUnarmedLines }
-        val narration = "$who${lines[uses % lines.size]}。"
+        val narration = "$who${line.trimEnd('。')}。"
         val paid = attacker.copy(innerPower = attacker.innerPower - (move?.innerPowerCost ?: 0) - force.cost)
         move?.effect?.let { effect ->
             val ready = paid.copy(effects = paid.effects + (move.id to ActiveCombatEffect(move.name, effect)))
