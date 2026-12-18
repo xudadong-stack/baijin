@@ -18,6 +18,7 @@ internal class BattlePortraitView(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val clip = Path()
     private val frame = RectF()
+    private val portrait = RectF()
     private var gender: Gender? = null
     private var equipped = emptyMap<EquipmentSlot, String>()
     private var opponentId: String? = null
@@ -39,7 +40,7 @@ internal class BattlePortraitView(context: Context) : View(context) {
         val resource = when (id) {
             "town_sparring_partner" -> R.drawable.combat_portrait_sparring_partner
             "town_trial_opponent" -> R.drawable.combat_portrait_trial_opponent
-            else -> null
+            else -> TownNpcArtwork.standingDrawable(id)
         }
         image = resource?.let { BitmapFactory.decodeResource(resources, it) }
         contentDescription = context.getString(R.string.sparring_opponent_portrait, name)
@@ -65,7 +66,15 @@ internal class BattlePortraitView(context: Context) : View(context) {
             traveller.draw(canvas, playerGender, Direction.SOUTH, 0, width / 2f, feet,
                 bodyHeight, 1f, paint, equipped)
         } else {
-            image?.let { canvas.drawBitmap(it, null, frame, paint) }
+            image?.let {
+                val scale = minOf(frame.width() / it.width, frame.height() / it.height)
+                val halfWidth = it.width * scale / 2f
+                val halfHeight = it.height * scale / 2f
+                val x = frame.centerX()
+                val y = frame.centerY()
+                portrait.set(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
+                canvas.drawBitmap(it, null, portrait, paint)
+            }
         }
         canvas.restoreToCount(checkpoint)
     }

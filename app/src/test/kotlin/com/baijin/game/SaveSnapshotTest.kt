@@ -190,7 +190,8 @@ class SaveSnapshotTest {
         val oldJson = SaveSnapshot.encode(state.copy(contentVersion = 2)).replace("\"schemaVersion\":12", "\"schemaVersion\":5")
         val restored = SaveSnapshot.restore(oldJson, engine) as ActionResult.Display
         assertEquals(state, restored.state)
-        assertEquals(content.quests.map { it.id }, restored.exploration.quests.filter { it.round == null }.map { it.quest.id })
+        val expectedQuests = content.quests.filter { it.objectives.isNotEmpty() }.map { it.id }
+        assertEquals(expectedQuests, restored.exploration.quests.filter { it.round == null }.map { it.quest.id })
     }
 
     @Test

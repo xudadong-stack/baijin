@@ -114,14 +114,8 @@ class SectDrillTest {
 
     @Test
     fun samePartnersFormalVictoryAndEscapeDoNotCount() {
-        val intro = "sample_sect_introduction"
-        val objective = "confirm_trial"
-        val accepted = change(trained(), GameAction.AcceptQuest(intro, objective, 0)).state
-        val ready = change(accepted, GameAction.CompleteQuestObjective(intro, objective, 1)).state
-        val introduced = change(ready, GameAction.TurnInQuest(intro, 1)).state
-        val prepared = change(introduced, GameAction.Equip("sample_light_wood_staff")).state
-        val state = atPartner(change(prepared, accept).state)
-        val challenge = content.formalBattles.single { it.npcId == partner && it.id == "formal_battle_sample" }.id
+        val state = atPartner(change(trained(), accept).state)
+        val challenge = content.npcs.single { it.id == partner }.challengeEncounterId
         val win = (0L..200L).asSequence().map { finish(state, GameAction.BeginFormalBattle(challenge, it)) }
             .first { it.sparring?.result is SparringResult.Victory }
         assertEquals(state.questRounds, claim(win).state.questRounds)

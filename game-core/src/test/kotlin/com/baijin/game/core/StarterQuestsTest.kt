@@ -97,10 +97,107 @@ class StarterQuestsTest {
         }
     }
 
+    @Test fun chiefVisitsSurviveReloadAndOnlyTheAssignedConversationPaysEachRound() {
+        val parlor = "town_chief_parlor"
+        val chief = "town_chief"
+        val quest = content.quests.single { it.id == "town_visit" }
+        val initial = at(parlor).copy(coins = 0, potential = 0, experience = 5000)
+        val exploration = inspect(initial)
+        assertEquals(chief, exploration.dialogue?.npc?.id)
+        assertEquals(NpcMarker("村长", Tile(0, 2), Tile(1, 2), chief),
+            exploration.npcMarkers.single { it.id == chief })
+        assertEquals(ActionResult.Blocked(ActionRequirement.QuestLocation),
+            engine.dispatch(at("town_hall_main_room", initial), GameAction.TalkToNpc(chief, seed = 0)))
+        assertFalse(inspect(at(home, initial)).quests.single { it.quest.id == quest.id }.canCompleteHere)
+
+        var state = initial
+        for ((index, objective) in quest.objectives.withIndex()) {
+            val target = content.npcs.single { it.id == objective.npcId }
+            if (index == 0) {
+                val earlyTalk = engine.dispatch(at(target.locationId, state), GameAction.TalkToNpc(target.id, 0))
+                assertFalse(quest.id in (earlyTalk as ActionResult.Display).state.questRounds)
+            }
+            val round = QuestRound(index + 1, objective.id, QuestStage.IN_PROGRESS)
+            val seed = (0L..100L).first { quest.objectives.random(Random(it)) == objective }
+            val talk = GameAction.TalkToNpc(chief, seed)
+            val accepted = change(at(parlor, state), talk)
+            assertEquals(round, accepted.questRounds[quest.id])
+            val restored = (engine.restoreSavedGame(accepted) as ActionResult.Display).state
+            assertEquals(round, restored.questRounds[quest.id])
+            assertEquals(restored, (engine.dispatch(restored, talk.copy(seed = seed + 1)) as ActionResult.Display).state)
+
+            val complete = GameAction.CompleteQuestObjective(quest.id, objective.id, round.number)
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestLocation), engine.dispatch(restored, complete))
+            val other = quest.objectives.single { it.id != objective.id }
+            val otherNpc = content.npcs.single { it.id == other.npcId }
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestLocation),
+                engine.dispatch(at(otherNpc.locationId, restored), complete))
+            val route = when (target.id) {
+                "sample_granny" -> "EEEEEESSSSSWWWSWWSSSWWWWWWWWWWWWNNWWWWSSSSSWWWWWWWWWWNWNNNN"
+                "town_physician" -> "EEEEEESSSSSWWWSWWSSSSWS"
+                else -> error("A new visit candidate needs an accepted route")
+            }
+            val atTarget = route.fold(restored) { current, direction ->
+                change(current, GameAction.Move(Direction.entries.single { it.name.first() == direction }))
+            }
+            assertEquals(at(target.locationId, restored).position, atTarget.position)
+            assertEquals(restored.gameTime + route.length, atTarget.gameTime)
+            val conversation = engine.dispatch(atTarget, GameAction.TalkToNpc(target.id, seed = 0)) as ActionResult.Display
+            assertEquals(round, conversation.state.questRounds[quest.id])
+            assertTrue(conversation.exploration.quests.single { it.quest.id == quest.id }.canCompleteHere)
+
+            state = change(conversation.state, complete)
+            assertEquals(round.copy(stage = QuestStage.TURNED_IN), state.questRounds[quest.id])
+            assertEquals(state, (engine.restoreSavedGame(state) as ActionResult.Display).state)
+            assertEquals(listOf(40 * round.number, 12 * round.number, 5000 + 20 * round.number),
+                listOf(state.coins, state.potential, state.experience))
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestRoundChanged), engine.dispatch(state, complete))
+        }
+    }
+
     private fun talkFor(objectiveId: String): GameAction.TalkToNpc {
         val objectives = content.quests.first { it.id == housework }.objectives
         val seed = (0L..100L).first { objectives.random(Random(it)).id == objectiveId }
         return talkToGranny.copy(seed = seed)
+    }
+
+    @Test fun npcOpeningDrawsOneEligibleLineAndLeavesTheSaveUntouched() {
+        val start = at(home)
+        val retired = start.copy(experience = 5000, character = start.character.copy(appearanceTier = 3))
+        val candidates = checkNotNull(inspect(retired).dialogue).topics.toSet()
+        assertEquals(3, candidates.size)
+        val examples = (0L..24L).map { seed ->
+            val result = engine.dispatch(retired, talkToGranny.copy(seed = seed)) as ActionResult.Display
+            assertEquals(retired, result.state)
+            (result.exploration.dialogue?.opening as NpcOpening.SmallTalk).topic
+        }.toSet()
+        assertEquals(candidates, examples)
+        assertEquals(null, inspect(retired).dialogue?.opening)
+
+        val noEligibleTopics = content.copy(npcs = content.npcs.map { npc ->
+            if (npc.id != "sample_granny") npc else npc.copy(dialogue = npc.dialogue.mapValues { (_, topics) ->
+                topics.map { it.copy(minAppearanceTier = 7, maxAppearanceTier = null) }
+            })
+        })
+        val quiet = GameEngine(noEligibleTopics).dispatch(retired, talkToGranny) as ActionResult.Display
+        assertEquals(NpcOpening.SmallTalk(null), quiet.exploration.dialogue?.opening)
+        assertTrue(NpcService.FOOD in quiet.exploration.dialogue!!.npc.services)
+    }
+
+    @Test fun npcOpeningGivesTaskDialoguePriorityOverSmallTalk() {
+        val first = engine.dispatch(at(home), talkToGranny) as ActionResult.Changed
+        assertEquals(NpcOpening.Task(housework), first.exploration.dialogue?.opening)
+        assertEquals(QuestStage.IN_PROGRESS, first.state.questRounds[housework]?.stage)
+        val repeated = engine.dispatch(first.state, talkToGranny.copy(seed = 7)) as ActionResult.Display
+        assertEquals(first.state, repeated.state)
+        assertTrue(repeated.exploration.dialogue?.opening is NpcOpening.SmallTalk)
+
+        val masterTalk = engine.dispatch(at(master), GameAction.TalkToNpc("sample_master", seed = 0)) as ActionResult.Display
+        assertEquals(NpcOpening.Task(message), masterTalk.exploration.dialogue?.opening)
+        val accepted = change(at(master), GameAction.AcceptQuest(message, confirm.objectiveId, previousRound = 0))
+        val objectiveTalk = engine.dispatch(at(partner, accepted), GameAction.TalkToNpc("town_sparring_partner", seed = 0))
+            as ActionResult.Display
+        assertEquals(NpcOpening.Task(message), objectiveTalk.exploration.dialogue?.opening)
     }
 
     @Test fun npcDialogueUsesSavedAffinityAndAppearanceAndKeepsBusinessEntries() {
@@ -127,6 +224,32 @@ class StarterQuestsTest {
             19 to MoralityBand.NEUTRAL, 20 to MoralityBand.BENEVOLENT)) {
             assertEquals(band, granny.copy(npc = granny.npc.copy(morality = value)).morality)
         }
+    }
+
+    @Test fun messageTurnInAddsAffinityOnceAndOlderCompletedRoundsRetainTheirSavedAffinity() {
+        val teacher = "sample_master"
+        val other = "sample_granny"
+        val turnIn = GameAction.TurnInQuest(message, 1)
+        val accepted = change(at(master), GameAction.AcceptQuest(message, confirm.objectiveId, 0))
+        val ready = at(master, change(at(partner, accepted), confirm))
+        for ((before, after) in mapOf(-1 to 19, 0 to 20, 99 to 100, 100 to 100)) {
+            val current = ready.copy(affinities = mapOf(teacher to before, other to -25))
+            val paid = change(current, turnIn)
+            assertEquals(after, paid.affinities[teacher])
+            assertEquals(-25, paid.affinities[other])
+            assertEquals(26, paid.potential - current.potential)
+            assertEquals(QuestStage.TURNED_IN, paid.questRounds[message]?.stage)
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestRoundChanged), engine.dispatch(paid, turnIn))
+            val restored = engine.restoreSavedGame(paid) as ActionResult.Display
+            assertEquals(if (after < 20) AffinityBand.NORMAL else AffinityBand.CLOSE, restored.exploration.dialogue?.affinity)
+            assertEquals(paid, restored.state)
+        }
+        val legacy = ready.copy(questRounds = ready.questRounds +
+            (message to checkNotNull(ready.questRounds[message]).copy(stage = QuestStage.TURNED_IN)),
+            potential = 26, affinities = mapOf(teacher to 19))
+        val restored = engine.restoreSavedGame(legacy) as ActionResult.Display
+        assertEquals(legacy, restored.state)
+        assertEquals(AffinityBand.NORMAL, restored.exploration.dialogue?.affinity)
     }
 
     private fun inspect(state: GameState) = (engine.dispatch(state, GameAction.InspectLocation) as ActionResult.Display).exploration
