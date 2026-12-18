@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -16,9 +17,27 @@ import android.widget.LinearLayout.LayoutParams
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.Attribute
 import com.baijin.game.core.Direction
+import com.baijin.game.core.Ending
+import com.baijin.game.core.FinaleSite
+import com.baijin.game.core.FinaleView
 import com.baijin.game.core.GameAction
+import com.baijin.game.core.GateChoice
+import com.baijin.game.core.SealActivity
+import com.baijin.game.core.content.LandmarkKind
+
+internal fun Context.gateChoiceText(choice: GateChoice): String = getString(when (choice) {
+    GateChoice.PUBLISH_RECORD -> R.string.finale_publish
+    GateChoice.SEAL_NAMES -> R.string.finale_seal_names
+})
+
+internal fun Context.endingText(ending: Ending): String = getString(when (ending) {
+    Ending.PUBLIC_RECORD -> R.string.finale_ending_public
+    Ending.RESTITUTION -> R.string.finale_ending_restitution
+    Ending.GATE_ARCHIVE -> R.string.finale_ending_archive
+})
 
 internal class ExplorationScreen(private val context: Context, private val session: GameSession) {
     val view = FrameLayout(context)
@@ -62,14 +81,9 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         setOnClickListener { session.retrySave() }
     }
     private val feedback = feedback()
-    private val questDialogs = QuestDialogs(context, session)
-    private val talk = context.gameButton(R.string.talk, primary = true).apply { id = R.id.talk_to_npc }
+    private val questDialogs = QuestDialogs(context, session, map, joystick)
     private val work = context.gameButton(R.string.housework, primary = true).apply { id = R.id.do_housework }
     private val drawWater = context.gameButton(R.string.housework, primary = true).apply { id = R.id.draw_water }
-    private val interaction = context.column().apply {
-        addView(talk, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        addView(work, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    }
     private val drink = context.gameButton(R.string.drink_water, primary = true).apply {
         id = R.id.drink_water
         setOnClickListener { releaseMovement(); session.drink() }
@@ -118,7 +132,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 marginStart = context.dp(12)
                 bottomMargin = context.dp(12)
             })
-            addView(interaction, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+            addView(work, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
                 marginEnd = context.dp(12)
                 bottomMargin = context.dp(68)
             })
@@ -136,7 +150,8 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         })
     }
 
-    fun render(game: SaveSlot.ReadResult.Available, locked: Boolean, message: String?, canRetry: Boolean) {
+    fun render(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture, locked: Boolean,
+               message: String?, canRetry: Boolean) {
         val scene = game.exploration.scene
         if (sceneId != scene.id) {
             releaseMovement()
@@ -159,7 +174,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 feedback.layoutParams = it
             }
         }
-        map.show(game.state, game.exploration)
+        map.show(game.state, game.exploration, posture)
         location.text = game.exploration.locationName
         val state = game.state
         val player = state.character
@@ -179,12 +194,38 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         joystick.isEnabled = !canRetry
         homeCharacter.isEnabled = !locked
         homeMenu.isEnabled = !locked
-        listOf(homeBag, homeQuests, homeMartialArts, talk, work, drink, drawWater).forEach { it.isEnabled = !locked }
-        val npc = game.exploration.dialogue?.npc
-        talk.visibility = if (npc != null) View.VISIBLE else View.GONE
-        if (npc != null) talk.text = context.getString(R.string.talk_to_npc, npc.name)
+        listOf(homeBag, homeQuests, homeMartialArts, work, drink, drawWater).forEach { it.isEnabled = !locked }
         work.visibility = View.GONE
         drawWater.visibility = View.GONE
+        game.exploration.gathering?.let { gathering ->
+            work.text = when {
+                gathering.remainingTime > 0 -> context.getString(R.string.gathering_rest, gathering.remainingTime)
+                gathering.kind == LandmarkKind.FISHING -> context.getString(R.string.fishing)
+                else -> context.getString(R.string.gather_herbs)
+            }
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); session.play(GameAction.Gather()) }
+        }
+        game.exploration.sealTrials?.activity?.let { activity ->
+            work.setText(if (activity == SealActivity.VERIFY) R.string.seal_verify else R.string.seal_clue)
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); session.play(GameAction.ActAtSealSite(activity)) }
+        }
+        game.exploration.hiddenBook?.let { book ->
+            if (book.requirement != ActionRequirement.BookAlreadyTaken) {
+                work.setText(R.string.study_take_book)
+                work.visibility = View.VISIBLE
+                work.setOnClickListener { releaseMovement(); session.play(GameAction.TakeHiddenBook(book.itemId)) }
+            }
+        }
+        game.exploration.finale?.takeIf { it.site != null }?.let { finale ->
+            work.setText(when (finale.site) {
+                FinaleSite.CHOICE -> R.string.finale_choice
+                else -> if (finale.progress.ending == null) R.string.finale_begin else R.string.finale_ending
+            })
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); showFinale(finale) }
+        }
         game.exploration.quests.firstOrNull { it.canCompleteHere && it.objective?.locationId != null }
             ?.let { quest ->
                 val objective = checkNotNull(quest.objective)
@@ -205,9 +246,8 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 drawWater.layoutParams = it
             }
         }
-        homeCharacter.setOnClickListener { showCharacter(game) }
+        homeCharacter.setOnClickListener { showCharacter(game, posture) }
         homeBag.setOnClickListener { releaseMovement(); inventoryDialog.show(game, view) }
-        talk.setOnClickListener { releaseMovement(); questDialogs.talk(game) }
         homeQuests.setOnClickListener { releaseMovement(); questDialogs.log(game) }
         homeMartialArts.setOnClickListener { releaseMovement(); questDialogs.martialArts(game) }
         if (canRetry) {
@@ -215,7 +255,70 @@ internal class ExplorationScreen(private val context: Context, private val sessi
             questDialogs.dismiss()
         }
         inventoryDialog.render(game, locked, message)
-        questDialogs.render(game, locked, message)
+        questDialogs.render(game, locked, if (!locked || canRetry) message else null)
+    }
+
+    fun handleInteractionKey(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) return false
+        if (!view.hasWindowFocus()) return false
+        val game = (session.screen as? GameSession.Screen.Exploring)?.game ?: return false
+        val sealActivity = game.exploration.sealTrials?.activity
+        val book = game.exploration.hiddenBook?.takeUnless { it.requirement == ActionRequirement.BookAlreadyTaken }
+        val finale = game.exploration.finale?.takeIf { it.site != null }
+        if (game.exploration.dialogue == null && game.exploration.gathering == null && sealActivity == null && book == null && finale == null) return false
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            releaseMovement()
+            map.finishStep()
+            when {
+                game.exploration.dialogue != null -> questDialogs.interact(game)
+                finale != null -> showFinale(finale)
+                sealActivity != null -> session.play(GameAction.ActAtSealSite(sealActivity))
+                book != null -> session.play(GameAction.TakeHiddenBook(book.itemId))
+                else -> session.play(GameAction.Gather())
+            }
+        }
+        return true
+    }
+
+    private fun showFinale(finale: FinaleView) {
+        when (finale.site) {
+            FinaleSite.CHOICE -> {
+                val recorded = finale.progress.choice
+                val builder = AlertDialog.Builder(context).setTitle(R.string.finale_choice_title)
+                if (recorded != null) {
+                    builder.setMessage(context.getString(R.string.finale_choice_recorded, context.gateChoiceText(recorded)))
+                        .setPositiveButton(R.string.close, null).show()
+                    return
+                }
+                val options = GateChoice.entries
+                var checked = -1
+                val dialog = builder.setTitle(R.string.finale_choice_prompt)
+                    .setSingleChoiceItems(options.map(context::gateChoiceText).toTypedArray(), checked) { dialog, which ->
+                        checked = which
+                        (dialog as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.combat_confirm) { _, _ ->
+                        options.getOrNull(checked)?.let { session.play(GameAction.ChooseAtGate(it)) }
+                    }.show()
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+            }
+            FinaleSite.ARENA -> {
+                val ending = finale.progress.ending
+                val builder = AlertDialog.Builder(context)
+                if (ending != null) {
+                    builder.setTitle(R.string.finale_ending).setMessage(context.endingText(ending))
+                        .setPositiveButton(R.string.close, null).show()
+                } else {
+                    builder.setTitle(R.string.finale_begin).setMessage(R.string.finale_monk_challenge)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.combat_confirm) { _, _ ->
+                            session.play(GameAction.BeginFormalBattle(finale.encounterId))
+                        }.show()
+                }
+            }
+            null -> Unit
+        }
     }
 
     fun dismissDialog() {
@@ -291,7 +394,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         return Meter(section, value, progress)
     }
 
-    private fun showCharacter(game: SaveSlot.ReadResult.Available) {
+    private fun showCharacter(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture) {
         if (characterDialog?.isShowing == true) return
         releaseMovement()
         val player = game.state.character
@@ -339,6 +442,9 @@ internal class ExplorationScreen(private val context: Context, private val sessi
             .setTitle(R.string.character)
             .setView(scroll)
             .setNegativeButton(R.string.close, null)
+            .setNeutralButton(if (posture == ExplorationPosture.CROSS_LEGGED) R.string.stand_up else R.string.sit_cross_legged) { _, _ ->
+                session.toggleSitting()
+            }
             .setPositiveButton(R.string.meditate) { _, _ -> session.meditate() }
             .show()
     }

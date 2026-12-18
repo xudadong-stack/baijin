@@ -1,4 +1,20 @@
-# 主角四向行走
+# 主角四向行走与盘腿
+
+## Blender 盘腿下身
+
+男女主角的地图人物沿用下文的手绘三头身公仔、发髻、青灰交领与灰青绿交领。盘腿时把同一朝向的手绘上半身和帽子、衣服、护腕移到坐姿高度，叠加 Blender 烘焙的四向盘腿下身。按是否穿着软底布鞋选对应坐姿脚部，已装备的轻木棍放在身前。头像、眉眼和发髻直接来自原帧。
+
+由 [seated_traveller.py](../../tools/town-art/seated_traveller.py) 生成男女两份可编辑 Blender 工程及裸鞋、软底布鞋的下身帧，由 [pack_seated_traveller.py](../../tools/town-art/pack_seated_traveller.py) 输出带细描边的透明图层。使用[小镇的现有 Blender 与 Python 依赖](town-well.md#blender-室外地图)，从项目根目录渲染并打包。
+
+```powershell
+$output = Join-Path (Get-Location) '.tmp/town-blender/seated'
+& $blender --background --factory-startup --python-exit-code 1 --python tools/town-art/seated_traveller.py -- $output
+if ($LASTEXITCODE -ne 0) { throw '盘腿帧渲染失败' }
+python tools/town-art/pack_seated_traveller.py $output 'app/src/main/assets/seated-travellers'
+if ($LASTEXITCODE -ne 0) { throw '盘腿帧打包失败' }
+```
+
+## 手绘源图记录
 
 按用户提供的[走路.png 动作参考](images/hero-walk-motion-reference.png)提取四向三帧结构，只参考迈腿与反向摆臂，不使用其像素画风、配色、服装或武器。男女主角继续使用现有身份与手绘淡彩画风。素材按 imagegen 技能流程，经用户指定的 Grsai API、`gpt-image-2.6` 生成。[完整提示词](prompts/hero-walk.txt)
 
@@ -27,6 +43,6 @@
 
 ## 装备外观
 
-探索地图和装备页立像按武器位的物品 ID 绘制轻木棍。棍身沿用背包图标的墨线与暖棕木色。男女主角各用四向三帧的右手握点，朝西时棍在人物后面，其余朝向让握棍的手指遮住棍身。地图上的棍随人物位置、缩放和场景遮挡一起变化。
+探索地图与装备页立像按武器位的物品 ID 绘制轻木棍。棍身沿用背包图标的墨线与暖棕木色。男女主角各用四向三帧的右手握点，朝西时棍在人物后面，其余朝向让握棍的手指遮住棍身。盘腿时按当前朝向把棍画在身前。
 
 护具分别绘制布帽、行脚衣、布护腕和软底布鞋。男女图集各用与人物一致的四向三帧顺序。每帧用一个 160 × 327 的单元收纳四个透明图层，按 256 × 320 人物帧的坐标定位。行脚衣、布护腕和软底布鞋沿用走路帧的衣褶和足部轮廓，颜色依据各部位单独制作。布帽按四种朝向贴合头发和发髻。人物先绘制衣服，再绘制护腕，握棍处按相同次序合成。

@@ -67,7 +67,7 @@ internal class Inventory(private val content: GameContent) {
     private val staff = content.openingTraining?.staff
 
     fun equipmentUnlocked(state: GameState) =
-        staff?.preparation(state)?.unlocked ?: true
+        state.publicTrialPrepared || (staff?.preparation(state)?.unlocked ?: true)
 
     fun validState(state: GameState): Boolean =
         state.inventory.all { (id, count) -> id in items && count > 0 } &&

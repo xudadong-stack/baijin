@@ -282,7 +282,8 @@
           "returnTile": {
             "x": 7,
             "y": 1
-          }
+          },
+          "destinationExitId": "market_west"
         },
         {
           "id": "town_west_exit",
@@ -295,7 +296,8 @@
           "returnTile": {
             "x": 1,
             "y": 3
-          }
+          },
+          "destinationExitId": "orchard_town"
         },
         {
           "id": "town_south_exit",
@@ -308,7 +310,8 @@
           "returnTile": {
             "x": 10,
             "y": 10
-          }
+          },
+          "destinationExitId": "south_west"
         }
       ],
       "indoors": false,
@@ -1777,7 +1780,8 @@
           "returnTile": {
             "x": 9,
             "y": 1
-          }
+          },
+          "destinationExitId": "market_east"
         },
         {
           "id": "town_east_south_exit",
@@ -1790,7 +1794,8 @@
           "returnTile": {
             "x": 9,
             "y": 10
-          }
+          },
+          "destinationExitId": "south_east"
         },
         {
           "id": "town_east_east_exit",
@@ -1803,7 +1808,8 @@
           "returnTile": {
             "x": 18,
             "y": 9
-          }
+          },
+          "destinationExitId": "fields_town"
         }
       ],
       "indoors": false,
@@ -3327,8 +3333,8 @@
         "#.......#",
         "#######.#",
         "###.....#",
-        "###.....#",
-        "###.....#",
+        "##......#",
+        "##......#",
         "####.####"
       ],
       "exits": [
@@ -3362,10 +3368,10 @@
       ],
       "scenery": [
         {
-          "kind": "TRUNK",
+          "kind": "TABLE",
           "x": 5.5,
-          "y": 1.92,
-          "width": 0.78,
+          "y": 1.73,
+          "width": 0.9,
           "footprint": [
             {
               "x": 5,
@@ -3374,10 +3380,10 @@
           ]
         },
         {
-          "kind": "TRUNK",
+          "kind": "JAR",
           "x": 7.5,
-          "y": 1.92,
-          "width": 0.78,
+          "y": 1.85,
+          "width": 0.72,
           "footprint": [
             {
               "x": 7,
@@ -3386,11 +3392,26 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 1.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
+          "kind": "TABLE",
+          "x": 2.22,
+          "y": 4.76,
+          "width": 1.42,
+          "footprint": [
+            {
+              "x": 1,
+              "y": 4
+            },
+            {
+              "x": 2,
+              "y": 4
+            }
+          ]
+        },
+        {
+          "kind": "STOOL",
+          "x": 1.23,
+          "y": 4.66,
+          "width": 0.45,
           "footprint": [
             {
               "x": 1,
@@ -3399,24 +3420,10 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 2.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
-          "footprint": [
-            {
-              "x": 2,
-              "y": 4
-            }
-          ]
-        },
-        {
-          "kind": "COUNTER",
-          "x": 3.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
+          "kind": "STOOL",
+          "x": 3.21,
+          "y": 4.66,
+          "width": 0.45,
           "footprint": [
             {
               "x": 3,
@@ -3425,24 +3432,10 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 4.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
-          "footprint": [
-            {
-              "x": 4,
-              "y": 4
-            }
-          ]
-        },
-        {
-          "kind": "COUNTER",
+          "kind": "TABLE",
           "x": 5.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
+          "y": 4.79,
+          "width": 0.93,
           "footprint": [
             {
               "x": 5,
@@ -3451,71 +3444,31 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 6.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
-          "footprint": [
-            {
-              "x": 6,
-              "y": 4
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 1.5,
-          "y": 5.92,
-          "width": 0.55,
+          "kind": "BED",
+          "x": 1.37,
+          "y": 7.3,
+          "width": 0.94,
+          "height": 1.77,
           "footprint": [
             {
               "x": 1,
               "y": 5
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 2.5,
-          "y": 5.92,
-          "width": 0.55,
-          "footprint": [
-            {
-              "x": 2,
-              "y": 5
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 1.5,
-          "y": 6.92,
-          "width": 0.55,
-          "footprint": [
+            },
             {
               "x": 1,
               "y": 6
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 2.5,
-          "y": 6.92,
-          "width": 0.55,
-          "footprint": [
+            },
             {
-              "x": 2,
-              "y": 6
+              "x": 1,
+              "y": 7
             }
           ]
         },
         {
-          "kind": "JAR",
-          "x": 1.5,
-          "y": 7.92,
-          "width": 0.55,
+          "kind": "TRUNK",
+          "x": 1.37,
+          "y": 8.01,
+          "width": 0.76,
           "footprint": [
             {
               "x": 1,
@@ -3525,15 +3478,714 @@
         },
         {
           "kind": "JAR",
-          "x": 2.5,
-          "y": 7.92,
+          "x": 2.36,
+          "y": 5.92,
           "width": 0.55,
           "footprint": [
             {
               "x": 2,
-              "y": 7
+              "y": 5
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "east_fields",
+      "name": "东郊田埂",
+      "tiles": [
+        "###########",
+        "###########",
+        "###########",
+        "##.########",
+        "...........",
+        "##.########",
+        "##.########",
+        "#..########",
+        "##....#####",
+        "###########"
+      ],
+      "exits": [
+        {
+          "id": "fields_town",
+          "name": "平安镇东街",
+          "tile": {
+            "x": 0,
+            "y": 4
+          },
+          "direction": "WEST",
+          "returnTile": {
+            "x": 1,
+            "y": 4
+          },
+          "destinationExitId": "town_east_east_exit"
+        },
+        {
+          "id": "fields_quarry",
+          "name": "镇外采石场",
+          "tile": {
+            "x": 2,
+            "y": 3
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 2,
+            "y": 4
+          },
+          "destinationExitId": "quarry_fields",
+          "requiresIntroduction": true,
+          "permitsPublicTrial": true
+        },
+        {
+          "id": "fields_wharf",
+          "name": "镇东河埠",
+          "tile": {
+            "x": 10,
+            "y": 4
+          },
+          "direction": "EAST",
+          "returnTile": {
+            "x": 9,
+            "y": 4
+          },
+          "destinationExitId": "wharf_fields",
+          "requiresTrialCompletion": true
+        }
+      ],
+      "terrain": [
+        "........w..",
+        "........w..",
+        "........w..",
+        "..r.....w..",
+        "rrrrrrrrhrr",
+        "..r.....w..",
+        "..r.....w..",
+        ".rr.....w..",
+        "..rrrr..w..",
+        "........w.."
+      ]
+    },
+    {
+      "id": "south_road",
+      "name": "南郊岔路",
+      "tiles": [
+        "#.##################.#",
+        "#.##################.#",
+        "#.######.###########.#",
+        "#.............####.#.#",
+        "########.####........#",
+        "########.###########.#",
+        "########.#############"
+      ],
+      "exits": [
+        {
+          "id": "south_east",
+          "name": "平安镇东街",
+          "tile": {
+            "x": 20,
+            "y": 0
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 20,
+            "y": 1
+          },
+          "destinationExitId": "town_east_south_exit"
+        },
+        {
+          "id": "south_west",
+          "name": "平安镇西街",
+          "tile": {
+            "x": 1,
+            "y": 0
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 1,
+            "y": 1
+          },
+          "destinationExitId": "town_south_exit"
+        },
+        {
+          "id": "south_roadwork",
+          "name": "镇口修路工地",
+          "tile": {
+            "x": 18,
+            "y": 3
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 18,
+            "y": 4
+          },
+          "destinationExitId": "roadwork_south",
+          "requiresIntroduction": true,
+          "permitsPublicTrial": true
+        },
+        {
+          "id": "south_herbs",
+          "name": "镇南药坡",
+          "tile": {
+            "x": 20,
+            "y": 5
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 20,
+            "y": 4
+          },
+          "destinationExitId": "herbs_south",
+          "minimumSectTokens": 2
+        }
+      ],
+      "terrain": [
+        ".r..................r.",
+        ".r..................r.",
+        ".r......r...........r.",
+        ".rrrrrrrrrrrrr....r.r.",
+        "........r....rrrrrrrr.",
+        "........r...........r.",
+        "........r............."
+      ]
+    },
+    {
+      "id": "quarry",
+      "name": "镇外采石场",
+      "tiles": [
+        "######.##",
+        "#####...#",
+        "##......#",
+        "##.##...#",
+        "##..#...#",
+        "........#",
+        "#.......#",
+        "####.####"
+      ],
+      "exits": [
+        {
+          "id": "quarry_fields",
+          "name": "东郊田埂",
+          "tile": {
+            "x": 4,
+            "y": 7
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 4,
+            "y": 6
+          },
+          "destinationExitId": "fields_quarry"
+        },
+        {
+          "id": "quarry_kiln",
+          "name": "旧窑",
+          "tile": {
+            "x": 0,
+            "y": 5
+          },
+          "direction": "WEST",
+          "returnTile": {
+            "x": 1,
+            "y": 5
+          },
+          "destinationExitId": "kiln_quarry",
+          "requiredCompletedQuestId": "haul_stone"
+        },
+        {
+          "id": "quarry_pines",
+          "name": "松坡",
+          "tile": {
+            "x": 6,
+            "y": 0
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 6,
+            "y": 1
+          },
+          "destinationExitId": "pines_quarry",
+          "minimumSectTokens": 2
+        }
+      ],
+      "terrain": [
+        "......r..",
+        ".....rrr.",
+        "..rrrrrr.",
+        "..r..rrr.",
+        "..rr.rrr.",
+        "rrrrrrrr.",
+        ".rrrrrrr.",
+        "....r...."
+      ]
+    },
+    {
+      "id": "roadwork",
+      "name": "镇口修路工地",
+      "tiles": [
+        "#########",
+        "##.....##",
+        "#.......#",
+        "#..####.#",
+        "#..##.#.#",
+        "#.......#",
+        "#.......#",
+        "####.####"
+      ],
+      "exits": [
+        {
+          "id": "roadwork_south",
+          "name": "南郊岔路",
+          "tile": {
+            "x": 4,
+            "y": 7
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 4,
+            "y": 6
+          },
+          "destinationExitId": "south_roadwork"
+        }
+      ],
+      "terrain": [
+        ".........",
+        "..rrrrr..",
+        ".rrrrrrr.",
+        ".rr....r.",
+        ".rr..r.r.",
+        ".rrrrrrr.",
+        ".rrrrrrr.",
+        "....r...."
+      ]
+    },
+    {
+      "id": "north_market",
+      "name": "北市街与林径",
+      "tiles": [
+        "#########################",
+        "###############.#.#######",
+        "###############....######",
+        "##############..#########",
+        "###############.#########",
+        "############....#########",
+        "############..###########",
+        "############.############",
+        "#####................####",
+        "#####..#############.####",
+        "#.....#..........###.####",
+        "#.#####.########........#",
+        "#.......###############.#",
+        "#.#####################.#",
+        "#.#####################.#"
+      ],
+      "exits": [
+        {
+          "id": "market_west",
+          "name": "平安镇西街",
+          "tile": {
+            "x": 1,
+            "y": 14
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 1,
+            "y": 13
+          },
+          "destinationExitId": "town_north_exit"
+        },
+        {
+          "id": "market_east",
+          "name": "平安镇东街",
+          "tile": {
+            "x": 23,
+            "y": 14
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 23,
+            "y": 13
+          },
+          "destinationExitId": "town_east_north_exit"
+        },
+        {
+          "id": "market_pass",
+          "name": "镇北旧关",
+          "tile": {
+            "x": 15,
+            "y": 1
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 15,
+            "y": 2
+          },
+          "destinationExitId": "pass_market",
+          "minimumSectTokens": 4
+        }
+      ],
+      "terrain": [
+        ".........................",
+        "...............r.r.......",
+        "...............rrrr......",
+        "..............rr.........",
+        "...............r.........",
+        "............rrrr.........",
+        "............rr...........",
+        "............r............",
+        ".....rrrrrrrrrrrrrrrr....",
+        ".....rr.............r....",
+        ".rrrrr.rrrrrrrrrr...r....",
+        ".r.....r........rrrrrrrr.",
+        ".rrrrrrr...............r.",
+        ".r.....................r.",
+        ".r.....................r."
+      ]
+    },
+    {
+      "id": "west_orchard",
+      "name": "西郊果园与西岸",
+      "tiles": [
+        "##########",
+        "###.######",
+        "#.........",
+        "#.#####.##",
+        "#.#####.##",
+        "#.#####.##",
+        "#...###..#",
+        "#.######.#",
+        "#.######.#",
+        "#..#######",
+        "#...######",
+        "##########"
+      ],
+      "exits": [
+        {
+          "id": "orchard_town",
+          "name": "平安镇西街",
+          "tile": {
+            "x": 9,
+            "y": 2
+          },
+          "direction": "EAST",
+          "returnTile": {
+            "x": 8,
+            "y": 2
+          },
+          "destinationExitId": "town_west_exit"
+        }
+      ],
+      "terrain": [
+        "....wwwwww",
+        "...rw.....",
+        ".rrrhrrrrr",
+        ".r..wwwvww",
+        ".r..w..r..",
+        ".r..w..r..",
+        ".rrrw..rr.",
+        ".r..w...r.",
+        ".r..w...r.",
+        ".rr.wwwwww",
+        ".rrr......",
+        ".........."
+      ]
+    },
+    {
+      "id": "old_kiln",
+      "name": "旧窑",
+      "tiles": [
+        "#########",
+        "#########",
+        "##.....##",
+        "#..##...#",
+        "#.##.....",
+        "#.......#",
+        "#########"
+      ],
+      "exits": [
+        {
+          "id": "kiln_quarry",
+          "name": "采石场",
+          "tile": {
+            "x": 8,
+            "y": 4
+          },
+          "direction": "EAST",
+          "returnTile": {
+            "x": 7,
+            "y": 4
+          },
+          "destinationExitId": "quarry_kiln"
+        }
+      ],
+      "terrain": [
+        ".........",
+        ".........",
+        "..rrrrr..",
+        ".rr..rrr.",
+        ".r..rrrrr",
+        ".rrrrrrr.",
+        "........."
+      ]
+    },
+    {
+      "id": "pine_slope",
+      "name": "松坡",
+      "tiles": [
+        "#########",
+        "#########",
+        "#..#...##",
+        "#......##",
+        "#####...#",
+        "##.....##",
+        "###...###",
+        "####.####"
+      ],
+      "exits": [
+        {
+          "id": "pines_quarry",
+          "name": "采石场",
+          "tile": {
+            "x": 4,
+            "y": 7
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 4,
+            "y": 6
+          },
+          "destinationExitId": "quarry_pines"
+        }
+      ],
+      "terrain": [
+        ".........",
+        ".........",
+        ".rr.rrr..",
+        ".rrrrrr..",
+        ".....rrr.",
+        "..rrrrr..",
+        "...rrr...",
+        "....r...."
+      ]
+    },
+    {
+      "id": "river_wharf",
+      "name": "镇东河埠",
+      "tiles": [
+        "###########",
+        "###########",
+        "####...####",
+        "###.....###",
+        "#........##",
+        "...........",
+        "###......##",
+        "###########",
+        "###########"
+      ],
+      "exits": [
+        {
+          "id": "wharf_fields",
+          "name": "东郊田埂",
+          "tile": {
+            "x": 0,
+            "y": 5
+          },
+          "direction": "WEST",
+          "returnTile": {
+            "x": 1,
+            "y": 5
+          },
+          "destinationExitId": "fields_wharf"
+        },
+        {
+          "id": "wharf_pavilion",
+          "name": "桥亭",
+          "tile": {
+            "x": 10,
+            "y": 5
+          },
+          "direction": "EAST",
+          "returnTile": {
+            "x": 9,
+            "y": 5
+          },
+          "destinationExitId": "pavilion_wharf"
+        }
+      ],
+      "terrain": [
+        "...........",
+        "...........",
+        "....rrr....",
+        "...rrrrr...",
+        ".rrrrrrrr..",
+        "rrrrrrrrrrr",
+        "...rrrrrr..",
+        "wwwwwwwwwww",
+        "wwwwwwwwwww"
+      ]
+    },
+    {
+      "id": "bridge_pavilion",
+      "name": "桥亭",
+      "tiles": [
+        "#########",
+        "#########",
+        "###..#..#",
+        "##......#",
+        "........#",
+        "##...#..#",
+        "#########"
+      ],
+      "exits": [
+        {
+          "id": "pavilion_wharf",
+          "name": "镇东河埠",
+          "tile": {
+            "x": 0,
+            "y": 4
+          },
+          "direction": "WEST",
+          "returnTile": {
+            "x": 1,
+            "y": 4
+          },
+          "destinationExitId": "wharf_pavilion"
+        }
+      ],
+      "terrain": [
+        ".........",
+        ".........",
+        "...rr.rr.",
+        "..rrrrrr.",
+        "rrrrrrrr.",
+        "..rrr.rr.",
+        "........."
+      ]
+    },
+    {
+      "id": "herb_slope",
+      "name": "镇南药坡",
+      "tiles": [
+        "####.####",
+        "###....##",
+        "###...###",
+        "#......##",
+        "#.###...#",
+        "#.......#",
+        "###...###",
+        "#########"
+      ],
+      "exits": [
+        {
+          "id": "herbs_south",
+          "name": "南郊东路",
+          "tile": {
+            "x": 4,
+            "y": 0
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 4,
+            "y": 1
+          },
+          "destinationExitId": "south_herbs"
+        }
+      ],
+      "terrain": [
+        "....r....",
+        "...rrrr..",
+        "...rrr...",
+        ".rrrrrr..",
+        ".r...rrr.",
+        ".rrrrrrr.",
+        "...rrr...",
+        "........."
+      ]
+    },
+    {
+      "id": "old_pass",
+      "name": "镇北旧关",
+      "tiles": [
+        "#####.#####",
+        "####...####",
+        "##.......##",
+        "##.......##",
+        "##..#..####",
+        "##.......##",
+        "#...###..##",
+        "##.......##",
+        "###.....###",
+        "#####.#####"
+      ],
+      "exits": [
+        {
+          "id": "pass_market",
+          "name": "北市街与林径",
+          "tile": {
+            "x": 5,
+            "y": 9
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 5,
+            "y": 8
+          },
+          "destinationExitId": "market_pass"
+        },
+        {
+          "id": "pass_seal",
+          "name": "合印门",
+          "tile": {
+            "x": 5,
+            "y": 0
+          },
+          "direction": "NORTH",
+          "returnTile": {
+            "x": 5,
+            "y": 1
+          },
+          "destinationExitId": "seal_pass"
+        }
+      ],
+      "terrain": [
+        ".....r.....",
+        "....rrr....",
+        "..rrrrrrr..",
+        "..rrrrrrr..",
+        "..rr.rr....",
+        "..rrrrrrr..",
+        ".rrr...rr..",
+        "..rrrrrrr..",
+        "...rrrrr...",
+        ".....r....."
+      ]
+    },
+    {
+      "id": "seal_gate",
+      "name": "合印门后",
+      "tiles": [
+        "#########",
+        "#########",
+        "##..#..##",
+        "#.......#",
+        "#.......#",
+        "##.....##",
+        "###...###",
+        "####.####"
+      ],
+      "exits": [
+        {
+          "id": "seal_pass",
+          "name": "镇北旧关",
+          "tile": {
+            "x": 4,
+            "y": 7
+          },
+          "direction": "SOUTH",
+          "returnTile": {
+            "x": 4,
+            "y": 6
+          },
+          "destinationExitId": "pass_seal"
         }
       ]
     }
@@ -3638,8 +4290,8 @@
     },
     {
       "id": "town_mending_stall",
-      "name": "裁缝店柜台",
-      "sceneId": "tailor_shop",
+      "name": "村长家缝补处",
+      "sceneId": "chief_home",
       "tile": {
         "x": 5,
         "y": 5
@@ -3731,7 +4383,8 @@
       "tile": {
         "x": 10,
         "y": 8
-      }
+      },
+      "objectTile": {"x": 11, "y": 8}
     },
     {
       "id": "town_hall_gate",
@@ -3749,7 +4402,8 @@
       "tile": {
         "x": 3,
         "y": 7
-      }
+      },
+      "objectTile": {"x": 3, "y": 6}
     },
     {
       "id": "town_hall_watch_room",
@@ -3758,7 +4412,8 @@
       "tile": {
         "x": 7,
         "y": 5
-      }
+      },
+      "objectTile": {"x": 8, "y": 5}
     },
     {
       "id": "town_hall_main_room",
@@ -3768,6 +4423,444 @@
         "x": 4,
         "y": 5
       }
+    },
+    {
+      "id": "town_chief_parlor",
+      "name": "村长家会客处",
+      "sceneId": "chief_home",
+      "tile": {
+        "x": 1,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 0,
+        "y": 2
+      }
+    },
+    {
+      "id": "town_monk_service",
+      "name": "西南街",
+      "sceneId": "town",
+      "tile": {"x": 8, "y": 7},
+      "objectTile": {"x": 8, "y": 8}
+    },
+    {
+      "id": "town_tailor_apprentice_service",
+      "name": "裁缝店前间",
+      "sceneId": "tailor_shop",
+      "tile": {"x": 3, "y": 6},
+      "objectTile": {"x": 3, "y": 5}
+    },
+    {
+      "id": "town_tailor_elder_service",
+      "name": "裁缝店后间",
+      "sceneId": "tailor_shop",
+      "tile": {"x": 5, "y": 2},
+      "objectTile": {"x": 5, "y": 3}
+    },
+    {
+      "id": "town_child_service",
+      "name": "老婆婆家东侧",
+      "sceneId": "granny_home",
+      "tile": {"x": 6, "y": 6},
+      "objectTile": {"x": 6, "y": 5}
+    },
+    {
+      "id": "town_tofu_keeper_service",
+      "name": "豆腐案旁",
+      "sceneId": "tofu_shop",
+      "tile": {"x": 5, "y": 3},
+      "objectTile": {"x": 4, "y": 3}
+    },
+    {
+      "id": "quarry_issue",
+      "name": "领料棚",
+      "sceneId": "quarry",
+      "tile": {
+        "x": 3,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 3,
+        "y": 4
+      }
+    },
+    {
+      "id": "roadwork_check",
+      "name": "验料架",
+      "sceneId": "roadwork",
+      "tile": {
+        "x": 5,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 5,
+        "y": 4
+      }
+    },
+    {
+      "id": "west_bank_water",
+      "name": "西岸步道下水处",
+      "sceneId": "west_orchard",
+      "tile": {
+        "x": 8,
+        "y": 8
+      },
+      "objectTile": {
+        "x": 8,
+        "y": 9
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "east_bank_water",
+      "name": "东桥西岸汲水处",
+      "sceneId": "east_fields",
+      "tile": {
+        "x": 7,
+        "y": 4
+      },
+      "objectTile": {
+        "x": 7,
+        "y": 3
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "wharf_water",
+      "name": "河埠下水阶",
+      "sceneId": "river_wharf",
+      "tile": {
+        "x": 8,
+        "y": 6
+      },
+      "objectTile": {
+        "x": 8,
+        "y": 7
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "wharf_fishing",
+      "name": "石栏钓鱼",
+      "sceneId": "river_wharf",
+      "tile": {
+        "x": 5,
+        "y": 6
+      },
+      "objectTile": {
+        "x": 5,
+        "y": 7
+      },
+      "kind": "FISHING"
+    },
+    {
+      "id": "herbs_rack",
+      "name": "晒草架收药草",
+      "sceneId": "herb_slope",
+      "tile": {
+        "x": 2,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 2,
+        "y": 4
+      },
+      "kind": "HERB_RACK"
+    },
+    {
+      "id": "pavilion_text",
+      "name": "亭座刻字与夹层",
+      "sceneId": "bridge_pavilion",
+      "tile": {
+        "x": 5,
+        "y": 3
+      },
+      "objectTile": {
+        "x": 5,
+        "y": 2
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "kiln_chest",
+      "name": "旧窑木箱",
+      "sceneId": "old_kiln",
+      "tile": {
+        "x": 2,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 2,
+        "y": 4
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "kiln_stone",
+      "name": "刻石",
+      "sceneId": "old_kiln",
+      "tile": {
+        "x": 5,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 5,
+        "y": 1
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "wharf_post",
+      "name": "缆桩记号",
+      "sceneId": "river_wharf",
+      "tile": {
+        "x": 2,
+        "y": 4
+      },
+      "objectTile": {
+        "x": 2,
+        "y": 3
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "pines_steps",
+      "name": "松亭石阶",
+      "sceneId": "pine_slope",
+      "tile": {
+        "x": 3,
+        "y": 3
+      },
+      "objectTile": {
+        "x": 3,
+        "y": 2
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "herbs_marker",
+      "name": "界碑",
+      "sceneId": "herb_slope",
+      "tile": {
+        "x": 6,
+        "y": 3
+      },
+      "objectTile": {
+        "x": 6,
+        "y": 2
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "pass_tower",
+      "name": "望台记号",
+      "sceneId": "old_pass",
+      "tile": {
+        "x": 8,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 8,
+        "y": 4
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "spot_west",
+      "name": "西郊果园·西桥外",
+      "sceneId": "west_orchard",
+      "tile": {
+        "x": 3,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 3,
+        "y": 1
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "spot_field",
+      "name": "东郊田埂·田舍支路",
+      "sceneId": "east_fields",
+      "tile": {
+        "x": 2,
+        "y": 7
+      },
+      "objectTile": {
+        "x": 1,
+        "y": 7
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "spot_north",
+      "name": "北市街·通林径路口",
+      "sceneId": "north_market",
+      "tile": {
+        "x": 12,
+        "y": 6
+      },
+      "objectTile": {
+        "x": 13,
+        "y": 6
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "spot_shelter",
+      "name": "南郊凉棚",
+      "sceneId": "south_road",
+      "tile": {
+        "x": 8,
+        "y": 3
+      },
+      "objectTile": {
+        "x": 8,
+        "y": 2
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "pass_verify",
+      "name": "合印门验印处",
+      "sceneId": "old_pass",
+      "tile": {
+        "x": 3,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 3,
+        "y": 1
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "north_market_public_teacher",
+      "name": "北市回街客栈外",
+      "sceneId": "north_market",
+      "tile": {
+        "x": 20,
+        "y": 10
+      },
+      "objectTile": {
+        "x": 21,
+        "y": 10
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "pass_choice",
+      "name": "门东关簿",
+      "sceneId": "old_pass",
+      "tile": {
+        "x": 7,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 7,
+        "y": 1
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "seal_event",
+      "name": "合印试艺台",
+      "sceneId": "seal_gate",
+      "tile": {
+        "x": 4,
+        "y": 3
+      },
+      "objectTile": {
+        "x": 4,
+        "y": 2
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "yard_rack_binding",
+      "name": "兵器架侧夹板",
+      "sceneId": "training_yard",
+      "tile": {
+        "x": 1,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 1,
+        "y": 6
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "pine_pavilion_niche",
+      "name": "松亭西侧石龛",
+      "sceneId": "pine_slope",
+      "tile": {
+        "x": 2,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 3,
+        "y": 2
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "hall_west_archive",
+      "name": "镇公所西侧文柜",
+      "sceneId": "town_hall",
+      "tile": {
+        "x": 3,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 3,
+        "y": 1
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "pass_tower_north",
+      "name": "旧关望台北侧",
+      "sceneId": "old_pass",
+      "tile": {
+        "x": 8,
+        "y": 3
+      },
+      "objectTile": {
+        "x": 8,
+        "y": 4
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "hall_east_register",
+      "name": "镇公所东侧簿册",
+      "sceneId": "town_hall",
+      "tile": {
+        "x": 7,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 7,
+        "y": 1
+      },
+      "kind": "LANDMARK"
+    },
+    {
+      "id": "market_trail_notice",
+      "name": "北市林径路簿",
+      "sceneId": "north_market",
+      "tile": {
+        "x": 14,
+        "y": 5
+      },
+      "objectTile": {
+        "x": 14,
+        "y": 4
+      },
+      "kind": "LANDMARK"
     }
   ],
   "npcs": [
@@ -3775,6 +4868,8 @@
       "id": "sample_granny",
       "name": "老婆婆",
       "locationId": "granny_service",
+      "description": "住在镇西，常请后辈帮忙料理家务，也会匀些口粮给需要的人。",
+      "challengeEncounterId": "sample_granny_challenge",
       "morality": 60,
       "initialAffinity": 5,
       "luck": 50,
@@ -3843,13 +4938,15 @@
       },
       "services": [
         "HOUSEWORK",
-        "FOOD"
+        "FOOD", "EXCHANGE"
       ]
     },
     {
       "id": "sample_master",
       "name": "师父",
       "locationId": "town_training_shed",
+      "description": "在武馆西侧指点来学武的人，负责校场口信和开局的师门安排。",
+      "challengeEncounterId": "sample_master_challenge",
       "morality": 45,
       "initialAffinity": 0,
       "luck": 50,
@@ -3927,6 +5024,8 @@
       "id": "town_sparring_partner",
       "name": "校场陪练",
       "locationId": "town_training_east",
+      "description": "在校场东侧帮人练习攻守，也能转达校场的口信。",
+      "challengeEncounterId": "town_sparring_partner_challenge",
       "morality": 30,
       "initialAffinity": 0,
       "luck": 50,
@@ -3998,9 +5097,78 @@
       ]
     },
     {
+      "id": "town_chief",
+      "services": ["RESTITUTION"],
+      "name": "村长",
+      "locationId": "town_chief_parlor",
+      "description": "平安镇的村长，平日在家中会客，熟悉镇民的住处和近况。",
+      "challengeEncounterId": "town_chief_challenge",
+      "morality": 55,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "在会客处打招呼",
+            "text": "有事一件件讲。你说得清楚，我这儿就好记。"
+          },
+          {
+            "title": "看看现在可以拜访谁",
+            "text": "先看手头有没有该办的一趟。有活可接时，我把人名和地方一道告诉你。"
+          },
+          {
+            "title": "问拜访怎么算办妥",
+            "text": "跟托你去找的人见一面，把要问的话说到。问清了，这趟就算办妥。"
+          },
+          {
+            "title": "问镇上这几天忙什么",
+            "text": "镇口在修路，走街的人来去得多。找人问事时，耐心等人把手里的活放下。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "问他怎么认得镇上各家",
+            "text": "光记门牌可不成。有人收了摊先到井边歇脚，走两步过去，比站家门前等更快。"
+          },
+          {
+            "title": "问能替他往哪儿走一趟",
+            "text": "先看这趟要见谁。我给你指个常去的地方，到了以后，你自己开口。"
+          },
+          {
+            "title": "问谈完之后做什么",
+            "text": "问清了就算办妥。下回来我家，若还有人要见，我再告诉你。"
+          },
+          {
+            "title": "问路修好他想先去哪儿",
+            "text": "我想从镇口慢慢走一遍。看看雨天抱着东西的人，能不能两手腾不开也走稳当。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "聊这一路见了哪些镇民",
+            "text": "你比我去得勤。有些话我一坐正堂，人家就咽回去了。你听到了什么，坐下说说。"
+          },
+          {
+            "title": "问有没有哪户想托人看看",
+            "text": "有合适的，我先把人和地方告诉你。你手头的活做完了，就来看看下一趟。"
+          },
+          {
+            "title": "请他教怎么上门问话",
+            "text": "先说明来意，再让人把手里那件事收尾。人心里松了，有话也愿意讲。"
+          },
+          {
+            "title": "问他年轻时怎样记事",
+            "text": "我拿豆子记过户数。如今簿子齐了，碰上急事，我的手还是爱数两下。"
+          }
+        ]
+      }
+    },
+    {
       "id": "town_seamstress",
       "name": "中年妇人",
       "locationId": "town_mending_stall",
+      "description": "在村长家的缝补处做针线活，手边常备布料与衣物。",
+      "challengeEncounterId": "town_seamstress_challenge",
       "morality": 45,
       "initialAffinity": 0,
       "luck": 50,
@@ -4065,13 +5233,15 @@
       },
       "services": [
         "SHOP",
-        "FIND"
+        "FIND", "EXCHANGE"
       ]
     },
     {
       "id": "town_physician",
       "name": "游方郎中",
       "locationId": "town_medicine_stall",
+      "description": "在东街摆摊，熟悉药材和镇上的伤病，随身带着行医用的药箱。",
+      "challengeEncounterId": "town_physician_challenge",
       "morality": -20,
       "initialAffinity": 0,
       "luck": 50,
@@ -4084,7 +5254,7 @@
           {
             "title": "打听那笔药材纠纷",
             "text": "这事该从哪一笔算起，我有我的说法。你既问了，就把始末听全。",
-            "service": "HERBS"
+            "service": "EXCHANGE"
           },
           {
             "title": "问他为什么还在镇上",
@@ -4103,7 +5273,7 @@
           {
             "title": "听他讲药材的来路",
             "text": "药材一路经了几手，谁添过一张单子，我都记着。你愿意听，就从第一手说起。",
-            "service": "HERBS"
+            "service": "EXCHANGE"
           },
           {
             "title": "问委托复命后去哪里领赏",
@@ -4122,7 +5292,7 @@
           {
             "title": "听他的真实打算",
             "text": "旁人问我，我只说药材的数。你若肯听，我也说说我是怎么想的。",
-            "service": "HERBS"
+            "service": "EXCHANGE"
           },
           {
             "title": "问他怎么记着每笔旧账",
@@ -4136,13 +5306,15 @@
       },
       "services": [
         "SHOP",
-        "HERBS"
+        "EXCHANGE", "HERB_DISPUTE"
       ]
     },
     {
       "id": "town_trial_opponent",
       "name": "试武对手",
       "locationId": "town_trial_platform",
+      "description": "在校场北台等候领到试武委托的人，负责检验他们的攻守功夫。",
+      "challengeEncounterId": "training_yard_trial",
       "morality": 35,
       "initialAffinity": 0,
       "luck": 50,
@@ -4206,7 +5378,697 @@
         ]
       },
       "services": [
-        "TRIAL"
+        "TRIAL", "EXCHANGE", "SEAL_TRIALS"
+      ]
+    },
+    {
+      "id": "town_monk",
+      "name": "道德和尚",
+      "locationId": "town_monk_service",
+      "description": "常在镇西南街的路沿上驻足。走街的人有为难事，也会停下来同他说两句。",
+      "challengeEncounterId": "town_monk_challenge",
+      "morality": 40,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "问钟在什么时候响", "text": "等值钟的人到齐，先有一记提醒。"},
+          {"title": "请他听一件为难事", "text": "先把发生的讲明白，慢着说。"},
+          {"title": "问他为何守在这里", "text": "这里有人经过，话听得见。"},
+          {"title": "问念珠怎么数", "text": "慢一点数，手上这一颗先摸稳。"}
+        ],
+        "NORMAL": [
+          {"title": "问钟在什么时候响", "text": "早晚各有时候，听见钟声，街边的人便知道该收哪一摊。"},
+          {"title": "请他听一件为难事", "text": "我愿意听。先说还有谁会被这件事牵连。"},
+          {"title": "问他为何守在这里", "text": "我习惯了街上一天的声音，日子也好记。"},
+          {"title": "问念珠怎么数", "text": "念头乱了，便从手里这一颗重新数。"}
+        ],
+        "CLOSE": [
+          {"title": "问钟在什么时候响", "text": "有时我敲慢一点，是等走远的人也能听清。"},
+          {"title": "请他听一件为难事", "text": "你若愿意重讲一遍，我也陪你想想哪些地方还有转圜。"},
+          {"title": "问他为何守在这里", "text": "旧友说钟声让我听着心安。他后来走远，我倒一直记着。"},
+          {"title": "问念珠怎么数", "text": "有一颗磨得比旁的圆，我每次摸到就想起带我入门的人。"}
+        ]
+      }
+    },
+    {
+      "id": "town_tailor_apprentice",
+      "name": "小裁缝",
+      "locationId": "town_tailor_apprentice_service",
+      "description": "在裁缝店前间理布、量尺寸，正跟着老裁缝学做衣裳。",
+      "challengeEncounterId": "town_tailor_apprentice_challenge",
+      "morality": 30,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "看裁好的布片", "text": "手先擦一擦，布片得留给客人。"},
+          {"title": "问量衣从哪开始", "text": "先站直，手上的东西搁一搁。"},
+          {"title": "聊学手艺最难处", "text": "刚入行，先把线引过去。"},
+          {"title": "问怎样收线头", "text": "先别扯，扯紧了布会起皱。"}
+        ],
+        "NORMAL": [
+          {"title": "看裁好的布片", "text": "这块做领口，那块才够裁一只袖子。"},
+          {"title": "问量衣从哪开始", "text": "我先量肩，再记袖口留多少。"},
+          {"title": "聊学手艺最难处", "text": "师傅说第一针慢一点，后头才齐。"},
+          {"title": "问怎样收线头", "text": "往里藏两针，翻过来找不着线头才算收好。"}
+        ],
+        "CLOSE": [
+          {"title": "看裁好的布片", "text": "来，把两块叠一下，你帮我看看花纹接得齐不齐。"},
+          {"title": "问量衣从哪开始", "text": "头次我量到自己身上，结果客人比我高一头。"},
+          {"title": "聊学手艺最难处", "text": "我练坏的线都攒在抽屉里，那一团能织件小衣。"},
+          {"title": "问怎样收线头", "text": "你看看我袖口，今天这针终于没露在线外了。"}
+        ]
+      }
+    },
+    {
+      "id": "town_tailor_elder",
+      "name": "老裁缝",
+      "locationId": "town_tailor_elder_service",
+      "description": "在裁缝店后间看布裁衣，掂一掂布边便能分清厚薄。",
+      "challengeEncounterId": "town_tailor_elder_challenge",
+      "morality": 10,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "问旧衣能否补", "text": "摊开看里衬，裂在哪儿我才说得准。"},
+          {"title": "问怎么辨料", "text": "给我看布边，光看正面容易看走眼。"},
+          {"title": "问常来店里的客人", "text": "我记尺寸，至于谁穿，问衣主去。"},
+          {"title": "聊旧布尺", "text": "尺在案上，量完搁回去。"}
+        ],
+        "NORMAL": [
+          {"title": "问旧衣能否补", "text": "接缝还结实的话，换一片布就够。"},
+          {"title": "问怎么辨料", "text": "轻轻一捻，厚薄和经纬就有数了。"},
+          {"title": "问常来店里的客人", "text": "常来的各有要求，有人袖口留宽一些。"},
+          {"title": "聊旧布尺", "text": "尺口磨圆了些，量肩时得从下一格起。"}
+        ],
+        "CLOSE": [
+          {"title": "问旧衣能否补", "text": "这件你穿惯了，我会先看哪些旧针脚值得留下。"},
+          {"title": "问怎么辨料", "text": "当年我把一匹漂亮的布买错了，学费交在这两根指头上。"},
+          {"title": "问常来店里的客人", "text": "以前一位客人只做同款，说家里人远远看见便认得他。"},
+          {"title": "聊旧布尺", "text": "跟我学手艺的人都用过这把尺，换新的反倒不顺手。"}
+        ]
+      }
+    },
+    {
+      "id": "town_child",
+      "name": "小顽童",
+      "locationId": "town_child_service",
+      "description": "常在老婆婆家的东侧玩耍，手里几乎总拽着风筝线。",
+      "challengeEncounterId": "town_child_challenge",
+      "morality": 25,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "问风筝是谁扎的", "text": "你先别碰尾巴，我刚给它理顺。"},
+          {"title": "问怎么走到井边", "text": "沿街走，听见水桶响就近了。"},
+          {"title": "问他爱和谁玩", "text": "一起跑得动的那几个。"},
+          {"title": "问线轴怎么缠", "text": "你别往反方向绕，我才把它解开。"}
+        ],
+        "NORMAL": [
+          {"title": "问风筝是谁扎的", "text": "竹条是东街捡的，纸还是我自己贴的。"},
+          {"title": "问怎么走到井边", "text": "下过雨走右边，左边水洼特别深。"},
+          {"title": "问他爱和谁玩", "text": "我和隔壁轮流拽风筝线，输的人收线。"},
+          {"title": "问线轴怎么缠", "text": "先把线头压在里面，顺着绕才不会打结。"}
+        ],
+        "CLOSE": [
+          {"title": "问风筝是谁扎的", "text": "我把它画成一条鱼，放上天时，水里的鱼会不会羡慕？"},
+          {"title": "问怎么走到井边", "text": "我带你看我上回跳过的那道沟，再过去就是井。"},
+          {"title": "问他爱和谁玩", "text": "我最怕玩伴突然不来，有人和我约好了我就一直等。"},
+          {"title": "问线轴怎么缠", "text": "上回结打得太紧，老婆婆拿针挑了半天才解开。"}
+        ]
+      }
+    },
+    {
+      "id": "town_tofu_keeper",
+      "name": "豆腐店掌柜",
+      "locationId": "town_tofu_keeper_service",
+      "description": "在镇西豆腐店看守案台，天未亮就起来磨豆、起锅。",
+      "challengeEncounterId": "town_tofu_keeper_challenge",
+      "morality": 10,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "看摊上口粮", "text": "锅边有水汽，站外侧看牌子。"},
+          {"title": "问清早为何开摊", "text": "早起才赶得上赶路的人。"},
+          {"title": "打听市街邻摊", "text": "街里有几家，你要问哪一门生意。"},
+          {"title": "问豆腐何时出模", "text": "得再等一会儿，压不住就会散。"}
+        ],
+        "NORMAL": [
+          {"title": "看摊上口粮", "text": "先看份量和标价，给谁带都好算。"},
+          {"title": "问清早为何开摊", "text": "天亮前先起锅，第一拨多是出门做活的。"},
+          {"title": "打听市街邻摊", "text": "缝补和卖线都在市街，顺路可看看。"},
+          {"title": "问豆腐何时出模", "text": "掀开布时不再往下滴水，差不多就成了。"}
+        ],
+        "CLOSE": [
+          {"title": "看摊上口粮", "text": "你常往远处走，我教你把路粮分开包，走远也不怕压坏。"},
+          {"title": "问清早为何开摊", "text": "最早来的常是扫街的人，我听脚步就知道锅该开了。"},
+          {"title": "打听市街邻摊", "text": "去找做针线的问一句，她比我更清楚这街谁收了摊。"},
+          {"title": "问豆腐何时出模", "text": "头一盘还热着时最香，我给自家留的也是那一盘。"}
+        ]
+      }
+    },
+    {
+      "id": "town_scholar",
+      "name": "顾炎武",
+      "locationId": "town_hall_counter",
+      "description": "常驻镇公所外间，负责登记赏簿，平日也整理书册。",
+      "challengeEncounterId": "town_scholar_challenge",
+      "morality": 40,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "在柜台前说明来意", "text": "在这边说就好。我先翻到你名下，再说哪一笔的事。"},
+          {"title": "问账页怎么分", "text": "人名和日子各有一栏。记清了，后头来问才翻得快。"},
+          {"title": "问生字该怎么认", "text": "先看它在句里作什么，再回头认字形。"},
+          {"title": "问账没对上怎么办", "text": "有凭据的那几张先留下，别混了。"}
+        ],
+        "NORMAL": [
+          {"title": "在柜台前说明来意", "text": "一页一人。翻页前我先按住角，写错一笔容易，回头找这笔能找一天。"},
+          {"title": "问账页怎么分", "text": "铜钱和件数分两栏。每回过一遍，就知道哪笔写岔了。"},
+          {"title": "问生字该怎么认", "text": "先记自家一天用掉的米和钱，连着记几天，再来对数。"},
+          {"title": "问账没对上怎么办", "text": "先找有凭据的几笔。剩下那一笔，多半就露出来了。"}
+        ],
+        "CLOSE": [
+          {"title": "在柜台前说明来意", "text": "等外间静了，我就泡碗热茶，把砚台洗干净。白日里一口顾不上喝，晚上那碗格外香。"},
+          {"title": "问账页怎么分", "text": "旧簿放在下层，纸薄了，翻时得从边上托着。"},
+          {"title": "问生字该怎么认", "text": "小时候我记不住的字就另写一张夹进书里，读到了再翻出来。"},
+          {"title": "问账没对上怎么办", "text": "有一年下雨，票据字都洇了，只好挨家再核一遍。"}
+        ]
+      },
+      "services": ["PUBLIC_STUDY"]
+    },
+    {
+      "id": "town_constable",
+      "name": "捕快",
+      "locationId": "town_hall_watch_room",
+      "description": "在镇公所东侧值房整理案卷，出门巡查时也留心街巷的岔路。",
+      "challengeEncounterId": "town_constable_challenge",
+      "morality": 40,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "在值房门口说话", "text": "就站这儿说。桌上的单子按轮铺着，我得认清你问的是哪一趟。"},
+          {"title": "问案卷先记什么", "text": "姓名和出没的地方都写在这一页，先把这两项看清。"},
+          {"title": "问哪个路口容易走错", "text": "门外先看方向，别一路跟着人群走。"},
+          {"title": "问他刚做捕快时学的哪一课", "text": "先听人把一句话说完，再问他最早在哪儿见到的。"}
+        ],
+        "NORMAL": [
+          {"title": "在值房门口说话", "text": "这一摞是近日收到的消息，那一摞是已核过的差事。两头顺序摆对了，找起来快。"},
+          {"title": "问案卷先记什么", "text": "同名的要多核一句。问清是谁，再问他在什么地方出没。"},
+          {"title": "问哪个路口容易走错", "text": "从衙门出去，过了转角再数巷子，别把第一条窄缝算进去。"},
+          {"title": "问他刚做捕快时学的哪一课", "text": "问得明白，能省两趟冤枉路。"}
+        ],
+        "CLOSE": [
+          {"title": "在值房门口说话", "text": "刚做这行时我也会把案卷顺序翻乱，直到挨了几回训才改过来。"},
+          {"title": "问案卷先记什么", "text": "我吃过一次没问全的亏，跑到河对岸才知道认错了人。"},
+          {"title": "问哪个路口容易走错", "text": "以前我巡街，常在岔口站久一点，等同行的人都跟上。"},
+          {"title": "问他刚做捕快时学的哪一课", "text": "越是自认熟悉的人和地方，越该开口问清楚。"}
+        ]
+      },
+      "services": ["PURSUIT", "HERB_DISPUTE"]
+    },
+    {
+      "id": "quarry_steward",
+      "name": "石料管事",
+      "locationId": "quarry_issue",
+      "description": "在领料棚点石料，按批记下领料人的名字。",
+      "challengeEncounterId": "quarry_steward_challenge",
+      "morality": 35,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "在领料棚前招呼",
+            "text": "往领料棚这边站，运料的人要从外头过。你问哪一批，声音大些。"
+          },
+          {
+            "title": "问现在能不能领一批石料",
+            "text": "先让我看你名下有无在途的一批。账上对得上，才好把这趟交给你。",
+            "service": "DELIVERY"
+          },
+          {
+            "title": "问石料得交给谁",
+            "text": "到镇口找工地管事。他在验料架旁，对的就是我这儿领出去的那批。"
+          },
+          {
+            "title": "问为何按一批一批领",
+            "text": "一批从我这里出去，得在工地落到同一笔账。前一趟清了，下趟才好开单。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "问他怎样把石料分开",
+            "text": "先在场里拣一遍，大小相近的放一堆。工地要哪样，我就在棚里另点一批。"
+          },
+          {
+            "title": "看看自己的搬运差事",
+            "text": "你名下这一趟我给你翻出来。账上有没有领料、下一步该往哪儿去，一起看清。",
+            "service": "DELIVERY"
+          },
+          {
+            "title": "问他和工地怎样对账",
+            "text": "我记哪批出棚，工地管事记哪批到了验料架。碰上两车紧挨着去，也能翻回来对。"
+          },
+          {
+            "title": "问下一轮何时能接",
+            "text": "工地那头结了这一轮，你回来再看领料的单子。下一趟另开一笔。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "问他为何说话总那么响",
+            "text": "年轻时隔着石坡喊人，喊小了，别人听不见。现在隔一张桌子，我这嗓门也收不住。"
+          },
+          {
+            "title": "请他帮忙核本轮石料",
+            "text": "来，咱们把你名下那笔翻到跟前。今天该领还是该去工地，我指给你看。",
+            "service": "DELIVERY"
+          },
+          {
+            "title": "问他闲下来常看哪里",
+            "text": "看云，也看车轮缝里的泥。轮子带一圈厚泥回来，我就晓得哪一段路还得修。"
+          },
+          {
+            "title": "聊工地管事验料细不细",
+            "text": "他肯把每块都看过，工地的人用着才心里有数。换我去验，有时还嫌他看得比我准。"
+          }
+        ]
+      },
+      "services": [
+        "DELIVERY"
+      ]
+    },
+    {
+      "id": "roadwork_steward",
+      "name": "工地管事",
+      "locationId": "roadwork_check",
+      "description": "守在验料架旁核对石料，招呼来人绕开卸料点。",
+      "challengeEncounterId": "roadwork_steward_challenge",
+      "morality": 50,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "问验料架在哪里",
+            "text": "就我身旁这座。来交差先看是哪一批，料和这笔账要对得上。"
+          },
+          {
+            "title": "拿本轮记录核对交付",
+            "text": "把你领的这一趟给我看。批次、石料都齐了，这边就能交。",
+            "service": "DELIVERY"
+          },
+          {
+            "title": "问还没领料该去哪里",
+            "text": "去镇外采石场领料棚，找石料管事核对这一轮。他发料，我在工地验收。"
+          },
+          {
+            "title": "问如何绕开卸料处",
+            "text": "走验料架外侧。车从卸料处进出，人靠边走就省得互相等。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "问他怎么挑石块大小",
+            "text": "先看厚薄，再用手摸平不平。路面上差出半指，推车的人也觉着颠。"
+          },
+          {
+            "title": "看看这一趟可以交了没有",
+            "text": "我对一下单子，也看你带来的石料。两样齐全，就给你把这趟结了。",
+            "service": "DELIVERY"
+          },
+          {
+            "title": "问结完一趟能不能继续做",
+            "text": "这一趟清了，便回领料棚问下一批。石料管事知道工地还缺哪样。"
+          },
+          {
+            "title": "问工地一天做到什么时候",
+            "text": "手上那一段铺平就收。过路的人只管脚下好走，便算咱们干得妥当。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "聊缝补摊补过的袖口",
+            "text": "叫你看出来了。缝补摊那位给我在袖口多压了一道线，比我自个儿瞎缝的耐用。"
+          },
+          {
+            "title": "请他一起验这趟料",
+            "text": "来，同我把单子和石料一件件对过。你走这一趟，工钱也该算得明白。",
+            "service": "DELIVERY"
+          },
+          {
+            "title": "问他盼修好以后看到什么",
+            "text": "下场雨，推车的人还能稳稳过镇口。让他们少下车推一回，我就觉得这路修得值。"
+          },
+          {
+            "title": "聊他头一回和石料管事共事",
+            "text": "他一开口就催我数，我索性在每批头一块上画条白线。他一看就懂，后来再没把两趟叫混。"
+          }
+        ]
+      },
+      "services": [
+        "DELIVERY",
+        "SHOP", "EXCHANGE"
+      ]
+    },
+    {
+      "id": "wanted_han_yueqing",
+      "name": "韩越青",
+      "locationId": "spot_west",
+      "description": "穿旧短褂，习惯在西桥外看路，拇指常在袖口摩挲。",
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "来意",
+            "text": "有话快说，我还得赶路。"
+          },
+          {
+            "title": "这条路",
+            "text": "这段路怎么走，你自己看。"
+          },
+          {
+            "title": "值房",
+            "text": "我没去过值房。"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "桥上人多，我在这儿等车辙干。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "来意",
+            "text": "你也在等人？"
+          },
+          {
+            "title": "这条路",
+            "text": "市上散摊以后，这边安静些。"
+          },
+          {
+            "title": "值房",
+            "text": "捕快若找我，会自己过来？"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "桥上人多，我在这儿等车辙干。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "来意",
+            "text": "歇一会儿也好，赶路用不着总跑。"
+          },
+          {
+            "title": "这条路",
+            "text": "若是走累了，挑宽一点的地方停脚。"
+          },
+          {
+            "title": "值房",
+            "text": "你若真有公事，就把经过说明白。"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "桥上人多，我在这儿等车辙干。"
+          }
+        ]
+      },
+      "challengeEncounterId": "wanted_han_yueqing_pursuit_1",
+      "morality": -28,
+      "initialAffinity": -8,
+      "luck": 44
+    },
+    {
+      "id": "wanted_tang_jianqiu",
+      "name": "唐见秋",
+      "locationId": "spot_field",
+      "description": "裤脚贴着干泥，走田舍小路时总先看脚下。",
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "来意",
+            "text": "有话快说，我还得赶路。"
+          },
+          {
+            "title": "这条路",
+            "text": "这段路怎么走，你自己看。"
+          },
+          {
+            "title": "值房",
+            "text": "我没去过值房。"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "田埂还湿，踩实了再走。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "来意",
+            "text": "你也在等人？"
+          },
+          {
+            "title": "这条路",
+            "text": "市上散摊以后，这边安静些。"
+          },
+          {
+            "title": "值房",
+            "text": "捕快若找我，会自己过来？"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "田埂还湿，踩实了再走。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "来意",
+            "text": "歇一会儿也好，赶路用不着总跑。"
+          },
+          {
+            "title": "这条路",
+            "text": "若是走累了，挑宽一点的地方停脚。"
+          },
+          {
+            "title": "值房",
+            "text": "你若真有公事，就把经过说明白。"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "田埂还湿，踩实了再走。"
+          }
+        ]
+      },
+      "challengeEncounterId": "wanted_tang_jianqiu_pursuit_1",
+      "morality": -32,
+      "initialAffinity": 0,
+      "luck": 48
+    },
+    {
+      "id": "wanted_xu_linchuan",
+      "name": "许临川",
+      "locationId": "spot_north",
+      "description": "腰间衣结打得紧，在北市林径路口常背着风站。",
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "来意",
+            "text": "有话快说，我还得赶路。"
+          },
+          {
+            "title": "这条路",
+            "text": "这段路怎么走，你自己看。"
+          },
+          {
+            "title": "值房",
+            "text": "我没去过值房。"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "到这里风就凉了，往前便是林径。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "来意",
+            "text": "你也在等人？"
+          },
+          {
+            "title": "这条路",
+            "text": "市上散摊以后，这边安静些。"
+          },
+          {
+            "title": "值房",
+            "text": "捕快若找我，会自己过来？"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "到这里风就凉了，往前便是林径。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "来意",
+            "text": "歇一会儿也好，赶路用不着总跑。"
+          },
+          {
+            "title": "这条路",
+            "text": "若是走累了，挑宽一点的地方停脚。"
+          },
+          {
+            "title": "值房",
+            "text": "你若真有公事，就把经过说明白。"
+          },
+          {
+            "title": "旁边的景物",
+            "text": "到这里风就凉了，往前便是林径。"
+          }
+        ]
+      },
+      "challengeEncounterId": "wanted_xu_linchuan_pursuit_1",
+      "morality": -36,
+      "initialAffinity": -4,
+      "luck": 53
+    },
+    {
+      "id": "herb_carrier_fang",
+      "name": "方槐生",
+      "locationId": "spot_shelter",
+      "challengeEncounterId": "herb_carrier_fang_hunt",
+      "description": "替铺面送货的经手人。在南郊凉棚歇脚，随身收着一张圈过数目的货单。",
+      "morality": -18,
+      "initialAffinity": 0,
+      "luck": 44,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "来意",
+            "text": "你是谁请来的，替他追账？"
+          },
+          {
+            "title": "药包",
+            "text": "这包少了是实在的，急也没用。"
+          },
+          {
+            "title": "货单",
+            "text": "货单在我这儿。"
+          },
+          {
+            "title": "凉棚",
+            "text": "你先说明来意。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "来意",
+            "text": "我是替人送货的方槐生。"
+          },
+          {
+            "title": "药包",
+            "text": "货到了镇边，我清点时少了一包。"
+          },
+          {
+            "title": "货单",
+            "text": "我留下单子，等经手的人把数对上。"
+          },
+          {
+            "title": "凉棚",
+            "text": "我在凉棚这儿歇脚。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "来意",
+            "text": "你若问得仔细，我就从当天装车时讲起。"
+          },
+          {
+            "title": "药包",
+            "text": "药包上的绳扣都一样，我起初也没有发觉。"
+          },
+          {
+            "title": "货单",
+            "text": "你拿这张单子去问也行，记得把日子看准。"
+          },
+          {
+            "title": "凉棚",
+            "text": "事情说开就好，我还有下一趟要送。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "town_public_teacher",
+      "name": "独行大侠",
+      "locationId": "north_market_public_teacher",
+      "challengeEncounterId": "town_public_teacher_challenge",
+      "description": "常在北市回街歇脚的独行大侠，向来客教授江湖基本功。",
+      "morality": 25,
+      "initialAffinity": 0,
+      "luck": 48,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "请教",
+            "text": "想学哪一门？先讲清楚。"
+          },
+          {
+            "title": "基本功",
+            "text": "练得快慢，我看你自己用不用心。"
+          },
+          {
+            "title": "修习",
+            "text": "饿了就先吃口东西。"
+          },
+          {
+            "title": "回街",
+            "text": "这条路常有人过，站到里边来。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "请教",
+            "text": "想学基本功，可以到这里找我。"
+          },
+          {
+            "title": "基本功",
+            "text": "刀剑都要先学基本步法，再练手上功夫。"
+          },
+          {
+            "title": "修习",
+            "text": "学一回未必能升一级，练成多少就记多少。"
+          },
+          {
+            "title": "回街",
+            "text": "我这几日就在客栈外，常从回街走。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "请教",
+            "text": "白天在这儿请教，晚上也能自己找地方练。"
+          },
+          {
+            "title": "基本功",
+            "text": "招架和轻功很容易被急着学招的人落下。"
+          },
+          {
+            "title": "修习",
+            "text": "有人先拜师，有人自己闯荡，都能来学基本功。"
+          },
+          {
+            "title": "回街",
+            "text": "旧的进度记得带着，换个练法照样接着来。"
+          }
+        ]
+      },
+      "services": [
+        "PUBLIC_STUDY"
       ]
     }
   ],
@@ -4222,7 +6084,7 @@
           "name": "确认试武安排",
           "actionLabel": "确认试武安排",
           "npcId": "sample_master",
-          "completionText": "师父说，试武对手在校场北台等你。先来我这里领棍和盘缠，再到镇西裁缝店找中年妇人置办护具。"
+          "completionText": "师父说，试武对手在校场北台等你。先来我这里领棍和盘缠，再到镇东村长家找中年妇人置办护具。"
         }
       ],
       "reward": {
@@ -4290,10 +6152,45 @@
       "settleOnObjective": true
     },
     {
+      "id": "town_visit",
+      "name": "拜访镇民",
+      "giverNpcId": "town_chief",
+      "turnInNpcId": "town_chief",
+      "reward": {
+        "coins": 40,
+        "potential": 12,
+        "experience": 20,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "visit_granny",
+          "name": "拜访老婆婆",
+          "actionLabel": "问南井边的石路",
+          "npcId": "sample_granny",
+          "assignmentText": "去趟镇西老婆婆家，替我问问南井边那段石路，下雨时好不好走。",
+          "completionText": "老婆婆说，井边靠墙的石板雨后发滑。要修石路，先给提水的人留一段干爽的落脚处。"
+        },
+        {
+          "id": "visit_physician",
+          "name": "拜访游方郎中",
+          "actionLabel": "问药摊旁的歇脚处",
+          "npcId": "town_physician",
+          "assignmentText": "去镇东药摊找游方郎中，问问来往的行人多在哪儿歇脚。",
+          "completionText": "游方郎中说，过桥的人常在药摊边站一会儿。若能搁条长凳，让人放下担子喝口水，就方便多了。"
+        }
+      ],
+      "assignOnDialogue": true,
+      "settleOnObjective": true,
+      "repeatable": true
+    },
+    {
       "id": "training_message",
       "name": "校场口信",
       "giverNpcId": "sample_master",
       "turnInNpcId": "sample_master",
+      "turnInAffinity": {"increase": 20, "reply": "东边和北台的安排都问准了，这趟办得妥当。"},
       "reward": {
         "coins": 0,
         "potential": 26,
@@ -4394,6 +6291,160 @@
         ],
         "martialArts": []
       }
+    },
+    {
+      "id": "haul_stone",
+      "name": "搬运石料",
+      "giverNpcId": "quarry_steward",
+      "turnInNpcId": "roadwork_steward",
+      "requiresIntroduction": true,
+      "repeatable": true,
+      "deliverySceneId": "roadwork",
+      "turnInItems": [
+        {
+          "itemId": "roadwork_stone",
+          "quantity": 1
+        }
+      ],
+      "reward": {
+        "coins": 100,
+        "potential": 20,
+        "experience": 40,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "deliver_stone",
+          "name": "送本轮石料到镇口修路工地",
+          "actionLabel": "交付石料",
+          "npcId": "roadwork_steward",
+          "completionText": "石料已运到工地，找工地管事交料。"
+        }
+      ]
+    },
+    {
+      "id": "mending_cloth",
+      "name": "寻物",
+      "giverNpcId": "town_seamstress",
+      "turnInNpcId": "town_seamstress",
+      "requiresIntroduction": true,
+      "assignOnDialogue": true,
+      "settleOnObjective": true,
+      "turnInItems": [
+        { "itemId": "ordinary_cloth", "quantity": 1 }
+      ],
+      "reward": {
+        "coins": 75,
+        "potential": 15,
+        "experience": 30,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "bring_cloth",
+          "name": "带一份普通布给中年妇人",
+          "actionLabel": "交付普通布",
+          "npcId": "town_seamstress",
+          "assignmentText": "袖口还缺一份普通布。手头有就带来，没有可到镇口工地找工地管事买。备齐了再来跟我说。",
+          "completionText": "这一份布正好够补袖口。我收下了。"
+        }
+      ]
+    },
+    {
+      "id": "literacy_middle_exam",
+      "name": "识字进阶考核",
+      "giverNpcId": "town_scholar",
+      "turnInNpcId": "town_scholar",
+      "reward": {
+        "coins": 0,
+        "potential": 0,
+        "experience": 0,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "read_register",
+          "name": "校读镇公所东侧簿册",
+          "actionLabel": "校读簿册",
+          "locationId": "hall_east_register",
+          "assignmentText": "劳你去东侧柜里核对两页簿册的日期，回来告诉我。",
+          "completionText": "你已比对日期，可以回镇公所外间向顾炎武复命。"
+        }
+      ]
+    },
+    {
+      "id": "literacy_advanced_exam",
+      "name": "识字高阶考核",
+      "giverNpcId": "town_scholar",
+      "turnInNpcId": "town_scholar",
+      "reward": {
+        "coins": 0,
+        "potential": 0,
+        "experience": 0,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "read_trail_book",
+          "name": "抄录北市林径路簿",
+          "actionLabel": "抄录路簿",
+          "locationId": "market_trail_notice",
+          "assignmentText": "北市林径入口有一本旧路簿。请抄下连到旧关那一页，带回来核对。",
+          "completionText": "已抄录路簿，可以回镇公所外间向顾炎武复命。"
+        }
+      ]
+    },
+    {
+      "id": "basic_middle_exam",
+      "name": "基本功进阶考核",
+      "giverNpcId": "town_public_teacher",
+      "turnInNpcId": "town_public_teacher",
+      "reward": {
+        "coins": 0,
+        "potential": 0,
+        "experience": 0,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "win_exam",
+          "name": "与独行大侠试艺",
+          "actionLabel": "开始试艺考核",
+          "npcId": "town_public_teacher",
+          "encounterId": "basic_middle_exam_bout",
+          "completionText": "试艺获胜并确认结果后，可向独行大侠复命。",
+          "assignmentText": "你有一门基本功练稳了，来试试临阵的步子。"
+        }
+      ]
+    },
+    {
+      "id": "basic_advanced_exam",
+      "name": "基本功高阶考核",
+      "giverNpcId": "town_public_teacher",
+      "turnInNpcId": "town_public_teacher",
+      "reward": {
+        "coins": 0,
+        "potential": 0,
+        "experience": 0,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "win_exam",
+          "name": "与独行大侠试艺",
+          "actionLabel": "开始试艺考核",
+          "npcId": "town_public_teacher",
+          "encounterId": "basic_advanced_exam_bout",
+          "completionText": "试艺获胜并确认结果后，可向独行大侠复命。",
+          "assignmentText": "进阶的功课都做熟了，再试一阵，看看你能否守住阵脚。"
+        }
+      ]
     }
   ],
   "openingTraining": {
@@ -4513,12 +6564,737 @@
           }
         }
       ]
+    },
+    {
+      "id": "sample_granny_challenge",
+      "npcId": "sample_granny",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 6,
+        "agility": 6,
+        "maxHealth": 32,
+        "maxInnerPower": 6,
+        "defense": {"baseParryPercent": 6, "protection": 1}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "sample_master_challenge",
+      "npcId": "sample_master",
+      "defeatDisposition": {"deathEventId": "challenge_master_killed", "reputationLoss": 20},
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 24,
+        "agility": 22,
+        "maxHealth": 180,
+        "maxInnerPower": 150,
+        "powerBonus": 11,
+        "defense": {"baseParryPercent": 18, "protection": 6, "evasionBonus": 3},
+        "challenge": {
+          "insight": 22, "constitution": 26,
+          "unarmed": 100, "lightness": 80, "parry": 150, "inner": 90,
+          "baseParryPercent": 13,
+          "equipmentIds": ["layered_coat", "cloth_wristguard", "cloth_shoes"],
+          "tactic": "EVERY_THIRD_REPLY"
+        }
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_sparring_partner_challenge",
+      "npcId": "town_sparring_partner",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 7,
+        "maxHealth": 45,
+        "maxInnerPower": 18,
+        "defense": {"baseParryPercent": 8, "protection": 0}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_chief_challenge",
+      "npcId": "town_chief",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 9,
+        "agility": 6,
+        "maxHealth": 56,
+        "maxInnerPower": 18,
+        "defense": {"baseParryPercent": 14, "protection": 4}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_seamstress_challenge",
+      "npcId": "town_seamstress",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 6,
+        "agility": 7,
+        "maxHealth": 36,
+        "maxInnerPower": 8,
+        "defense": {"baseParryPercent": 6, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_physician_challenge",
+      "npcId": "town_physician",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 9,
+        "maxHealth": 44,
+        "maxInnerPower": 20,
+        "defense": {"baseParryPercent": 10, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_monk_challenge",
+      "npcId": "town_monk",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 11,
+        "agility": 8,
+        "maxHealth": 62,
+        "maxInnerPower": 28,
+        "defense": {"baseParryPercent": 12, "protection": 4}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_tailor_apprentice_challenge",
+      "npcId": "town_tailor_apprentice",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 6,
+        "agility": 8,
+        "maxHealth": 30,
+        "maxInnerPower": 8,
+        "defense": {"baseParryPercent": 5, "protection": 1}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_tailor_elder_challenge",
+      "npcId": "town_tailor_elder",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 6,
+        "maxHealth": 36,
+        "maxInnerPower": 9,
+        "defense": {"baseParryPercent": 7, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_child_challenge",
+      "npcId": "town_child",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 4,
+        "agility": 8,
+        "maxHealth": 22,
+        "maxInnerPower": 5,
+        "defense": {"baseParryPercent": 3, "protection": 0}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_tofu_keeper_challenge",
+      "npcId": "town_tofu_keeper",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 7,
+        "maxHealth": 37,
+        "maxInnerPower": 8,
+        "defense": {"baseParryPercent": 6, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_scholar_challenge",
+      "npcId": "town_scholar",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 12,
+        "agility": 6,
+        "maxHealth": 42,
+        "maxInnerPower": 12,
+        "powerBonus": 3,
+        "defense": {"baseParryPercent": 3, "protection": 0}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_constable_challenge",
+      "npcId": "town_constable",
+      "defeatDisposition": {"deathEventId": "challenge_constable_killed", "reputationLoss": 30},
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 24,
+        "agility": 25,
+        "maxHealth": 160,
+        "maxInnerPower": 130,
+        "weaponType": "SWORD",
+        "attackArtId": "basic_sword",
+        "powerBonus": 13,
+        "hitBonus": 4,
+        "defense": {"baseParryPercent": 10, "protection": 4, "evasionBonus": 8},
+        "challenge": {
+          "insight": 20, "constitution": 22,
+          "unarmed": 40, "sword": 70, "lightness": 44, "parry": 44, "inner": 40,
+          "baseParryPercent": 6,
+          "equipmentIds": ["light_iron_sword", "traveler_coat", "cloth_wristguard", "cloth_shoes"],
+          "tactic": "FIRST_SWORD_REPLY"
+        }
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "quarry_steward_challenge",
+      "npcId": "quarry_steward",
+      "requiresIntroduction": true,
+      "playerDefense": {
+        "baseParryPercent": 5
+      },
+      "opponent": {
+        "strength": 10,
+        "agility": 9,
+        "maxHealth": 58,
+        "maxInnerPower": 20,
+        "defense": {
+          "baseParryPercent": 8,
+          "protection": 4
+        }
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "roadwork_steward_challenge",
+      "npcId": "roadwork_steward",
+      "requiresIntroduction": true,
+      "playerDefense": {
+        "baseParryPercent": 5
+      },
+      "opponent": {
+        "strength": 9,
+        "agility": 9,
+        "maxHealth": 54,
+        "maxInnerPower": 20,
+        "defense": {
+          "baseParryPercent": 8,
+          "protection": 3
+        }
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "herb_carrier_fang_hunt",
+      "npcId": "herb_carrier_fang",
+      "playerDefense": {
+        "baseParryPercent": 0
+      },
+      "damageVariance": 1,
+      "opponent": {
+        "strength": 7,
+        "agility": 7,
+        "maxHealth": 64,
+        "maxInnerPower": 32,
+        "defense": {
+          "baseParryPercent": 8,
+          "protection": 2,
+          "evasionBonus": 3
+        },
+        "attackArtId": "basic_unarmed"
+      },
+      "defeatDisposition": {
+        "deathEventId": "herb_dispute_carrier_killed",
+        "reputationLoss": 10
+      }
+    },
+    {
+      "id": "seal_trial_stone",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 7,
+        "agility": 7,
+        "maxHealth": 52,
+        "maxInnerPower": 20,
+        "weaponType": "SABER",
+        "defense": {
+          "baseParryPercent": 11,
+          "protection": 4,
+          "evasionBonus": 0
+        },
+        "powerBonus": 2,
+        "hitBonus": -4,
+        "attackArtId": "basic_saber"
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 64,
+          "items": {}
+        },
+        {
+          "weight": 25,
+          "items": {
+            "road_leather_armour": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "road_leather_armour": 1,
+            "leather_headband": 1
+          }
+        },
+        {
+          "weight": 6,
+          "items": {
+            "backed_saber": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "seal_trial_duchuan",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 7,
+        "agility": 9,
+        "maxHealth": 50,
+        "maxInnerPower": 22,
+        "weaponType": "WHIP",
+        "defense": {
+          "baseParryPercent": 8,
+          "protection": 3,
+          "evasionBonus": 4
+        },
+        "powerBonus": 1,
+        "hitBonus": 1,
+        "attackArtId": "basic_whip"
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 58,
+          "items": {}
+        },
+        {
+          "weight": 30,
+          "items": {
+            "tied_leather_boots": 1
+          }
+        },
+        {
+          "weight": 7,
+          "items": {
+            "braided_whip": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "wide_sleeve_coat": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "seal_trial_qingheng",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 8,
+        "agility": 8,
+        "maxHealth": 54,
+        "maxInnerPower": 22,
+        "weaponType": "SWORD",
+        "defense": {
+          "baseParryPercent": 10,
+          "protection": 4,
+          "evasionBonus": 1
+        },
+        "powerBonus": 1,
+        "hitBonus": 4,
+        "attackArtId": "dingfeng_sword"
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 59,
+          "items": {}
+        },
+        {
+          "weight": 30,
+          "items": {
+            "light_iron_sword": 1
+          }
+        },
+        {
+          "weight": 6,
+          "items": {
+            "double_ridge_sword": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "paulownia_sword": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "seal_trial_pines",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 8,
+        "agility": 9,
+        "maxHealth": 64,
+        "maxInnerPower": 28,
+        "weaponType": "STAFF",
+        "defense": {
+          "baseParryPercent": 14,
+          "protection": 4,
+          "evasionBonus": 4
+        },
+        "powerBonus": 2,
+        "hitBonus": -3,
+        "attackArtId": "huiliu_staff",
+        "move": {
+          "id": "zhuanjiang_staff",
+          "name": "转桨棍",
+          "innerPowerCost": 4,
+          "requirements": [],
+          "lines": [
+            "转过棍尾，棍梢从侧面扫来",
+            "将长棍往身侧一收，借回转之势横扫",
+            "棍身一转，自下而上挑出"
+          ],
+          "weapon": "STAFF",
+          "power": 2,
+          "criticalBasisPoints": 200,
+          "showOpening": true
+        }
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 60,
+          "items": {}
+        },
+        {
+          "weight": 30,
+          "items": {
+            "ironbound_staff": 1
+          }
+        },
+        {
+          "weight": 6,
+          "items": {
+            "rattan_staff": 1
+          }
+        },
+        {
+          "weight": 4,
+          "items": {
+            "silver_whip": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "seal_trial_herbs",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 8,
+        "agility": 8,
+        "maxHealth": 66,
+        "maxInnerPower": 32,
+        "weaponType": null,
+        "defense": {
+          "baseParryPercent": 12,
+          "protection": 5,
+          "evasionBonus": 2
+        },
+        "powerBonus": 2,
+        "hitBonus": 0,
+        "attackArtId": "shouxian_palm",
+        "move": {
+          "id": "guard_stance",
+          "name": "守势",
+          "innerPowerCost": 5,
+          "requirements": [],
+          "lines": [
+            "收肘稳住门户",
+            "沉身凝神，留意对手的来势",
+            "收住脚步，稳下架势"
+          ],
+          "effect": {
+            "parry": 6
+          }
+        }
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 59,
+          "items": {}
+        },
+        {
+          "weight": 30,
+          "items": {
+            "trauma_powder": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "trauma_powder": 1,
+            "dried_herbs": 2
+          }
+        },
+        {
+          "weight": 6,
+          "items": {
+            "fitted_coat": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "seal_trial_gate",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 9,
+        "agility": 9,
+        "maxHealth": 78,
+        "maxInnerPower": 38,
+        "weaponType": "SABER",
+        "defense": {
+          "baseParryPercent": 15,
+          "protection": 5,
+          "evasionBonus": 3
+        },
+        "powerBonus": 3,
+        "hitBonus": -5,
+        "attackArtId": "zheshi_saber",
+        "move": {
+          "id": "yafeng_saber",
+          "name": "压锋斩",
+          "innerPowerCost": 6,
+          "requirements": [],
+          "lines": [
+            "沉肩压刃，刀锋直落",
+            "收紧刀势，斜斩而出",
+            "踏定一步，借势挥出沉重的一刀"
+          ],
+          "weapon": "SABER",
+          "power": 5,
+          "hit": -10,
+          "showOpening": true
+        }
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 62,
+          "items": {}
+        },
+        {
+          "weight": 25,
+          "items": {
+            "narrow_long_saber": 1
+          }
+        },
+        {
+          "weight": 7,
+          "items": {
+            "plated_helm": 1
+          }
+        },
+        {
+          "weight": 6,
+          "items": {
+            "ring_whip": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "town_public_teacher_challenge",
+      "npcId": "town_public_teacher",
+      "playerDefense": {
+        "baseParryPercent": 5
+      },
+      "opponent": {
+        "strength": 9,
+        "agility": 8,
+        "maxHealth": 55,
+        "maxInnerPower": 20,
+        "defense": {
+          "baseParryPercent": 10,
+          "protection": 3
+        },
+        "attackArtId": "basic_unarmed"
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "public_yard_trial",
+      "npcId": "town_trial_opponent",
+      "playerDefense": {
+        "baseParryPercent": 5
+      },
+      "opponent": {
+        "strength": 8,
+        "agility": 7,
+        "maxHealth": 48,
+        "maxInnerPower": 18,
+        "powerBonus": 2,
+        "defense": {
+          "baseParryPercent": 10,
+          "protection": 6
+        }
+      },
+      "damageVariance": 1,
+      "lootGroups": [
+        {
+          "weight": 40
+        },
+        {
+          "weight": 25,
+          "items": {
+            "traveler_coat": 1
+          }
+        },
+        {
+          "weight": 20,
+          "items": {
+            "padded_coat": 1
+          }
+        },
+        {
+          "weight": 10,
+          "items": {
+            "thick_cloth_wristguard": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "plain_wood_saber": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "seal_gate_trial",
+      "npcId": "town_monk",
+      "playerDefense": {
+        "baseParryPercent": 5
+      },
+      "opponent": {
+        "strength": 13,
+        "agility": 11,
+        "maxHealth": 115,
+        "maxInnerPower": 45,
+        "defense": {
+          "baseParryPercent": 13,
+          "protection": 6
+        }
+      },
+      "damageVariance": 2
+    },
+    {
+      "id": "basic_middle_exam_bout",
+      "npcId": "town_public_teacher",
+      "requiresQuestId": "basic_middle_exam",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 9,
+        "agility": 8,
+        "maxHealth": 54,
+        "maxInnerPower": 28,
+        "defense": {
+          "baseParryPercent": 11,
+          "protection": 4
+        }
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "basic_advanced_exam_bout",
+      "npcId": "town_public_teacher",
+      "requiresQuestId": "basic_advanced_exam",
+      "playerDefense": {
+        "baseParryPercent": 10
+      },
+      "opponent": {
+        "strength": 11,
+        "agility": 8,
+        "maxHealth": 73,
+        "maxInnerPower": 28,
+        "defense": {
+          "baseParryPercent": 14,
+          "protection": 5
+        }
+      },
+      "damageVariance": 1
     }
   ],
   "basicWeaponArts": {"SWORD": "basic_sword", "SABER": "basic_saber", "WHIP": "basic_whip"},
   "basicLightnessArtId": "basic_lightness",
   "basicParryArtId": "basic_parry",
   "combatMoves": [
+    {
+      "id": "seek_opening",
+      "name": "移步寻隙",
+      "innerPowerCost": 20,
+      "requirements": [{"artId": "basic_lightness", "level": 60, "slot": "BASIC"}],
+      "lines": ["足尖移开半步，沿空隙抢攻", "顺势错身，趁破绽进招", "移步让开正面，转向侧翼攻去"],
+      "bookMoveStyle": "SEEK_OPENING",
+      "showOpening": true
+    },
+    {
+      "id": "return_edge",
+      "name": "回锋",
+      "innerPowerCost": 40,
+      "requirements": [
+        {"artId": "basic_saber", "level": 80, "slot": "BASIC"},
+        {"artId": "basic_sword", "level": 80, "slot": "BASIC"}
+      ],
+      "lines": ["收锋回身，顺力再击", "腕一沉，锋刃回转", "先收后发，一道锋芒折回"],
+      "bookMoveStyle": "RETURN_EDGE",
+      "showOpening": true
+    },
     {
       "id": "tanbu_palm",
       "name": "探步掌",
@@ -4660,7 +7436,7 @@
     {
       "id": "sample_basic_staff",
       "name": "基本棍法",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "openingLevels": [
         { "potentialCost": 8, "powerBonus": 2 },
         { "potentialCost": 8, "powerBonus": 3 },
@@ -4680,7 +7456,7 @@
     {
       "id": "basic_unarmed",
       "name": "基本拳脚",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "openingLevels": [
         { "potentialCost": 8, "powerBonus": 2 },
         { "potentialCost": 8, "powerBonus": 3 },
@@ -4728,7 +7504,7 @@
     {
       "id": "basic_sword",
       "name": "基本剑术",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "combatSlot": "BASIC",
       "openingLevels": [
         {"potentialCost": 8, "powerBonus": 2},
@@ -4741,7 +7517,7 @@
     {
       "id": "basic_saber",
       "name": "基本刀法",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "combatSlot": "BASIC",
       "openingLevels": [
         {"potentialCost": 8, "powerBonus": 2},
@@ -4754,7 +7530,7 @@
     {
       "id": "basic_whip",
       "name": "基本鞭法",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "combatSlot": "BASIC",
       "openingLevels": [
         {"potentialCost": 8, "powerBonus": 2},
@@ -4767,7 +7543,7 @@
     {
       "id": "basic_parry",
       "name": "基本招架",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "combatSlot": "BASIC",
       "openingLevels": [
         {"potentialCost": 8, "powerBonus": 0, "parryBonus": 1},
@@ -4780,7 +7556,7 @@
     {
       "id": "basic_lightness",
       "name": "基本轻功",
-      "maxLevel": 5,
+      "maxLevel": 300,
       "combatSlot": "BASIC",
       "openingLevels": [
         {"potentialCost": 8, "powerBonus": 0, "evasionBonus": 1},
@@ -4905,6 +7681,66 @@
         {"potentialCost": 26, "powerBonus": 0},
         {"potentialCost": 36, "powerBonus": 0}
       ]
+    },
+    {
+      "id": "basic_inner",
+      "name": "基本内功",
+      "maxLevel": 300,
+      "combatSlot": "BASIC"
+    },
+    {
+      "id": "literacy",
+      "name": "读书识字",
+      "maxLevel": 300
+    },
+    {
+      "id": "tiger_fist",
+      "name": "猛虎拳",
+      "maxLevel": 300,
+      "combatSlot": "UNARMED",
+      "openingLevels": [
+        {
+          "potentialCost": 4,
+          "powerBonus": 3,
+          "parryBonus": 1
+        }
+      ],
+      "openingAttackLines": [
+        "沉肩踏步，一拳打出",
+        "拧身发力，短拳进击",
+        "缩肘收势，踏前出拳"
+      ]
+    },
+    {
+      "id": "three_flowers_inner",
+      "name": "三花聚顶",
+      "maxLevel": 300,
+      "combatSlot": "INNER",
+      "openingLevels": [
+        {
+          "potentialCost": 4,
+          "powerBonus": 0
+        }
+      ]
+    },
+    {
+      "id": "river_maple_saber",
+      "name": "川枫一刀流",
+      "maxLevel": 300,
+      "combatSlot": "WEAPON",
+      "weaponType": "SABER",
+      "openingLevels": [
+        {
+          "potentialCost": 4,
+          "powerBonus": 4,
+          "parryBonus": 1
+        }
+      ],
+      "openingAttackLines": [
+        "低收刀锋，抬刃横斩",
+        "错步压腕，顺势挥刀",
+        "收刀至身侧，踏前一斩"
+      ]
     }
   ],
   "items": [
@@ -4983,7 +7819,49 @@
     {"id": "qingheng_sect_token", "name": "青衡剑印", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
     {"id": "pines_sect_token", "name": "听松木牌", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
     {"id": "herbs_sect_token", "name": "济草药印", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
-    {"id": "gate_sect_token", "name": "守关铁牌", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"}
+    {"id": "gate_sect_token", "name": "守关铁牌", "kind": "QUEST", "description": "六派试艺凭证，用于镇北旧关验印。"},
+    {
+      "id": "roadwork_stone",
+      "name": "工地石料",
+      "kind": "QUEST",
+      "description": "石料管事按本轮点过的一批石料，送到镇口修路工地交付。"
+    },
+    {
+      "id": "pattern_step_manual",
+      "name": "照纹行步录",
+      "kind": "QUEST",
+      "description": "夹在桥亭刻字后的册子，可研读基本轻功。"
+    },
+    {
+      "id": "joined_blade_manual",
+      "name": "合刃残谱",
+      "kind": "QUEST",
+      "description": "旧窑箱中的残谱，可研读基本剑术和基本刀法。"
+    },
+    {
+      "id": "faded_pages",
+      "name": "焦黄纸页",
+      "kind": "QUEST",
+      "description": "记有基本拳脚、基本轻功的手稿。"
+    },
+    {
+      "id": "fist_classic",
+      "name": "拳经",
+      "kind": "QUEST",
+      "description": "记有基本招架、猛虎拳的手稿。"
+    },
+    {
+      "id": "handwritten_manual",
+      "name": "手抄本",
+      "kind": "QUEST",
+      "description": "记有基本内功、三花聚顶的手稿。"
+    },
+    {
+      "id": "thunder_blade_manual",
+      "name": "惊天刀谱",
+      "kind": "QUEST",
+      "description": "记有基本刀法、川枫一刀流的手稿。"
+    }
   ],
   "sectTokenItems": {"stone": "stone_sect_token", "duchuan": "duchuan_sect_token", "qingheng": "qingheng_sect_token", "pines": "pines_sect_token", "herbs": "herbs_sect_token", "gate": "gate_sect_token"},
   "shops": [
@@ -5075,6 +7953,12 @@
         {"itemId": "woven_creel", "sellPrice": 2, "buyPrice": 8, "unlock": "TRIAL"},
         {"itemId": "crucian_carp", "sellPrice": 2}
       ]
+    },
+    {
+      "npcId": "roadwork_steward",
+      "stock": [
+        {"itemId": "ordinary_cloth", "sellPrice": 1, "buyPrice": 4, "unlock": "INTRODUCTION"}
+      ]
     }
   ],
   "supplies": {
@@ -5153,5 +8037,590 @@
         "female": "姿容明艳，一颦一笑皆见风姿。"
       }
     ]
+  },
+  "gatheringSites": [
+    {
+      "locationId": "wharf_fishing",
+      "reward": {
+        "itemId": "crucian_carp",
+        "quantity": 1
+      },
+      "duration": 4,
+      "chancePercent": 50,
+      "tools": [
+        "bamboo_rod",
+        "woven_creel"
+      ]
+    },
+    {
+      "locationId": "herbs_rack",
+      "reward": {
+        "itemId": "dried_herbs",
+        "quantity": 1
+      },
+      "duration": 2,
+      "cooldown": 24
+    }
+  ],
+  "exchanges": [
+    {
+      "npcId": "sample_granny",
+      "reward": {
+        "itemId": "reading_glasses",
+        "quantity": 1
+      },
+      "costs": [
+        {
+          "itemId": "crucian_carp",
+          "quantity": 2
+        }
+      ],
+      "requiresTrialCompletion": true
+    },
+    {
+      "npcId": "town_seamstress",
+      "reward": {
+        "itemId": "stitched_jacket",
+        "quantity": 1
+      },
+      "costs": [
+        {
+          "itemId": "reading_glasses",
+          "quantity": 1
+        },
+        {
+          "itemId": "ordinary_cloth",
+          "quantity": 2
+        }
+      ],
+      "requiresTrialCompletion": true
+    },
+    {
+      "npcId": "town_trial_opponent",
+      "reward": {
+        "itemId": "willow_sword",
+        "quantity": 1
+      },
+      "costs": [
+        {
+          "itemId": "crucian_carp",
+          "quantity": 4
+        }
+      ],
+      "requiresTrialCompletion": true
+    },
+    {
+      "npcId": "roadwork_steward",
+      "reward": {
+        "itemId": "tied_handguard",
+        "quantity": 1
+      },
+      "costs": [
+        {
+          "itemId": "thick_cloth_wristguard",
+          "quantity": 1
+        },
+        {
+          "itemId": "ordinary_cloth",
+          "quantity": 2
+        }
+      ],
+      "requiredCompletedQuestId": "haul_stone"
+    },
+    {
+      "npcId": "town_physician",
+      "reward": {
+        "itemId": "trauma_powder",
+        "quantity": 1
+      },
+      "costs": [
+        {
+          "itemId": "dried_herbs",
+          "quantity": 3
+        }
+      ],
+      "requiredCompletedQuestId": "sample_sect_introduction"
+    }
+  ],
+  "restitution": {"npcId": "town_chief", "cost": {"itemId": "ration", "quantity": 2}},
+  "pursuit": {
+    "issuerNpcId": "town_constable",
+    "candidateNpcIds": [
+      "wanted_han_yueqing",
+      "wanted_tang_jianqiu",
+      "wanted_xu_linchuan"
+    ],
+    "tiers": [
+      {
+        "opponent": {
+          "strength": 7,
+          "agility": 7,
+          "maxHealth": 64,
+          "maxInnerPower": 32,
+          "defense": {
+            "baseParryPercent": 8
+          },
+          "lightnessBonus": 0,
+          "powerBonus": 0
+        },
+        "attackArtId": "basic_unarmed",
+        "equipmentIds": [
+          "traveler_coat"
+        ],
+        "lootTable": "early"
+      },
+      {
+        "opponent": {
+          "strength": 7,
+          "agility": 8,
+          "maxHealth": 68,
+          "maxInnerPower": 34,
+          "defense": {
+            "baseParryPercent": 9
+          },
+          "lightnessBonus": 0,
+          "powerBonus": 0
+        },
+        "attackArtId": "basic_sword",
+        "equipmentIds": [
+          "short_edge_sword",
+          "traveler_coat"
+        ],
+        "lootTable": "early"
+      },
+      {
+        "opponent": {
+          "strength": 8,
+          "agility": 8,
+          "maxHealth": 72,
+          "maxInnerPower": 36,
+          "defense": {
+            "baseParryPercent": 10
+          },
+          "lightnessBonus": 1,
+          "powerBonus": 0
+        },
+        "attackArtId": "basic_saber",
+        "equipmentIds": [
+          "square_training_saber",
+          "padded_coat"
+        ],
+        "lootTable": "early"
+      },
+      {
+        "opponent": {
+          "strength": 8,
+          "agility": 9,
+          "maxHealth": 76,
+          "maxInnerPower": 38,
+          "defense": {
+            "baseParryPercent": 11
+          },
+          "lightnessBonus": 1,
+          "powerBonus": 0
+        },
+        "attackArtId": "sample_basic_staff",
+        "equipmentIds": [
+          "ironbound_staff",
+          "padded_coat"
+        ],
+        "lootTable": "middle"
+      },
+      {
+        "opponent": {
+          "strength": 9,
+          "agility": 9,
+          "maxHealth": 80,
+          "maxInnerPower": 40,
+          "defense": {
+            "baseParryPercent": 11
+          },
+          "lightnessBonus": 1,
+          "powerBonus": 1
+        },
+        "attackArtId": "dingfeng_sword",
+        "equipmentIds": [
+          "broad_sword",
+          "padded_coat"
+        ],
+        "lootTable": "middle",
+        "moveId": "dianxi_sword"
+      },
+      {
+        "opponent": {
+          "strength": 9,
+          "agility": 10,
+          "maxHealth": 84,
+          "maxInnerPower": 42,
+          "defense": {
+            "baseParryPercent": 12
+          },
+          "lightnessBonus": 1,
+          "powerBonus": 1
+        },
+        "attackArtId": "zheshi_saber",
+        "equipmentIds": [
+          "square_training_saber",
+          "road_leather_armour"
+        ],
+        "lootTable": "middle",
+        "moveId": "yafeng_saber"
+      },
+      {
+        "opponent": {
+          "strength": 10,
+          "agility": 10,
+          "maxHealth": 88,
+          "maxInnerPower": 44,
+          "defense": {
+            "baseParryPercent": 13
+          },
+          "lightnessBonus": 2,
+          "powerBonus": 1
+        },
+        "attackArtId": "huiliu_staff",
+        "equipmentIds": [
+          "ironbound_staff",
+          "road_leather_armour"
+        ],
+        "lootTable": "middle",
+        "moveId": "zhuanjiang_staff"
+      },
+      {
+        "opponent": {
+          "strength": 10,
+          "agility": 11,
+          "maxHealth": 92,
+          "maxInnerPower": 46,
+          "defense": {
+            "baseParryPercent": 13
+          },
+          "lightnessBonus": 2,
+          "powerBonus": 2
+        },
+        "attackArtId": "zheshi_saber",
+        "equipmentIds": [
+          "narrow_long_saber",
+          "road_leather_armour"
+        ],
+        "lootTable": "late",
+        "moveId": "yafeng_saber"
+      },
+      {
+        "opponent": {
+          "strength": 11,
+          "agility": 11,
+          "maxHealth": 96,
+          "maxInnerPower": 48,
+          "defense": {
+            "baseParryPercent": 14
+          },
+          "lightnessBonus": 2,
+          "powerBonus": 2
+        },
+        "attackArtId": "dingfeng_sword",
+        "equipmentIds": [
+          "broad_sword",
+          "plated_coat"
+        ],
+        "lootTable": "late",
+        "moveId": "dianxi_sword"
+      },
+      {
+        "opponent": {
+          "strength": 11,
+          "agility": 12,
+          "maxHealth": 100,
+          "maxInnerPower": 50,
+          "defense": {
+            "baseParryPercent": 15
+          },
+          "lightnessBonus": 2,
+          "powerBonus": 2
+        },
+        "attackArtId": "zheshi_saber",
+        "equipmentIds": [
+          "narrow_long_saber",
+          "plated_coat"
+        ],
+        "lootTable": "late",
+        "moveId": "yafeng_saber"
+      }
+    ],
+    "lootTables": {
+      "early": [
+        {
+          "weight": 50,
+          "items": {}
+        },
+        {
+          "weight": 25,
+          "items": {
+            "wound_balm": 1
+          }
+        },
+        {
+          "weight": 15,
+          "items": {
+            "leather_headband": 1
+          }
+        },
+        {
+          "weight": 6,
+          "items": {
+            "short_edge_sword": 1
+          }
+        },
+        {
+          "weight": 4,
+          "items": {
+            "square_training_saber": 1
+          }
+        }
+      ],
+      "middle": [
+        {
+          "weight": 60,
+          "items": {}
+        },
+        {
+          "weight": 23,
+          "items": {
+            "tied_handguard": 1
+          }
+        },
+        {
+          "weight": 12,
+          "items": {
+            "ironbound_staff": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "broad_sword": 1
+          }
+        }
+      ],
+      "late": [
+        {
+          "weight": 57,
+          "items": {}
+        },
+        {
+          "weight": 20,
+          "items": {
+            "road_leather_armour": 1
+          }
+        },
+        {
+          "weight": 15,
+          "items": {
+            "narrow_long_saber": 1
+          }
+        },
+        {
+          "weight": 5,
+          "items": {
+            "heavy_boots": 1
+          }
+        },
+        {
+          "weight": 3,
+          "items": {
+            "plated_coat": 1
+          }
+        }
+      ]
+    }
+  },
+  "herbDispute": {
+    "physicianId": "town_physician",
+    "carrierId": "herb_carrier_fang",
+    "constableId": "town_constable",
+    "encounterId": "herb_carrier_fang_hunt",
+    "reward": {
+      "coins": 0,
+      "potential": 40,
+      "experience": 80,
+      "martialArts": [],
+      "items": [
+        {
+          "itemId": "trauma_powder",
+          "quantity": 2
+        }
+      ]
+    }
+  },
+  "sealTrials": {
+    "hostNpcId": "town_trial_opponent",
+    "sealLocationId": "pass_verify",
+    "trials": [
+      {
+        "tokenKey": "stone",
+        "clueLocationId": "kiln_stone",
+        "encounterId": "seal_trial_stone",
+        "name": "砺石试艺",
+        "minimumTokens": 0
+      },
+      {
+        "tokenKey": "duchuan",
+        "clueLocationId": "wharf_post",
+        "encounterId": "seal_trial_duchuan",
+        "name": "渡川试艺",
+        "minimumTokens": 0
+      },
+      {
+        "tokenKey": "qingheng",
+        "clueLocationId": "town_training_markings",
+        "encounterId": "seal_trial_qingheng",
+        "name": "青衡试艺",
+        "minimumTokens": 0
+      },
+      {
+        "tokenKey": "pines",
+        "clueLocationId": "pines_steps",
+        "encounterId": "seal_trial_pines",
+        "name": "听松试艺",
+        "minimumTokens": 2
+      },
+      {
+        "tokenKey": "herbs",
+        "clueLocationId": "herbs_marker",
+        "encounterId": "seal_trial_herbs",
+        "name": "济草试艺",
+        "minimumTokens": 2
+      },
+      {
+        "tokenKey": "gate",
+        "clueLocationId": "pass_tower",
+        "encounterId": "seal_trial_gate",
+        "name": "守关试艺",
+        "minimumTokens": 4
+      }
+    ]
+  },
+  "study": {
+    "literacyArtId": "literacy",
+    "basicInnerArtId": "basic_inner",
+    "basicTeacher": {
+      "npcId": "town_public_teacher",
+      "artIds": [
+        "basic_unarmed",
+        "basic_lightness",
+        "basic_parry",
+        "basic_inner",
+        "basic_saber",
+        "basic_sword",
+        "sample_basic_staff",
+        "basic_whip"
+      ],
+      "examQuestIds": [
+        "basic_middle_exam",
+        "basic_advanced_exam"
+      ]
+    },
+    "literacyTeacher": {
+      "npcId": "town_scholar",
+      "artIds": [
+        "literacy"
+      ],
+      "examQuestIds": [
+        "literacy_middle_exam",
+        "literacy_advanced_exam"
+      ]
+    },
+    "books": [
+      {
+        "itemId": "pattern_step_manual",
+        "locationId": "pavilion_text",
+        "neededEquipmentId": "reading_glasses",
+        "literacyLevel": 80,
+        "artIds": [
+          "basic_lightness"
+        ],
+        "lessonLimit": 200,
+        "move": {
+          "moveId": "seek_opening",
+          "potential": 3
+        }
+      },
+      {
+        "itemId": "joined_blade_manual",
+        "locationId": "kiln_chest",
+        "neededEquipmentId": "thick_cloth_wristguard",
+        "literacyLevel": 80,
+        "artIds": [
+          "basic_saber",
+          "basic_sword"
+        ],
+        "lessonLimit": 200,
+        "move": {
+          "moveId": "return_edge",
+          "potential": 4
+        }
+      },
+      {
+        "itemId": "faded_pages",
+        "locationId": "yard_rack_binding",
+        "literacyLevel": 20,
+        "artIds": [
+          "basic_unarmed",
+          "basic_lightness"
+        ],
+        "lessonLimit": 100
+      },
+      {
+        "itemId": "fist_classic",
+        "locationId": "pine_pavilion_niche",
+        "literacyLevel": 80,
+        "artIds": [
+          "basic_parry",
+          "tiger_fist"
+        ],
+        "lessonLimit": 200,
+        "independentArts": [
+          "tiger_fist"
+        ]
+      },
+      {
+        "itemId": "handwritten_manual",
+        "locationId": "hall_west_archive",
+        "literacyLevel": 150,
+        "artIds": [
+          "basic_inner",
+          "three_flowers_inner"
+        ],
+        "lessonLimit": 300,
+        "independentArts": [
+          "three_flowers_inner"
+        ]
+      },
+      {
+        "itemId": "thunder_blade_manual",
+        "locationId": "pass_tower_north",
+        "literacyLevel": 150,
+        "artIds": [
+          "basic_saber",
+          "river_maple_saber"
+        ],
+        "lessonLimit": 300,
+        "independentArts": [
+          "river_maple_saber"
+        ]
+      }
+    ]
+  },
+  "publicTrial": {
+    "enrollmentNpcId": "town_public_teacher",
+    "basicArtId": "basic_unarmed",
+    "minimumLevel": 1,
+    "encounterId": "public_yard_trial"
+  },
+  "finale": {
+    "gateExitId": "pass_seal",
+    "choiceLocationId": "pass_choice",
+    "arenaLocationId": "seal_event",
+    "encounterId": "seal_gate_trial"
   }
 }
