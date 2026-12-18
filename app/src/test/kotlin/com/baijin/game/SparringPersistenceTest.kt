@@ -36,14 +36,14 @@ class SparringPersistenceTest {
         start.copy(
             position = WorldPosition(location.sceneId, location.tile),
             gameTime = 23,
-            hunger = 10,
-            thirst = 10,
+            food = 63,
+            water = 0,
             inventory = mapOf("ration" to 2),
             potential = 17,
             experience = 8,
             questRounds = mapOf("training_message" to QuestRound(1, "confirm_arrangement", QuestStage.READY)),
-            character = start.character.copy(effectiveMaxHealth = start.character.maxHealth - 4,
-                health = start.character.maxHealth - 4, innerPower = 7),
+            character = start.character.copy(maxHealth = 105, effectiveMaxHealth = 101,
+                health = 101, innerPower = 7, maxInnerPower = 22),
         )
     }
 
@@ -59,12 +59,34 @@ class SparringPersistenceTest {
         assertEquals(attack(firstRound), attack(resumed))
         assertEquals(terminal(firstRound), terminal(resumed))
         assertEquals(before.gameTime, resumed.state.gameTime)
-        assertEquals(before.hunger, resumed.state.hunger)
-        assertEquals(before.thirst, resumed.state.thirst)
+        assertEquals(before.food, resumed.state.food)
+        assertEquals(before.water, resumed.state.water)
         assertEquals(ActionResult.Blocked(ActionRequirement.SparringChanged),
             engine.dispatch(resumed.state, GameAction.AttackSparring(battle.boutId, 1), battle))
         assertEquals(ActionResult.Blocked(ActionRequirement.SparringChanged),
             engine.dispatch(resumed.state, GameAction.Meditate, battle))
+    }
+
+    @Test
+    fun legacyLogWithoutRotationFieldsKeepsTheOldTextAndContinuesBothSidesOnce() {
+        val first = attack(begin(before, 853))
+        val battle = checkNotNull(first.sparring)
+        val round = battle.fight.rounds.single()
+        val preserved = round.copy(strikes = round.strikes.map { it.copy(text = "旧场已保存的文字。") })
+        val legacy = battle.copy(fight = battle.fight.copy(rounds = listOf(preserved), attackRotations = emptyList()))
+        val raw = SaveSnapshot.encode(first.state, legacy)
+        assertTrue("attackRotations" !in raw)
+        val saved = SaveSnapshot.restore(raw, engine) as ActionResult.Display
+        val resumed = ActionResult.Changed(saved.state, saved.exploration, saved.sparring)
+        val next = attack(resumed)
+        val continued = checkNotNull(next.sparring).fight
+        assertEquals(preserved, continued.rounds.first())
+        assertEquals(attack(first).completedSparringRound, next.completedSparringRound)
+        assertEquals(next, attack(resumed))
+        val hits = continued.rounds.last().strikes
+        assertTrue(hits.first().text.startsWith("你收肘护身，挥拳打出。"))
+        assertTrue(hits.last().text.startsWith("校场陪练收肘护身，挥拳打出。"))
+        assertEquals(attack(next), attack(restored(next)))
     }
 
     @Test
@@ -74,11 +96,13 @@ class SparringPersistenceTest {
         for ((version, schema) in listOf(2 to 9, 3 to 9, 4 to 10)) {
             val original = SaveSnapshot.encode(round.state.copy(contentVersion = version),
                 battle.copy(fight = battle.fight.copy(explorationAtStart = before.copy(contentVersion = version))))
-                .replace("\"schemaVersion\":12", "\"schemaVersion\":$schema")
+                .asLegacySupplies(schema, 10, 10)
 
             val resumed = SaveSnapshot.restore(original, engine) as ActionResult.Display
             assertEquals(round.state, resumed.state)
-            assertEquals(battle, resumed.sparring)
+            val source = com.baijin.game.core.HistoricalSparringSource.V9_CONTENT_3_OPENING
+            val expected = if (version == 3 && schema == 9) battle.copy(historicalSource = source) else battle
+            assertEquals(expected, resumed.sparring)
         }
     }
 
@@ -247,7 +271,7 @@ class SparringPersistenceTest {
                 if (it.id == opponent.id) it.copy(morality = morality) else it
             })) { 50 }
             val start = before.copy(character = before.character.copy(health = 1),
-                affinities = mapOf(opponent.id to affinity))
+                affinities = mapOf(opponent.id to affinity), food = 100, water = 100)
             val result = terminal(begin(start, 853, fixtureEngine), fixtureEngine)
             assertTrue(checkNotNull(result.completedSparringRound).resultText!!.contains("气血耗尽"))
             val recovered = restored(result, fixtureEngine)
@@ -277,7 +301,7 @@ class SparringPersistenceTest {
         val battle = checkNotNull(initial.sparring)
         val encoded = SaveSnapshot.encode(initial.state, battle.copy(result = SparringResult.Death))
         assertEquals(ActionResult.Blocked(ActionRequirement.InvalidSparring), SaveSnapshot.restore(encoded, engine))
-        val legacy = SaveSnapshot.encode(before).replace("\"schemaVersion\":12", "\"schemaVersion\":7")
+        val legacy = SaveSnapshot.encode(before).asLegacySupplies(7, 10, 10)
         val loaded = SaveSnapshot.restore(legacy, engine) as ActionResult.Display
         assertEquals(before, loaded.state)
         assertNull(loaded.sparring)

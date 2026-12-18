@@ -17,10 +17,14 @@ internal class TravellerArtwork(context: Context) {
     private val destination = RectF()
     private val staff = LightWoodStaffArtwork()
     private val armour = TravellerArmourArtwork(context)
+    private val seated by lazy { SeatedTravellerArtwork(context) }
 
     fun draw(canvas: Canvas, gender: Gender, facing: Direction, frame: Int,
-             x: Float, feet: Float, height: Float, depth: Float, paint: Paint, equipped: Map<EquipmentSlot, String>) {
+             x: Float, feet: Float, height: Float, depth: Float, paint: Paint, equipped: Map<EquipmentSlot, String>,
+             posture: ExplorationPosture = ExplorationPosture.STANDING) {
         val image = if (gender == Gender.MALE) male else female
+        val sitting = posture == ExplorationPosture.CROSS_LEGGED
+        val poseFrame = if (sitting) 0 else frame
         val row = when (facing) {
             Direction.SOUTH -> 0
             Direction.WEST -> 1
@@ -29,7 +33,7 @@ internal class TravellerArtwork(context: Context) {
         }
         val w = image.width / 3
         val h = image.height / 4
-        source.set(frame * w, row * h, (frame + 1) * w, (row + 1) * h)
+        source.set(poseFrame * w, row * h, (poseFrame + 1) * w, (row + 1) * h)
         // Atlas cells are 256 x 320, with a 280 px body and the feet at y=300.
         val width = height * 256f / 280f
         val fullHeight = height * 320f / 280f / depth
@@ -38,7 +42,23 @@ internal class TravellerArtwork(context: Context) {
 
         fun drawOutfit() {
             canvas.drawBitmap(image, source, destination, paint)
-            armour.draw(canvas, gender, row, frame, destination, paint, equipped)
+            armour.draw(canvas, gender, row, poseFrame, destination, paint, equipped)
+        }
+
+        if (sitting) {
+            seated.drawLegs(canvas, gender, row, destination, paint, equipped)
+            val scaleY = destination.height() / h
+            val drop = 42f * scaleY
+            destination.offset(0f, drop)
+            val checkpoint = canvas.save()
+            canvas.clipRect(destination.left, destination.top, destination.right, destination.top + 242f * scaleY)
+            drawOutfit()
+            canvas.restoreToCount(checkpoint)
+            destination.offset(0f, -drop)
+            if (equipped[EquipmentSlot.WEAPON] == LightWoodStaffArtwork.ITEM_ID) {
+                staff.drawAcrossLap(canvas, destination, facing)
+            }
+            return
         }
 
         val hold = if (equipped[EquipmentSlot.WEAPON] == LightWoodStaffArtwork.ITEM_ID) staff.hold(gender, row, frame) else null

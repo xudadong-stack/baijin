@@ -1,15 +1,38 @@
 package com.baijin.game.core
 
+import com.baijin.game.core.content.NpcFirstVictory
 import com.baijin.game.core.content.OpeningSparringDefinition
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class SavedSparring(val boutId: String, val fight: SparringState, val result: SparringResult? = null)
+data class SavedSparring(
+    val boutId: String,
+    val fight: SparringState,
+    val result: SparringResult? = null,
+    val historicalSource: HistoricalSparringSource? = null,
+    // Locked at battle start. An older battle without this field keeps its original settlement.
+    val awardsNpcFirstVictory: Boolean = false,
+)
+
+@Serializable
+enum class HistoricalSparringSource { V9_CONTENT_3_OPENING }
+
+data class NpcFirstVictoryView(
+    val reward: NpcFirstVictory,
+    val separateChallenge: Boolean,
+    val unlocked: Boolean,
+    val granted: Boolean,
+)
 
 @Serializable
 sealed interface SparringResult {
     @Serializable
-    data class Victory(val loot: Map<String, Int>, val experienceGranted: Int = 0) : SparringResult
+    data class Victory(
+        val loot: Map<String, Int>,
+        val experienceGranted: Int = 0,
+        val potentialGranted: Int = 0,
+        val coinsGranted: Int = 0,
+    ) : SparringResult
 
     @Serializable
     data object Death : SparringResult
@@ -20,9 +43,13 @@ data class SparringReceipt(
     val boutId: String,
     val sparedNotice: String? = null,
     val escapeNotice: String? = null,
+    val disposition: DispositionReceipt? = null,
 ) {
     val notice get() = sparedNotice ?: escapeNotice
 }
+
+@Serializable
+data class DispositionReceipt(val encounterId: String, val choice: Disposition, val finalRound: SparringRound)
 
 internal fun OpeningSparringDefinition.drawLoot(
     state: GameState,

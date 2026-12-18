@@ -2,6 +2,8 @@ package com.baijin.game
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
@@ -33,42 +35,68 @@ internal class VirtualJoystickView(context: Context) : View(context) {
         isFocusable = true
     }
 
+    private var thumb: LinearGradient? = null
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        val r = radius
+        thumb = LinearGradient(0f, -.32f * r, 0f, .32f * r,
+            intArrayOf(0xFF638A73.toInt(), 0xFF244D45.toInt(), 0xFF193731.toInt()), null, Shader.TileMode.CLAMP)
+        arrow.rewind()
+        arrow.moveTo(0f, -.88f * r)
+        arrow.lineTo(.14f * r, -.68f * r)
+        arrow.lineTo(0f, -.72f * r)
+        arrow.lineTo(-.14f * r, -.68f * r)
+        arrow.close()
+    }
+
+    private fun ring(canvas: Canvas, size: Float, color: Int, stroke: Float = 0f) {
+        paint.style = if (stroke > 0f) Paint.Style.STROKE else Paint.Style.FILL
+        paint.strokeWidth = radius * stroke
+        paint.color = color
+        canvas.drawCircle(0f, 0f, radius * size, paint)
+    }
+
     override fun onDraw(canvas: Canvas) {
         val r = radius
         if (r <= 0f) return
-        val centerX = width / 2f
-        val centerY = height / 2f
         canvas.save()
-        canvas.translate(centerX, centerY)
-        paint.style = Paint.Style.FILL
-        paint.color = if (isEnabled) BASE else DISABLED
-        canvas.drawCircle(0f, 0f, r, paint)
+        canvas.translate(width / 2f, height / 2f)
+        ring(canvas, 1f, 0xB80A2221.toInt())
+        ring(canvas, 1f, if (isFocused) IVORY else 0xD4D3BB82.toInt(), .018f)
+        ring(canvas, .95f, 0x4DBCAB71, .012f)
+        ring(canvas, .56f, 0xA90F2524.toInt())
+        ring(canvas, .56f, 0x6F90AF94, .012f)
         circle.set(-r, -r, r, r)
         direction?.let {
-            paint.color = HIGHLIGHT
+            paint.style = Paint.Style.FILL
+            paint.color = 0x44EDCC7E
             canvas.drawArc(circle, rotation(it) - 135f, 90f, true, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = .04f * r
+            paint.color = GOLD
+            canvas.drawArc(circle, rotation(it) - 135f, 90f, false, paint)
         }
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = r * 0.026f
-        paint.color = if (isFocused) IVORY else OUTLINE
-        canvas.drawCircle(0f, 0f, r - paint.strokeWidth, paint)
         paint.style = Paint.Style.FILL
-        paint.color = IVORY
-        arrow.rewind()
-        arrow.moveTo(0f, -0.82f * r)
-        arrow.lineTo(0.15f * r, -0.53f * r)
-        arrow.lineTo(-0.15f * r, -0.53f * r)
-        arrow.close()
         Direction.entries.forEach {
             canvas.save()
             canvas.rotate(rotation(it))
+            paint.color = if (it == direction) GOLD else IVORY
             canvas.drawPath(arrow, paint)
+            canvas.translate(.61f * r, .61f * r)
+            canvas.rotate(45f)
+            paint.color = GOLD
+            canvas.drawRect(-.02f * r, -.02f * r, .02f * r, .02f * r, paint)
             canvas.restore()
         }
-        paint.color = THUMB_EDGE
-        canvas.drawCircle(thumbX, thumbY, r * 0.36f, paint)
-        paint.color = THUMB
-        canvas.drawCircle(thumbX, thumbY, r * 0.31f, paint)
+        canvas.translate(thumbX, thumbY)
+        ring(canvas, .37f, 0x940A211F.toInt())
+        paint.shader = thumb
+        ring(canvas, .327f, IVORY)
+        paint.shader = null
+        ring(canvas, .327f, GOLD, .022f)
+        ring(canvas, .277f, 0x6AD4D6A4, .012f)
+        canvas.rotate(45f)
+        canvas.drawRect(-.05f * r, -.05f * r, .05f * r, .05f * r, paint)
         canvas.restore()
     }
 
@@ -181,13 +209,6 @@ internal class VirtualJoystickView(context: Context) : View(context) {
     }
 
     private companion object {
-        val BASE = 0xB43E4846.toInt()
-        val DISABLED = 0x88434A43.toInt()
-        val OUTLINE = 0x589DA297
-        val HIGHLIGHT = 0x506F817A
-        val IVORY = 0xFFECE0C6.toInt()
-        val THUMB = 0xD75E6B63.toInt()
-        val THUMB_EDGE = 0xD43E4B45.toInt()
         val actions = mapOf(
             R.id.move_north to (Direction.NORTH to R.string.move_north),
             R.id.move_south to (Direction.SOUTH to R.string.move_south),

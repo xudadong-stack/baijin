@@ -1,0 +1,833 @@
+{
+  "study": {
+    "sects": [
+      {
+        "id": "taiji",
+        "name": "太极门",
+        "instructorNpcId": "qingxu_daozhang",
+        "courses": [
+          {
+            "artId": "basic_unarmed"
+          },
+          {
+            "artId": "basic_lightness"
+          },
+          {
+            "artId": "basic_inner"
+          },
+          {
+            "artId": "basic_parry"
+          },
+          {
+            "artId": "basic_saber"
+          },
+          {
+            "artId": "taiji_xuanxu_saber"
+          },
+          {
+            "artId": "taiji_wanliu_lightness"
+          },
+          {
+            "artId": "taiji_divine_inner"
+          },
+          {
+            "artId": "taiji_fist"
+          },
+          {
+            "artId": "basic_sword"
+          },
+          {
+            "artId": "taiji_sword",
+            "earliestTier": "ADVANCED",
+            "initialRequirements": {
+              "taiji_fist": 100,
+              "basic_sword": 100
+            },
+            "initialInsight": 30
+          }
+        ]
+      },
+      {
+        "id": "bagua",
+        "name": "八卦门",
+        "instructorNpcId": "shang_baozhen",
+        "courses": [
+          {
+            "artId": "basic_unarmed"
+          },
+          {
+            "artId": "basic_lightness"
+          },
+          {
+            "artId": "basic_inner"
+          },
+          {
+            "artId": "basic_parry"
+          },
+          {
+            "artId": "basic_saber"
+          },
+          {
+            "artId": "bagua_roaming_palm"
+          },
+          {
+            "artId": "bagua_saber"
+          },
+          {
+            "artId": "bagua_dragon_steps"
+          },
+          {
+            "artId": "bagua_primordial_inner"
+          },
+          {
+            "artId": "bagua_eight_array_palm",
+            "earliestTier": "CORE",
+            "initialRequirements": {
+              "bagua_roaming_palm": 200,
+              "basic_unarmed": 200
+            }
+          }
+        ]
+      },
+      {
+        "id": "snow",
+        "name": "雪山派",
+        "instructorNpcId": "snow_drill_instructor",
+        "courses": [
+          {
+            "artId": "basic_unarmed"
+          },
+          {
+            "artId": "basic_lightness"
+          },
+          {
+            "artId": "basic_inner"
+          },
+          {
+            "artId": "basic_parry"
+          },
+          {
+            "artId": "basic_sword"
+          },
+          {
+            "artId": "snow_shadow_grapple",
+            "earliestTier": "CORE",
+            "initialRequirements": {
+              "basic_unarmed": 200,
+              "snow_inner": 200
+            },
+            "initialAttributes": {
+              "CONSTITUTION": 30
+            }
+          },
+          {
+            "artId": "snow_sword",
+            "earliestTier": "ADVANCED",
+            "initialRequirements": {
+              "snow_thirteen_forms": 100,
+              "basic_sword": 100
+            }
+          },
+          {
+            "artId": "snow_traceless_steps"
+          },
+          {
+            "artId": "snow_inner"
+          },
+          {
+            "artId": "snow_thirteen_forms"
+          }
+        ]
+      },
+      {
+        "id": "yinga",
+        "name": "尹贺谷",
+        "instructorNpcId": "teng_wangwan",
+        "courses": [
+          {
+            "artId": "basic_unarmed"
+          },
+          {
+            "artId": "basic_lightness"
+          },
+          {
+            "artId": "basic_inner"
+          },
+          {
+            "artId": "basic_parry"
+          },
+          {
+            "artId": "basic_saber"
+          },
+          {
+            "artId": "yinga_unbound_fist"
+          },
+          {
+            "artId": "river_maple_saber"
+          },
+          {
+            "artId": "yinga_shadow_steps"
+          },
+          {
+            "artId": "yinga_fusang_inner"
+          }
+        ]
+      },
+      {
+        "id": "honglian",
+        "name": "红莲教",
+        "instructorNpcId": "fang_elder",
+        "courses": [
+          {
+            "artId": "basic_unarmed"
+          },
+          {
+            "artId": "basic_lightness"
+          },
+          {
+            "artId": "basic_inner"
+          },
+          {
+            "artId": "basic_parry"
+          },
+          {
+            "artId": "basic_staff"
+          },
+          {
+            "artId": "honglian_taizu_fist"
+          },
+          {
+            "artId": "honglian_whirling_staff"
+          },
+          {
+            "artId": "honglian_crane_steps"
+          },
+          {
+            "artId": "honglian_common_inner"
+          },
+          {
+            "artId": "red_lotus_doctrine"
+          }
+        ]
+      },
+      {
+        "id": "huajian",
+        "name": "花间派",
+        "instructorNpcId": "ping_granny",
+        "courses": [
+          {
+            "artId": "basic_unarmed"
+          },
+          {
+            "artId": "basic_lightness"
+          },
+          {
+            "artId": "basic_inner"
+          },
+          {
+            "artId": "basic_parry"
+          },
+          {
+            "artId": "huajian_plum_hand"
+          },
+          {
+            "artId": "huajian_butterfly_steps"
+          },
+          {
+            "artId": "three_flowers_inner"
+          },
+          {
+            "artId": "basic_whip"
+          },
+          {
+            "artId": "huajian_flower_whip",
+            "earliestTier": "ADVANCED",
+            "initialRequirements": {
+              "basic_whip": 100
+            }
+          },
+          {
+            "artId": "basic_saber"
+          },
+          {
+            "artId": "huajian_willow_saber",
+            "earliestTier": "ADVANCED"
+          },
+          {
+            "artId": "eternal_youth",
+            "earliestTier": "ADVANCED"
+          }
+        ],
+        "requiredGender": "FEMALE"
+      }
+    ],
+    "literacyArtId": "literacy",
+    "basicInnerArtId": "basic_inner",
+    "basicTeacher": {
+      "npcId": "town_public_teacher",
+      "artIds": [
+        "basic_inner",
+        "basic_unarmed",
+        "basic_sword",
+        "basic_saber",
+        "sample_basic_staff",
+        "basic_staff",
+        "basic_whip",
+        "basic_lightness",
+        "basic_parry"
+      ],
+      "lessonLimit": 251
+    },
+    "literacyTeacher": {
+      "npcId": "town_scholar",
+      "artIds": [
+        "literacy"
+      ],
+      "lessonLimit": 181
+    },
+    "books": [
+      {
+        "itemId": "pattern_step_manual",
+        "locationId": "pavilion_text",
+        "neededEquipmentId": "presbyopia_glasses",
+        "literacyLevel": 80,
+        "artIds": [
+          "basic_lightness"
+        ],
+        "lessonLimit": 200,
+        "move": {
+          "moveId": "seek_opening",
+          "potential": 3
+        }
+      },
+      {
+        "itemId": "joined_blade_manual",
+        "locationId": "kiln_chest",
+        "literacyLevel": 80,
+        "artIds": [
+          "basic_saber",
+          "basic_sword"
+        ],
+        "lessonLimit": 200,
+        "move": {
+          "moveId": "return_edge",
+          "potential": 4
+        }
+      }
+    ],
+    "platinum": {
+      "basicArtIds": [
+        "basic_inner",
+        "basic_unarmed",
+        "basic_sword",
+        "basic_saber",
+        "sample_basic_staff",
+        "basic_staff",
+        "basic_whip",
+        "basic_lightness",
+        "basic_parry"
+      ],
+      "instructors": [
+        {
+          "npcId": "shang_baozhen",
+          "sectId": "bagua",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "bagua_roaming_palm",
+            "bagua_saber",
+            "bagua_dragon_steps",
+            "bagua_primordial_inner"
+          ],
+          "literacy": 50,
+          "lastTier": "ENTRY",
+          "confirmsTiers": [
+            "ENTRY"
+          ]
+        },
+        {
+          "npcId": "shang_shang_jianming",
+          "sectId": "bagua",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "bagua_roaming_palm",
+            "bagua_saber",
+            "bagua_dragon_steps",
+            "bagua_primordial_inner"
+          ],
+          "literacy": 50,
+          "firstTier": "ADVANCED",
+          "lastTier": "ADVANCED",
+          "confirmsTiers": [
+            "ADVANCED"
+          ]
+        },
+        {
+          "npcId": "shang_wang_weiyang",
+          "sectId": "bagua",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "bagua_roaming_palm",
+            "bagua_saber",
+            "bagua_dragon_steps",
+            "bagua_primordial_inner",
+            "bagua_eight_array_palm"
+          ],
+          "literacy": 60,
+          "firstTier": "CORE",
+          "lastTier": "CORE",
+          "confirmsTiers": [
+            "CORE"
+          ]
+        },
+        {
+          "npcId": "ping_granny",
+          "sectId": "huajian",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "huajian_plum_hand",
+            "huajian_butterfly_steps",
+            "three_flowers_inner"
+          ],
+          "literacy": 60,
+          "lastTier": "ENTRY",
+          "confirmsTiers": [
+            "ENTRY"
+          ]
+        },
+        {
+          "npcId": "yunv_sang_qinghong",
+          "sectId": "huajian",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_whip",
+            "huajian_plum_hand",
+            "huajian_butterfly_steps",
+            "three_flowers_inner",
+            "huajian_flower_whip"
+          ],
+          "literacy": 100,
+          "firstTier": "ADVANCED",
+          "lastTier": "ADVANCED"
+        },
+        {
+          "npcId": "yunv_li_qingzhao",
+          "sectId": "huajian",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_whip",
+            "basic_saber",
+            "huajian_plum_hand",
+            "huajian_butterfly_steps",
+            "three_flowers_inner",
+            "huajian_willow_saber",
+            "huajian_flower_whip"
+          ],
+          "literacy": 150,
+          "firstTier": "CORE",
+          "lastTier": "CORE",
+          "confirmsTiers": [
+            "CORE"
+          ]
+        },
+        {
+          "npcId": "yunv_tang_wanci",
+          "sectId": "huajian",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "huajian_plum_hand",
+            "huajian_butterfly_steps",
+            "three_flowers_inner",
+            "huajian_willow_saber",
+            "eternal_youth"
+          ],
+          "literacy": 100,
+          "firstTier": "ADVANCED",
+          "lastTier": "ADVANCED",
+          "confirmsTiers": [
+            "ADVANCED"
+          ]
+        },
+        {
+          "npcId": "fang_elder",
+          "sectId": "honglian",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_staff",
+            "honglian_taizu_fist",
+            "honglian_whirling_staff",
+            "honglian_crane_steps",
+            "honglian_common_inner",
+            "red_lotus_doctrine"
+          ],
+          "literacy": 50,
+          "lastTier": "ADVANCED",
+          "confirmsTiers": [
+            "ENTRY",
+            "ADVANCED"
+          ]
+        },
+        {
+          "npcId": "wuzhi_yu_hongru",
+          "sectId": "honglian",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_staff",
+            "honglian_taizu_fist",
+            "honglian_whirling_staff",
+            "honglian_crane_steps",
+            "honglian_common_inner",
+            "red_lotus_doctrine"
+          ],
+          "literacy": 150,
+          "firstTier": "CORE",
+          "lastTier": "CORE",
+          "confirmsTiers": [
+            "CORE"
+          ]
+        },
+        {
+          "npcId": "island_hua_shilang",
+          "sectId": "yinga",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "yinga_unbound_fist",
+            "river_maple_saber",
+            "yinga_shadow_steps",
+            "yinga_fusang_inner"
+          ],
+          "literacy": 60,
+          "firstTier": "ADVANCED",
+          "lastTier": "ADVANCED",
+          "confirmsTiers": [
+            "ADVANCED"
+          ]
+        },
+        {
+          "npcId": "teng_wangwan",
+          "sectId": "yinga",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "yinga_unbound_fist",
+            "river_maple_saber",
+            "yinga_shadow_steps",
+            "yinga_fusang_inner"
+          ],
+          "literacy": 60,
+          "lastTier": "ENTRY",
+          "confirmsTiers": [
+            "ENTRY"
+          ]
+        },
+        {
+          "npcId": "island_he_zhongyang",
+          "sectId": "yinga",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "yinga_unbound_fist",
+            "river_maple_saber",
+            "yinga_shadow_steps",
+            "yinga_fusang_inner"
+          ],
+          "literacy": 120,
+          "firstTier": "CORE",
+          "lastTier": "CORE",
+          "confirmsTiers": [
+            "CORE"
+          ]
+        },
+        {
+          "npcId": "wudang_cangyue",
+          "sectId": "taiji",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "taiji_xuanxu_saber",
+            "taiji_wanliu_lightness",
+            "taiji_divine_inner"
+          ],
+          "literacy": 100
+        },
+        {
+          "npcId": "wudang_gusong",
+          "sectId": "taiji",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "taiji_fist",
+            "taiji_wanliu_lightness",
+            "taiji_divine_inner"
+          ]
+        },
+        {
+          "npcId": "qingxu_daozhang",
+          "sectId": "taiji",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_saber",
+            "basic_sword",
+            "taiji_fist",
+            "taiji_sword",
+            "taiji_xuanxu_saber",
+            "taiji_wanliu_lightness",
+            "taiji_divine_inner"
+          ],
+          "literacy": 130,
+          "confirmsTiers": [
+            "ENTRY",
+            "ADVANCED",
+            "CORE"
+          ]
+        },
+        {
+          "npcId": "snow_bai_ruide",
+          "sectId": "snow",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_sword",
+            "snow_shadow_grapple",
+            "snow_sword",
+            "snow_traceless_steps",
+            "snow_inner"
+          ],
+          "literacy": 80,
+          "firstTier": "CORE",
+          "lastTier": "CORE",
+          "confirmsTiers": [
+            "CORE"
+          ]
+        },
+        {
+          "npcId": "snow_feng_wanjian",
+          "sectId": "snow",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_sword",
+            "snow_thirteen_forms",
+            "snow_sword",
+            "snow_traceless_steps",
+            "snow_inner"
+          ],
+          "firstTier": "ADVANCED",
+          "lastTier": "ADVANCED",
+          "confirmsTiers": [
+            "ADVANCED"
+          ]
+        },
+        {
+          "npcId": "snow_drill_instructor",
+          "sectId": "snow",
+          "artIds": [
+            "basic_unarmed",
+            "basic_lightness",
+            "basic_inner",
+            "basic_parry",
+            "basic_sword",
+            "snow_thirteen_forms",
+            "snow_traceless_steps",
+            "snow_inner"
+          ],
+          "lastTier": "ENTRY",
+          "confirmsTiers": [
+            "ENTRY"
+          ]
+        }
+      ],
+      "originalBooks": [
+        {
+          "itemId": "faded_pages",
+          "courses": {
+            "basic_unarmed": 250,
+            "basic_lightness": 250
+          }
+        },
+        {
+          "itemId": "fist_classic",
+          "courses": {
+            "basic_parry": 250,
+            "tiger_fist": 200
+          }
+        },
+        {
+          "itemId": "thunder_blade_manual",
+          "courses": {
+            "basic_saber": 250,
+            "river_maple_saber": 200
+          }
+        },
+        {
+          "itemId": "handwritten_manual",
+          "courses": {
+            "basic_inner": 250,
+            "three_flowers_inner": 200
+          }
+        },
+        {
+          "itemId": "cauliflower_manual",
+          "courses": {
+            "eternal_youth": 250,
+            "blood_drain": 100
+          }
+        }
+      ],
+      "sunflowerShelf": {
+        "locationId": "basin_bookcase",
+        "itemId": "cauliflower_manual",
+        "glassesId": "presbyopia_glasses"
+      },
+      "langhuanArts": [
+        "beiming_inner",
+        "lingbo_steps",
+        "tianshan_liuyang_palm"
+      ],
+      "supportingArtIds": {
+        "honglian_whirling_staff": "basic_staff"
+      }
+    }
+  },
+  "martialArtsAdditions": [
+    {
+      "id": "basic_staff",
+      "name": "基本杖法",
+      "maxLevel": 300,
+      "combatSlot": "BASIC"
+    },
+    {
+      "id": "eternal_youth",
+      "name": "驻颜术",
+      "maxLevel": 300
+    },
+    {
+      "id": "red_lotus_doctrine",
+      "name": "红莲教义",
+      "maxLevel": 300,
+      "sectId": "honglian"
+    },
+    {
+      "id": "blood_drain",
+      "name": "吸血大法",
+      "maxLevel": 300
+    },
+    {
+      "id": "bagua_eight_array_palm",
+      "name": "八阵八卦掌",
+      "maxLevel": 300,
+      "combatSlot": "UNARMED",
+      "sectId": "bagua"
+    },
+    {
+      "id": "huajian_flower_whip",
+      "name": "花团鞭法",
+      "maxLevel": 300,
+      "combatSlot": "WEAPON",
+      "weaponType": "WHIP",
+      "sectId": "huajian"
+    },
+    {
+      "id": "snow_sword",
+      "name": "雪山剑法",
+      "maxLevel": 300,
+      "combatSlot": "WEAPON",
+      "weaponType": "SWORD",
+      "sectId": "snow"
+    },
+    {
+      "id": "snow_shadow_grapple",
+      "name": "雪影擒拿手",
+      "maxLevel": 300,
+      "combatSlot": "UNARMED",
+      "sectId": "snow"
+    },
+    {
+      "id": "beiming_inner",
+      "name": "北冥神功",
+      "maxLevel": 300,
+      "combatSlot": "INNER",
+      "sectId": "xiaoyao"
+    },
+    {
+      "id": "lingbo_steps",
+      "name": "凌波微步",
+      "maxLevel": 300,
+      "combatSlot": "LIGHTNESS",
+      "sectId": "xiaoyao"
+    },
+    {
+      "id": "tianshan_liuyang_palm",
+      "name": "天山六阳掌",
+      "maxLevel": 300,
+      "combatSlot": "UNARMED",
+      "sectId": "xiaoyao"
+    }
+  ],
+  "retiredQuestIds": [
+    "basic_middle_exam",
+    "basic_advanced_exam",
+    "literacy_middle_exam",
+    "literacy_advanced_exam",
+    "taiji_advanced_exam",
+    "taiji_core_exam"
+  ],
+  "retiredBookSiteIds": [
+    "yard_rack_binding",
+    "pine_pavilion_niche",
+    "hall_west_archive",
+    "pass_tower_north"
+  ]
+}

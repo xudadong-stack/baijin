@@ -33,13 +33,18 @@ data class ExitDefinition(
     val returnTile: Tile,
     val destinationExitId: String? = null,
     val onEntry: Boolean = false,
+    val requiresIntroduction: Boolean = false,
+    val permitsPublicTrial: Boolean = false,
+    val requiredCompletedQuestId: String? = null,
+    val requiresTrialCompletion: Boolean = false,
+    val minimumSectTokens: Int = 0,
 ) : ContentEntry
 
 @Serializable
 enum class SceneryKind {
     HOME, HOUSE, SHOP, HALL, TOFU_SHOP, COURTHOUSE_GATE, RESIDENCE_GATE, WELL, TREE, BUSH, GRANNY,
     MEDICINE_STALL,
-    BED, TRUNK, TABLE, STOVE, JAR, STOOL, COUNTER, FIREWOOD, TRAINING, BASKET,
+    BED, TRUNK, TABLE, STOVE, JAR, STOOL, COUNTER, FIREWOOD, SWEEPING, TRAINING, BASKET,
     WALL_H, WALL_V, WALL_POST, MENDING, LAUNDRY, GRAIN_MAT, VEGETABLE_PATCH,
     FLOWER_POT, HARVEST_BASKET, TOFU_TABLE, HANDCART, WOODSHED, BENCH, SHOP_SIGN, LANTERNS,
     ROOSTER, HEN, SLEEPING_CAT, GROOMING_CAT, REEDS, MEADOW_GRASS, WASHBASKET, SHOP_BANNER,
@@ -67,7 +72,27 @@ data class LocationDefinition(
 ) : ContentEntry
 
 @Serializable
-enum class LandmarkKind { GATE, YARD, WELL, FIREWOOD, PRACTICE, RACK, STALL, HALL }
+enum class LandmarkKind { GATE, YARD, WELL, FIREWOOD, PRACTICE, RACK, STALL, HALL, LANDMARK, FISHING, HERB_RACK }
+
+@Serializable
+data class GatheringDefinition(
+    val locationId: String,
+    val reward: ItemAmount,
+    val duration: Int,
+    val chancePercent: Int = 100,
+    val healthCost: Int = 0,
+    val cooldown: Int = 0,
+    val tools: List<String> = emptyList(),
+)
+
+@Serializable
+data class ExchangeDefinition(
+    val npcId: String,
+    val costs: List<ItemAmount>,
+    val reward: ItemAmount,
+    val requiredCompletedQuestId: String? = null,
+    val requiresTrialCompletion: Boolean = false,
+)
 
 @Serializable
 data class CharacterCreationDefinition(
@@ -99,14 +124,8 @@ data class CharacterCreationDefinition(
 
 @Serializable
 data class GameTimeDefinition(
-    val hungerInterval: Int,
-    val maxHunger: Int,
-    val thirstInterval: Int,
-    val maxThirst: Int,
-    val healthRecoveryInterval: Int,
-    val healthRecovery: Int,
-    val innerPowerRecoveryInterval: Int,
-    val innerPowerRecovery: Int,
+    val recoverySeconds: Int,
     val meditationDuration: Int,
     val meditationRecovery: Int,
+    val unitsPerYear: Long? = null,
 )

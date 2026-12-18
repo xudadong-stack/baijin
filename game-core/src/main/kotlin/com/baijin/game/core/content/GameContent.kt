@@ -27,16 +27,25 @@ data class GameContent(
     val basicWeaponArts: Map<WeaponType, String> = emptyMap(),
     val basicLightnessArtId: String? = null,
     val basicParryArtId: String? = null,
+    val gatheringSites: List<GatheringDefinition> = emptyList(),
+    val exchanges: List<ExchangeDefinition> = emptyList(),
+    val pursuit: PursuitDefinition? = null,
+    val restitution: RestitutionDefinition? = null,
+    val herbDispute: HerbDisputeDefinition? = null,
+    val sealTrials: SealTrialDefinition? = null,
+    val finale: FinaleDefinition? = null,
+    val study: StudyDefinition? = null,
+    val publicTrial: PublicTrialDefinition? = null,
 )
 
 @Serializable
-data class ShopDefinition(val npcId: String, val stock: List<ShopStock>)
+data class ShopDefinition(val npcId: String, val stock: List<ShopStock>, val earlyBuyback: Boolean = false)
 
 @Serializable
 data class ShopStock(
     val itemId: String,
-    val buyPrice: Int? = null,
-    val sellPrice: Int? = null,
+    val forSale: Boolean = false,
+    val buysBack: Boolean = true,
     val unlock: ShopUnlock = ShopUnlock.INTRODUCTION,
 )
 
@@ -47,11 +56,15 @@ enum class ShopUnlock { START, INTRODUCTION, TRIAL, TWO_TOKENS, FOUR_TOKENS }
 data class SupplyDefinition(
     val sellerNpcId: String,
     val foodItemId: String,
-    val foodPrice: Int,
-    val hungerReduction: Int,
+    val initialFood: Int,
+    val initialWater: Int,
+    val foodGain: Int,
     val wellLocationId: String,
-    val thirstReduction: Int,
-)
+    val waterGain: Int,
+) {
+    fun foodGainFor(item: ItemDefinition): Int? =
+        if (item.id == foodItemId) foodGain else item.foodGain
+}
 
 interface ContentEntry {
     val id: String
@@ -63,18 +76,38 @@ data class NpcDefinition(
     override val id: String,
     override val name: String,
     val locationId: String,
+    val description: String,
+    val challengeEncounterId: String,
     val morality: Int,
     val initialAffinity: Int,
     val luck: Int,
     val dialogue: Map<AffinityBand, List<DialogueTopic>>,
     val services: List<NpcService> = emptyList(),
+    val localTopic: NpcLocalTopic? = null,
+    val firstVictory: NpcFirstVictory? = null,
 ) : ContentEntry
+
+/** Personal belongings are separate from combat equipment and shop stock. */
+@Serializable
+data class NpcFirstVictory(
+    val encounterId: String,
+    val coins: Int = 0,
+    val items: Map<String, Int> = emptyMap(),
+    val minimumTokens: Int = 0,
+    val personalTrial: Boolean = false,
+)
+
+@Serializable
+data class NpcLocalTopic(val label: String, val text: String, val beforeChallenge: Boolean = false)
 
 @Serializable
 enum class AffinityBand { WARY, NORMAL, CLOSE }
 
 @Serializable
-enum class NpcService { HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL, COMMISSION }
+enum class NpcService {
+    HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL, COMMISSION, DELIVERY, EXCHANGE, PURSUIT,
+    RESTITUTION, HERB_DISPUTE, SEAL_TRIALS, PUBLIC_STUDY,
+}
 
 @Serializable
 data class DialogueTopic(
@@ -83,7 +116,17 @@ data class DialogueTopic(
     val minAppearanceTier: Int? = null,
     val maxAppearanceTier: Int? = null,
     val service: NpcService? = null,
+    val ageVariants: List<DialogueAgeVariant> = emptyList(),
 )
+
+@Serializable
+data class DialogueAgeVariant(
+    val text: String,
+    val minAge: Long? = null,
+    val maxAge: Long? = null,
+) {
+    internal val ages get() = (minAge ?: 0L)..(maxAge ?: Long.MAX_VALUE)
+}
 
 @Serializable
 data class QuestDefinition(
@@ -101,9 +144,15 @@ data class QuestDefinition(
     val repeatable: Boolean = false,
     val itemCommission: Boolean = false,
     val sectDrill: Boolean = false,
+    val deliverySceneId: String? = null,
+    val turnInAffinity: TurnInAffinity? = null,
 ) : ContentEntry {
     val repeats: Boolean get() = repeatable || repeatBelowExperience != null
+    val dialogueItemDelivery: Boolean get() = assignOnDialogue && settleOnObjective && turnInItems.isNotEmpty()
 }
+
+@Serializable
+data class TurnInAffinity(val increase: Int, val reply: String)
 
 @Serializable
 data class QuestObjective(
@@ -115,7 +164,15 @@ data class QuestObjective(
     val completionText: String,
     val assignmentText: String? = null,
     val encounterId: String? = null,
+    val housework: HouseworkDefinition? = null,
+    val commissionTarget: CommissionTarget? = null,
 ) : ContentEntry
+
+@Serializable
+data class CommissionTarget(val rank: Int, val size: Int, val experience: Int)
+
+@Serializable
+data class HouseworkDefinition(val healthCost: Int, val steps: List<String>)
 
 @Serializable
 data class QuestReward(
@@ -183,7 +240,12 @@ data class ItemDefinition(
     val description: String? = null,
     val kind: ItemKind = ItemKind.GENERAL,
     val woundRecovery: Int? = null,
-) : ContentEntry
+    val foodGain: Int? = null,
+    val waterGain: Int? = null,
+    val faceValue: Int? = null,
+) : ContentEntry {
+    val resaleValue: Int? get() = faceValue?.let { (it * 7L / 10).toInt() }
+}
 
 @Serializable
 data class AppearanceDefinition(

@@ -1,0 +1,151 @@
+{
+    "schemaVersion": 13,
+    "state": {
+        "contentVersion": 5,
+        "position": {
+            "sceneId": "player_home",
+            "tile": {
+                "x": 6,
+                "y": 2
+            }
+        },
+        "facing": "SOUTH",
+        "character": {
+            "gender": "FEMALE",
+            "attributes": {
+                "strength": 20,
+                "agility": 20,
+                "insight": 20,
+                "constitution": 20
+            },
+            "luck": 60,
+            "appearanceTier": 4,
+            "health": 100,
+            "maxHealth": 100,
+            "effectiveMaxHealth": 100,
+            "innerPower": 0,
+            "maxInnerPower": 0
+        },
+        "gameTime": 50,
+        "food": 100,
+        "water": 100,
+        "coins": 271,
+        "inventory": {
+            "bamboo_rod": 2,
+            "woven_creel": 2,
+            "crucian_carp": 29,
+            "reading_glasses": 2,
+            "cloth_wristguard": 1,
+            "roadwork_stone": 1,
+            "faded_pages": 1,
+            "stone_sect_token": 2,
+            "qingheng_sect_token": 1
+        },
+        "potential": 43,
+        "experience": 3900000,
+        "affinities": {
+            "sample_master": 15,
+            "pingan_butcher": -9,
+            "wudang_guest_daoist": 11,
+            "yunv_xue_tao": 8,
+            "snow_xue_qianrou": -4
+        },
+        "questRounds": {
+            "training_message": {
+                "number": 1,
+                "objectiveId": "confirm_arrangement",
+                "stage": "TURNED_IN"
+            },
+            "haul_stone": {
+                "number": 3,
+                "objectiveId": "deliver_stone",
+                "stage": "IN_PROGRESS"
+            },
+            "mending_cloth": {
+                "number": 1,
+                "objectiveId": "bring_cloth",
+                "stage": "IN_PROGRESS"
+            },
+            "granny_housework": {
+                "number": 7,
+                "objectiveId": "fetch_water",
+                "stage": "IN_PROGRESS"
+            },
+            "literacy_middle_exam": {
+                "number": 1,
+                "objectiveId": "read_register",
+                "stage": "TURNED_IN"
+            },
+            "literacy_advanced_exam": {
+                "number": 1,
+                "objectiveId": "read_trail_book",
+                "stage": "IN_PROGRESS"
+            },
+            "basic_middle_exam": {
+                "number": 1,
+                "objectiveId": "win_exam",
+                "stage": "TURNED_IN"
+            },
+            "basic_advanced_exam": {
+                "number": 1,
+                "objectiveId": "win_exam",
+                "stage": "IN_PROGRESS"
+            },
+            "sample_sect_introduction": {
+                "number": 1,
+                "objectiveId": "confirm_trial",
+                "stage": "TURNED_IN"
+            },
+            "town_visit": {
+                "number": 2,
+                "objectiveId": "visit_granny",
+                "stage": "IN_PROGRESS",
+                "commission": {
+                    "base": 20,
+                    "inPotential": true
+                }
+            }
+        },
+        "martialTraining": {
+            "levels": {
+                "sample_basic_staff": 260,
+                "basic_saber": 100,
+                "literacy": 205,
+                "basic_unarmed": 1,
+                "shouxian_palm": 1,
+                "sample_training_staff": 1
+            },
+            "studyProgress": {
+                "sample_basic_staff": 31,
+                "basic_saber": 5400,
+                "literacy": 17,
+                "basic_lightness": 19
+            },
+            "studiedArts": [
+                "sample_basic_staff",
+                "basic_saber",
+                "literacy",
+                "basic_lightness"
+            ],
+            "sectId": "qingheng",
+            "appliedUnarmedArtId": "shouxian_palm",
+            "appliedStaffArtId": "sample_training_staff"
+        },
+        "equipped": {
+            "HEAD": "reading_glasses",
+            "HANDS": "cloth_wristguard"
+        },
+        "trialTurnedIn": true,
+        "story": {
+            "reputation": -10,
+            "deaths": {
+                "sample_master": "challenge_master_killed"
+            },
+            "closedQuests": {
+                "haul_stone": "sample_master"
+            }
+        },
+        "publicTrialPrepared": true,
+        "playedMillis": 0
+    }
+}

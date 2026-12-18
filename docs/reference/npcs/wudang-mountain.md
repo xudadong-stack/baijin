@@ -40,6 +40,8 @@
 
 ## 迎客道长
 
+本节标题保留分区清单旧称。本作已确认沿用原人物 ID，显示名称改为 NC2000 白金版的[迎客道童](https://github.com/mogita/gmud/blob/655fef6b55f3e17d95ce5cf0fbac1672901244b2/src/data/npc_data.gb#L2857-L2884)。[更名范围](../../modules/npcs/platinum-interactions.md#四处更名)
+
 清单记载随身金钱为 **100**。物品记有铁剑（700）、白罗袍（280）。
 
 ### 迎客道长的交互与对白分析

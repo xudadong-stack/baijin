@@ -9,12 +9,13 @@ import android.graphics.Paint
 import android.graphics.Shader
 import androidx.annotation.DrawableRes
 import com.baijin.game.core.content.SceneDefinition
+import com.baijin.game.core.content.SceneryDefinition
 import com.baijin.game.core.content.SceneryKind
 
 internal class TownArtwork(private val context: Context) {
-    val stone = mapTexture(context, R.drawable.town_v2_stone, 3.4f, 2.2f)
-    val yard = mapTexture(context, R.drawable.town_v2_yard, 7f, 5f)
-    private val garden = bitmap(R.drawable.town_v2_garden)
+    val stone by lazy { mapTexture(context, R.drawable.town_v2_stone, 3.4f, 2.2f) }
+    val yard by lazy { mapTexture(context, R.drawable.town_v2_yard, 7f, 5f) }
+    private val garden by lazy { bitmap(R.drawable.town_v2_garden) }
     private val images = mutableMapOf<SceneryKind, Bitmap>()
 
     data class Sprite(
@@ -22,6 +23,7 @@ internal class TownArtwork(private val context: Context) {
         val height: Float? = null, val depth: Float = feetY, val shadow: Boolean = true,
         val inscription: String? = null,
         val detail: SceneryKind? = null,
+        val character: Boolean = false,
     )
 
     fun groundCover(scene: SceneDefinition): List<Sprite> = scene.scenery.filter {
@@ -42,12 +44,21 @@ internal class TownArtwork(private val context: Context) {
     fun scenery(scene: SceneDefinition): List<Sprite> = scene.scenery.filter {
         it.kind != SceneryKind.GRAIN_MAT && it.kind != SceneryKind.VEGETABLE_PATCH
             && it.kind != SceneryKind.MEADOW_GRASS
-    }.map { prop ->
-        Sprite(if (prop.kind == SceneryKind.LAUNDRY) null else images.getOrPut(prop.kind) { bitmap(resource(prop.kind)) },
+    }.map { sprite(it) }.sortedBy(Sprite::depth)
+
+    fun ambientScenery(scene: SceneDefinition): List<Sprite> = scene.scenery
+        .filter { it.kind in AMBIENT_TYPES }
+        .map { sprite(it, proceduralOnly = it.kind == SceneryKind.STOVE) }
+        .sortedBy(Sprite::depth)
+
+    private fun sprite(prop: SceneryDefinition, proceduralOnly: Boolean = false): Sprite =
+        Sprite(
+            if (proceduralOnly || prop.kind == SceneryKind.LAUNDRY) null
+            else images.getOrPut(prop.kind) { bitmap(resource(prop.kind)) },
             prop.x, prop.y, prop.width, prop.height,
             shadow = prop.kind !in setOf(SceneryKind.LAUNDRY, SceneryKind.REEDS, SceneryKind.SHOP_SIGN, SceneryKind.LANTERNS, SceneryKind.SHOP_BANNER),
-            inscription = prop.inscription, detail = prop.kind)
-    }.sortedBy(Sprite::depth)
+            inscription = prop.inscription, detail = prop.kind,
+        )
 
     @DrawableRes
     private fun resource(kind: SceneryKind): Int = when (kind) {
@@ -70,6 +81,7 @@ internal class TownArtwork(private val context: Context) {
         SceneryKind.JAR -> R.drawable.home_jar
         SceneryKind.STOOL -> R.drawable.home_stool
         SceneryKind.FIREWOOD -> R.drawable.town_v2_firewood
+        SceneryKind.SWEEPING -> R.drawable.town_sweep_litter
         SceneryKind.TRAINING -> R.drawable.town_v2_training
         SceneryKind.BASKET -> R.drawable.town_v2_courtyard
         SceneryKind.WALL_H -> R.drawable.town_v2_wall_h
@@ -96,6 +108,13 @@ internal class TownArtwork(private val context: Context) {
     }
 
     private fun bitmap(@DrawableRes id: Int): Bitmap = BitmapFactory.decodeResource(context.resources, id)
+
+    private companion object {
+        val AMBIENT_TYPES = setOf(
+            SceneryKind.GRANNY, SceneryKind.LAUNDRY, SceneryKind.STOVE, SceneryKind.ROOSTER, SceneryKind.HEN,
+            SceneryKind.SLEEPING_CAT, SceneryKind.GROOMING_CAT,
+        )
+    }
 }
 
 internal fun mapTexture(context: Context, @DrawableRes resource: Int, width: Float, height: Float = width): Paint {
