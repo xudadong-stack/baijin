@@ -102,7 +102,39 @@ class WorldLayoutTest {
         assertEquals(2L, northBank.state.gameTime)
     }
 
-    @Test fun allServicesAreReachableThroughDoorsAndHomeFurnitureStillBlocks() {
+    @Test fun theNorthMarketAndWestOrchardArePublicInBothDirections() {
+        val links = listOf(
+            Triple("town", "town_north_exit", "north_market"),
+            Triple("town_east", "town_east_north_exit", "north_market"),
+            Triple("town", "town_west_exit", "west_orchard"),
+        )
+        for ((townId, gateId, outsideId) in links) {
+            val townGate = content.scenes.single { it.id == townId }.exits.single { it.id == gateId }
+            val outsideGate = content.scenes.single { it.id == outsideId }.exits.single {
+                it.id == townGate.destinationExitId
+            }
+            val before = initial.copy(position = WorldPosition(townId, townGate.tile))
+            val outside = engine.dispatch(before, GameAction.Move(townGate.direction)) as ActionResult.Changed
+            assertEquals(WorldPosition(outsideId, outsideGate.returnTile), outside.state.position)
+            assertEquals(before.gameTime + 1, outside.state.gameTime)
+            val roundTrip = engine.dispatch(
+                outside.state.copy(position = WorldPosition(outsideId, outsideGate.tile)),
+                GameAction.Move(outsideGate.direction),
+            ) as ActionResult.Changed
+            assertEquals(WorldPosition(townId, townGate.returnTile), roundTrip.state.position)
+            assertEquals(before.gameTime + 2, roundTrip.state.gameTime)
+        }
+        val orchard = content.scenes.single { it.id == "west_orchard" }
+        assertEquals('h', orchard.terrain[2][4])
+        assertEquals('v', orchard.terrain[3][7])
+        for ((bridge, towardWater) in listOf(Tile(4, 2) to Direction.NORTH, Tile(7, 3) to Direction.EAST)) {
+            val atBridge = initial.copy(position = WorldPosition(orchard.id, bridge))
+            assertEquals(ActionResult.Blocked(ActionRequirement.PathBlocked),
+                engine.dispatch(atBridge, GameAction.Move(towardWater)))
+        }
+    }
+
+    @Test fun openingServicesAreReachableThroughDoorsAndHomeFurnitureStillBlocks() {
         val visited = mutableMapOf(initial.position to initial)
         val queue = ArrayDeque(listOf(initial))
         while (queue.isNotEmpty()) {
@@ -112,7 +144,11 @@ class WorldLayoutTest {
                 if (result is ActionResult.Changed && visited.putIfAbsent(result.state.position, result.state) == null) queue.addLast(result.state)
             }
         }
-        content.locations.forEach { assertTrue(it.id, WorldPosition(it.sceneId, it.tile) in visited) }
+        val blockedServices = content.locations.filter { WorldPosition(it.sceneId, it.tile) !in visited }
+        assertEquals(setOf("quarry_issue", "roadwork_check", "wharf_water", "wharf_fishing", "wharf_post",
+            "herbs_rack", "herbs_marker", "pavilion_text", "kiln_chest", "kiln_stone", "pines_steps", "pass_tower", "pass_verify",
+            "pass_choice", "seal_event", "pine_pavilion_niche", "pass_tower_north"),
+            blockedServices.map { it.id }.toSet())
         val granny = content.locations.single { it.id == "granny_service" }
         assertEquals(19L, visited.getValue(WorldPosition(granny.sceneId, granny.tile)).gameTime)
         val home = content.scenes.single { it.id == "player_home" }
@@ -129,5 +165,26 @@ class WorldLayoutTest {
         assertEquals(ActionResult.Blocked(ActionRequirement.PathBlocked), engine.dispatch(hallway, GameAction.Move(Direction.NORTH)))
         val facade = initial.copy(position = WorldPosition("town", Tile(7, 4)))
         assertEquals(ActionResult.Blocked(ActionRequirement.PathBlocked), engine.dispatch(facade, GameAction.Move(Direction.WEST)))
+    }
+
+    @Test fun npcTilesBlockEntryWhileOldSavesOnThoseTilesCanStepOff() {
+        val conditional = content.pursuit?.candidateNpcIds.orEmpty() + listOfNotNull(content.herbDispute?.carrierId)
+        for (npc in content.npcs.filterNot { it.id in conditional }) {
+            val place = content.locations.single { it.id == npc.locationId }
+            val occupied = place.objectTile ?: continue
+            val direction = Direction.entries.single { place.tile.step(it) == occupied }
+            val atService = initial.copy(position = WorldPosition(place.sceneId, place.tile))
+            assertEquals(npc.name, ActionResult.Blocked(ActionRequirement.PathBlocked),
+                engine.dispatch(atService, GameAction.Move(direction)))
+
+            val scene = content.scenes.single { it.id == place.sceneId }
+            if (scene.isWalkable(occupied)) {
+                val oldSave = atService.copy(position = WorldPosition(place.sceneId, occupied))
+                assertTrue(engine.restoreSavedGame(oldSave) is ActionResult.Display)
+                val exited = engine.dispatch(oldSave, GameAction.Move(direction.opposite)) as ActionResult.Changed
+                assertEquals(atService.position, exited.state.position)
+                assertEquals(npc.id, exited.exploration.dialogue?.npc?.id)
+            }
+        }
     }
 }

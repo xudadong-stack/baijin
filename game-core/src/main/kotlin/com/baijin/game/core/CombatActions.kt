@@ -1,6 +1,7 @@
 package com.baijin.game.core
 
 import com.baijin.game.core.content.CombatArtRequirement
+import com.baijin.game.core.content.BookMoveStyle
 import com.baijin.game.core.content.CombatArtSlot
 import com.baijin.game.core.content.CombatMoveDefinition
 import com.baijin.game.core.content.GameContent
@@ -34,14 +35,19 @@ data class CombatOptions(
     val fleePercent: Int?,
 )
 
-internal class CombatActions(private val content: GameContent, private val inventory: Inventory) {
+internal class CombatActions(
+    private val content: GameContent,
+    private val inventory: Inventory,
+    private val martialTraining: MartialTraining,
+) {
     private val arts = content.martialArts.associateBy { it.id }
     private val moves = content.combatMoves.associateBy { it.id }
     private val staff = content.openingTraining?.staff
 
     fun options(state: GameState, fight: SparringState, force: Force): CombatOptions {
         val learned = content.combatMoves.filter { move ->
-            move.requirements.all { state.martialTraining.levelOf(it.artId) >= it.level }
+            if (move.bookMoveStyle != null) move.id in state.martialTraining.masteredBookMoves
+            else move.requirements.all { state.martialTraining.levelOf(it.artId) >= it.level }
         }.map { move ->
             val selected = if (move.effect == null) force else Force.NONE
             val action = CombatAction.Move(move.id, selected)
@@ -59,7 +65,16 @@ internal class CombatActions(private val content: GameContent, private val inven
             fight.fleePercent().takeIf { fight.formal })
     }
 
-    fun move(action: CombatAction) = (action as? CombatAction.Move)?.let { moves[it.moveId] }
+    fun move(state: GameState, fight: SparringState, action: CombatAction): CombatMoveDefinition? {
+        val move = (action as? CombatAction.Move)?.let { moves[it.moveId] } ?: return null
+        return when (move.bookMoveStyle) {
+            BookMoveStyle.SEEK_OPENING -> move.copy(variance = fight.damageVariance,
+                hit = 10 + martialTraining.effectiveAttackLevel(state.martialTraining, fight.player.weaponType) / 30)
+            BookMoveStyle.RETURN_EDGE -> move.copy(variance = fight.damageVariance,
+                power = (fight.player.attack.power.toLong() * 3 / 10).toInt())
+            null -> move
+        }
+    }
 
     fun block(state: GameState, fight: SparringState, action: CombatAction): ActionRequirement? = when (action) {
         is CombatAction.Attack -> attackCost(state, fight, action.force, 0)
@@ -79,11 +94,17 @@ internal class CombatActions(private val content: GameContent, private val inven
     private fun moveBlock(state: GameState, fight: SparringState, action: CombatAction.Move): ActionRequirement? {
         val move = moves[action.moveId] ?: return ActionRequirement.MoveUnavailable
         val weapon = fight.player.weaponType
+        val training = state.martialTraining
+        if (move.bookMoveStyle != null && move.id !in training.masteredBookMoves) return ActionRequirement.MoveUnavailable
         if ((move.unarmed && weapon != null) || (move.weapon != null && move.weapon != weapon)) {
             return ActionRequirement.CombatWeaponRequired(move.weapon)
         }
-        val training = state.martialTraining
-        for (required in move.requirements) {
+        val requirements = if (move.bookMoveStyle == BookMoveStyle.RETURN_EDGE) {
+            val required = move.requirements.firstOrNull { it.artId == content.basicWeaponArts[weapon] }
+                ?: return ActionRequirement.SwordOrSaberRequired
+            listOf(required)
+        } else move.requirements
+        for (required in requirements) {
             val name = arts.getValue(required.artId).name
             if (training.levelOf(required.artId) < required.level) {
                 return ActionRequirement.MartialLevelRequired(name, required.level)

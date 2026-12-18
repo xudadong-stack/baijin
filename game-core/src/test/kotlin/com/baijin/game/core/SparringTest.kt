@@ -211,6 +211,145 @@ class SparringTest {
     }
 
     @Test
+    fun normalAttacksResumeTheirOwnGroupOnEachSideAfterSwitchAndReload() {
+        val training = MartialTraining(content)
+        val unarmed = listOf("踏前半步，递出一拳", "收肘护身，挥拳打出", "脚下站稳，转身出拳")
+        var state = start()
+        var replies = 0
+        fun attack(weapon: WeaponType?, art: String?, line: Int) {
+            val lines = training.attackLines(art, weapon)
+            state = scripted(state.copy(player = state.player.copy(weaponType = weapon, attackLines = lines)),
+                0..99 to 99, 0..99 to 99)
+            val (hit, reply) = state.rounds.last().strikes
+            assertEquals("你${lines.ifEmpty { unarmed }[line]}。校场陪练侧身避过，未受伤（0 点伤害）。", hit.text)
+            assertTrue(reply.text.startsWith("校场陪练${unarmed[replies++ % 3]}。"))
+        }
+        attack(null, null, 0)
+        attack(null, "shouxian_palm", 0)
+        attack(null, "huichao_fist", 0)
+        for (weapon in WeaponType.entries) attack(weapon, null, 0)
+        state = Json.decodeFromString<SparringState>(Json.encodeToString(state))
+        attack(null, "shouxian_palm", 1)
+        attack(null, null, 1)
+        attack(null, "huichao_fist", 1)
+        for (weapon in WeaponType.entries) attack(weapon, null, 1)
+        attack(null, "shouxian_palm", 2)
+        attack(null, "shouxian_palm", 0)
+    }
+
+    @Test
+    fun d07FourUsesKeepTheSameRotationAcrossHitDodgeParryAndCriticalOrFullProtection() {
+        val initial = start()
+        val state = initial.copy(
+            player = initial.player.copy(attack = UnarmedAttack(9, 0, 0), attackLines = listOf(
+                "慢悠悠画了个圆，拳风忽至。", "垂下双袖，一道拳影从袖底浮起。", "双臂如抱满月，一拳随月而出。",
+            )),
+            opponent = initial.opponent.copy(health = 100, effectiveMaxHealth = 100, maxHealth = 100),
+            damageVariance = 0,
+        )
+        val hit = scripted(state, 0..99 to 50, 0..99 to 50, 0..9999 to 9999, 0..99 to 99)
+        val dodge = scripted(hit, 0..99 to 99, 0..99 to 99)
+        val parry = scripted(dodge, 0..99 to 50, 0..99 to 0, 0..99 to 99)
+        val critical = scripted(parry, 0..99 to 50, 0..99 to 50, 0..9999 to 0, 0..99 to 99)
+        assertEquals(listOf(
+            "你慢悠悠画了个圆，拳风忽至。校场陪练中招，受到 9 点伤害。",
+            "你垂下双袖，一道拳影从袖底浮起。校场陪练侧身避过，未受伤（0 点伤害）。",
+            "你双臂如抱满月，一拳随月而出。校场陪练抬手招架，挡住来招（0 点伤害）。",
+            "你慢悠悠画了个圆，拳风忽至。校场陪练中招，受到 14 点暴击伤害。",
+        ), critical.rounds.map { it.paragraphs().first().text })
+        assertEquals(listOf(91, 91, 91, 77), critical.rounds.map { it.paragraphs().first().targetHealth })
+        val protected = parry.copy(opponent = parry.opponent.copy(defense = parry.opponent.defense.copy(protection = 9)))
+        val blocked = scripted(protected, 0..99 to 50, 0..99 to 50, 0..99 to 99)
+        assertEquals("你慢悠悠画了个圆，拳风忽至。校场陪练的防护挡尽来招（0 点伤害）。",
+            blocked.rounds.last().paragraphs().first().text)
+        assertEquals(91, blocked.opponent.health)
+    }
+
+    @Test
+    fun everyConfiguredMoveRotatesByRecordAndSideAcrossInterleavedTurns() {
+        val moves = content.combatMoves + content.formalBattles.mapNotNull { it.opponent.move }
+        val initial = start()
+        for (move in moves.distinctBy { it.id }) {
+            val power = 4 * move.innerPowerCost
+            var state = initial.copy(
+                player = initial.player.copy(weaponType = move.weapon, innerPower = power, maxInnerPower = power),
+                opponent = initial.opponent.copy(weaponType = move.weapon, innerPower = power, maxInnerPower = power),
+            )
+            for (index in listOf(0, 1, 2, 0)) {
+                state = state.settleRound(1, CombatAction.Move(move.id), move, opponentMove = move) { it.last }
+                val paragraphs = state.rounds.last().paragraphs()
+                for (side in SparringSide.entries) {
+                    val own = paragraphs.filter { it.side == side }
+                    val actor = if (side == SparringSide.PLAYER) "你" else state.opponentName
+                    val nameSeparate = move.showOpening || move.effect != null
+                    val name = if (nameSeparate) "" else "【${move.name}】"
+                    assertEquals(move.name.takeIf { nameSeparate }, own.first().moveName)
+                    assertTrue(move.id, own.first().text.startsWith("$name$actor${move.lines[index].trimEnd('。')}。"))
+                    assertEquals(if (move.showOpening && move.effect == null) 2 else 1, own.size)
+                    assertEquals(if (side == SparringSide.PLAYER) state.player.innerPower else state.opponent.innerPower,
+                        own.first().actorInnerPower)
+                }
+                // Advance the other side's second action before reusing a defensive move.
+                state = scripted(state, 0..99 to 99, 0..99 to 99)
+                state = Json.decodeFromString<SparringState>(Json.encodeToString(state))
+            }
+            assertEquals(0, state.player.innerPower)
+            assertEquals(0, state.opponent.innerPower)
+        }
+    }
+
+    @Test
+    fun sameNameDoesNotMergeMoveIdsAndChangingWeaponsKeepsTheSameMove() {
+        val first = content.combatMoves.single { it.id == "tanbu_palm" }
+        val other = first.copy(id = "test_another_palm")
+        val initial = start()
+        val state = initial.settleRound(1, CombatAction.Move(first.id), first) { it.last }
+        val alternate = state.settleRound(2, CombatAction.Move(other.id), other) { it.last }
+        assertTrue(alternate.rounds.last().strikes.first().text.startsWith("【探步掌】你${other.lines.first()}。"))
+        val repeated = alternate.settleRound(3, CombatAction.Move(first.id), first) { it.last }
+        assertTrue(repeated.rounds.last().strikes.first().text.startsWith("【探步掌】你${first.lines[1]}。"))
+
+        val edge = content.combatMoves.single { it.id == "return_edge" }.copy(
+            showOpening = false, lines = listOf("去势忽折，一道寒光随身而返。", "身子一转，锋芒去而复来。", "似要收势，冷光却已回旋。"),
+        )
+        val saber = initial.copy(player = initial.player.copy(weaponType = WeaponType.SABER))
+        val used = saber.settleRound(1, CombatAction.Move(edge.id), edge) { it.last }
+        val sword = used.copy(player = used.player.copy(weaponType = WeaponType.SWORD))
+        val next = sword.settleRound(2, CombatAction.Move(edge.id), edge) { it.last }
+        assertEquals("【回锋】你身子一转，锋芒去而复来。校场陪练侧身避过，未受伤（0 点伤害）。",
+            next.rounds.last().paragraphs().first().text)
+    }
+
+    @Test
+    fun playerVictoryShowsOnlyTheOpponentsNaturallyExpiredEffectsAfterTheStrike() {
+        val initial = start()
+        val guard = content.combatMoves.single { it.id == "guard_stance" }
+        val step = content.combatMoves.single { it.id == "boat_step" }
+        val attack = content.combatMoves.single { it.id == "zhuanjiang_staff" }
+        val guardEffect = ActiveCombatEffect(guard.name, checkNotNull(guard.effect), 1)
+        val stepEffect = ActiveCombatEffect(step.name, checkNotNull(step.effect), 2)
+        val state = initial.copy(
+            player = initial.player.copy(weaponType = WeaponType.STAFF, effects = mapOf(guard.id to guardEffect)),
+            opponent = initial.opponent.copy(health = 1, effects = linkedMapOf(guard.id to guardEffect, step.id to stepEffect)),
+        )
+        val won = state.settleRound(1, CombatAction.Move(attack.id), attack, opponentMove = guard) { range ->
+            if (range == 0..99) 50 else range.last
+        }
+        val round = won.rounds.single()
+        assertEquals(SparringOutcome.VICTORY, won.outcome)
+        assertNull(round.opponentAction)
+        assertEquals(1, round.strikes.size)
+        assertEquals(0, round.strikes.single().defenderHealth)
+        assertEquals(listOf("校场陪练的守势结束。"), round.afterPlayer)
+        assertTrue(round.afterOpponent.isEmpty())
+        val (opening, result) = round.paragraphs()
+        assertEquals("转桨棍", opening.moveName)
+        assertTrue(opening.following.isEmpty())
+        assertEquals(0, result.targetHealth)
+        assertEquals(listOf("校场陪练的守势结束。", "校场陪练气血耗尽，你赢下这场切磋。"), result.following)
+    }
+
+    @Test
     fun committedRoundStateReplaysDeterministicallyAndLeavesExplorationFrozen() {
         val atPartner = atNpc(newCharacter(), partner).let {
             it.copy(gameTime = 11, hunger = 3, thirst = 5,
