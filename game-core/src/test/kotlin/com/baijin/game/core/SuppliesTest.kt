@@ -67,14 +67,14 @@ class SuppliesTest {
         }
     }
 
-    @Test fun suppliesRestoreNaturalRecoveryOnTheNextTimeBoundary() {
+    @Test fun suppliesAllowMeditationRecoveryAfterBothLimits() {
         val start = at("town_well").copy(gameTime = 48, hunger = 12, thirst = 10,
             inventory = mapOf("ration" to 1))
         val injured = start.copy(character = start.character.copy(health = 10, effectiveMaxHealth = 35, innerPower = 0))
         val supplied = change(change(injured, eat), GameAction.Drink)
         val recovered = change(supplied, GameAction.Meditate)
         assertEquals(14, recovered.character.health)
-        assertEquals(12, recovered.character.innerPower)
+        assertEquals(60, recovered.character.innerPower)
         assertEquals(52L, recovered.gameTime)
     }
 }

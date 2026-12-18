@@ -14,6 +14,7 @@ import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import com.baijin.game.core.Attribute
 import com.baijin.game.core.Gender
+import com.baijin.game.core.WeaponType
 import kotlin.math.roundToInt
 
 internal fun Context.dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
@@ -79,4 +80,12 @@ internal fun Attribute.label(): Int = when (this) {
 internal fun Gender.label(): Int = when (this) {
     Gender.MALE -> R.string.male
     Gender.FEMALE -> R.string.female
+}
+
+@StringRes
+internal fun WeaponType.label(): Int = when (this) {
+    WeaponType.SWORD -> R.string.combat_sword
+    WeaponType.SABER -> R.string.combat_saber
+    WeaponType.STAFF -> R.string.combat_staff
+    WeaponType.WHIP -> R.string.combat_whip
 }

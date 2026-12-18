@@ -1,8 +1,10 @@
 package com.baijin.game
 
 import com.baijin.game.core.ActionResult
+import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.GameEngine
 import com.baijin.game.core.GameState
+import com.baijin.game.core.HistoricalSparringSource
 import com.baijin.game.core.SavedSparring
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -42,10 +44,14 @@ internal object SaveSnapshot {
     @Serializable
     private data class LegacyLocation(val contentVersion: Int, val locationId: String)
 
+    data class Inspection(val result: ActionResult, val historicalRecovery: ActionResult.Display? = null)
+
     fun encode(state: GameState, sparring: SavedSparring? = null): String =
         Json.encodeToString(Snapshot(CURRENT_VERSION, state, sparring))
 
-    fun restore(json: String, engine: GameEngine): ActionResult {
+    fun restore(json: String, engine: GameEngine): ActionResult = inspect(json, engine).result
+
+    fun inspect(json: String, engine: GameEngine): Inspection {
         val snapshot = Json.parseToJsonElement(json) as? JsonObject
             ?: throw SerializationException("Expected a save object")
         val version = (snapshot["schemaVersion"] as? JsonPrimitive)
@@ -55,22 +61,40 @@ internal object SaveSnapshot {
 
         return when (version) {
             1 -> Json.decodeFromJsonElement(SnapshotV1.serializer(), snapshot).let { legacy ->
-                restoreLegacy(engine, legacy.contentVersion, legacy.locationId)
+                Inspection(restoreLegacy(engine, legacy.contentVersion, legacy.locationId))
             }
             2 -> Json.decodeFromJsonElement(SnapshotV2.serializer(), snapshot).state.let { legacy ->
-                restoreLegacy(engine, legacy.contentVersion, legacy.locationId)
+                Inspection(restoreLegacy(engine, legacy.contentVersion, legacy.locationId))
             }
             3, 4 -> Json.decodeFromJsonElement(ExplorationSnapshot.serializer(), snapshot).let { legacy ->
-                engine.restoreVersionOne(legacy.state)
+                Inspection(engine.restoreVersionOne(legacy.state))
             }
             5, 6, 7 -> Json.decodeFromJsonElement(ExplorationSnapshot.serializer(), snapshot).let { legacy ->
-                engine.restoreSavedGame(legacy.state)
+                Inspection(engine.restoreSavedGame(legacy.state))
             }
-            8, 9, 10, 11, CURRENT_VERSION -> Json.decodeFromJsonElement(Snapshot.serializer(), snapshot).let { current ->
-                engine.restoreSavedGame(current.state, current.sparring)
-            }
+            8, 9, 10, 11, CURRENT_VERSION ->
+                restoreBattleSnapshot(Json.decodeFromJsonElement(Snapshot.serializer(), snapshot), engine)
             else -> throw UnsupportedSaveVersion(version)
         }
+    }
+
+    private fun restoreBattleSnapshot(snapshot: Snapshot, engine: GameEngine): Inspection {
+        val battle = snapshot.sparring
+        val archivedOpening = battle?.takeIf {
+            snapshot.schemaVersion == 9 && snapshot.state.contentVersion == 3 && it.fight.encounterId == "opening_sparring"
+        }
+        if (archivedOpening != null &&
+            (archivedOpening.fight.formal || archivedOpening.fight.opponentId != "town_sparring_partner")
+        ) {
+            return Inspection(ActionResult.Blocked(ActionRequirement.InvalidSparring))
+        }
+        val identifiedBattle = archivedOpening?.copy(historicalSource = HistoricalSparringSource.V9_CONTENT_3_OPENING) ?: battle
+        val result = engine.restoreSavedGame(snapshot.state, identifiedBattle)
+        val recovery = if (identifiedBattle != null &&
+            (archivedOpening != null || (snapshot.schemaVersion == CURRENT_VERSION && snapshot.state.contentVersion == 5)) &&
+            result == ActionResult.Blocked(ActionRequirement.InvalidSparring)
+        ) engine.recoverBlockedHistoricalSparring(snapshot.state, identifiedBattle) else null
+        return Inspection(result, recovery)
     }
 
     private fun restoreLegacy(engine: GameEngine, contentVersion: Int, locationId: String): ActionResult =
