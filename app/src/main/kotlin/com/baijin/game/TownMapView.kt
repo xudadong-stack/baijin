@@ -2,10 +2,15 @@ package com.baijin.game
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
 import com.baijin.game.core.Direction
@@ -17,23 +22,31 @@ import com.baijin.game.core.NpcMarker
 import com.baijin.game.core.QuestStage
 import com.baijin.game.core.Tile
 import com.baijin.game.core.content.SceneDefinition
+import com.baijin.game.core.content.SceneryKind
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.sin
 
 internal class TownMapView(context: Context) : View(context) {
-    private val art = TownArtwork(context)
+    var onNpcTap: (String) -> Unit = {}
+    private val art by lazy { TownArtwork(context) }
     private val home by lazy { HomeArtwork(context) }
     private val life = TownLifeArtwork()
-    private val traveler by lazy { TravellerArtwork(context) }
+    val traveler by lazy { TravellerArtwork(context) }
+    private val landscape by lazy { checkNotNull(context.getDrawable(R.drawable.jade_landscape)) }
+    private val npcArtwork by lazy { TownNpcArtwork(context) }
     private val walk = WalkCycle()
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG)
     private val destination = RectF()
+    private val camera = Matrix()
     private val exitArrow = Path().apply {
-        moveTo(0f, -0.25f)
-        lineTo(0.19f, 0.10f)
-        lineTo(-0.19f, 0.10f)
-        close()
+        moveTo(-.082f, -.022f)
+        lineTo(0f, -.105f)
+        lineTo(.082f, -.022f)
+        moveTo(-.082f, .075f)
+        lineTo(0f, -.008f)
+        lineTo(.082f, .075f)
     }
     private val closedExit = Path().apply {
         addRoundRect(-.25f, -.06f, .25f, .039f, .025f, .025f, Path.Direction.CW)
@@ -43,9 +56,37 @@ internal class TownMapView(context: Context) : View(context) {
     private var board: PaintedMap? = null
     private var player: Tile? = null
     private var npcMarkers = emptyList<NpcMarker>()
+    private var npcSprites = emptyMap<String, TownArtwork.Sprite>()
+    private var nearbyNpcIds = emptyList<String>()
+    private var pressedNpcId: String? = null
+    var rightOverlayWidth: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+    var topControlsBottom: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+    private val npcTap = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(event: MotionEvent): Boolean {
+            pressedNpcId = npcAt(event)
+            return pressedNpcId != null
+        }
+
+        override fun onSingleTapUp(event: MotionEvent): Boolean =
+            pressedNpcId != null && npcAt(event) == pressedNpcId
+    })
     private var choreMarker: Pair<Tile, String>? = null
+    private var litterTile: Tile? = null
+    private var markProp = false
+    private val litter by lazy { BitmapFactory.decodeResource(resources, R.drawable.town_sweep_litter) }
     private var facing = Direction.SOUTH
     private var gender = Gender.MALE
+    private var posture = ExplorationPosture.STANDING
     private var equipped = emptyMap<EquipmentSlot, String>()
     private var playerX = 0f
     private var playerY = 0f
@@ -57,22 +98,94 @@ internal class TownMapView(context: Context) : View(context) {
 
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES }
 
-    fun show(state: GameState, exploration: Exploration) {
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val handled = npcTap.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            if (handled && event.actionMasked == MotionEvent.ACTION_UP) performClick()
+            pressedNpcId = null
+        }
+        return handled
+    }
+
+    override fun performClick(): Boolean {
+        val npcId = pressedNpcId ?: nearbyNpcIds.firstOrNull() ?: return super.performClick()
+        super.performClick()
+        onNpcTap(npcId)
+        return true
+    }
+
+    private fun npcAt(event: MotionEvent): String? = nearbyNpcIds.firstOrNull { id ->
+        val bounds = npcAnchor(id)?.bounds ?: return@firstOrNull false
+        // Include the foot marker just below the portrait.
+        bounds.bottom += context.dp(4)
+        bounds.contains(event.rawX.toInt(), event.rawY.toInt())
+    }
+
+    data class NpcAnchor(val bounds: Rect, val playerX: Float)
+
+    fun finishStep() {
+        if (animator?.isRunning == true) player?.let { positionPlayer(it, smooth = false) }
+    }
+
+    fun npcAnchor(npcId: String): NpcAnchor? {
+        val map = board ?: return null
+        val marker = npcMarkers.firstOrNull { it.id == npcId } ?: return null
+        if (width == 0 || height == 0) return null
+        val figure = npcSprites[npcId]
+        val centerX = figure?.centerX ?: marker.tile.x + .5f
+        val feetY = figure?.feetY ?: marker.tile.y + .6f
+        val spriteWidth = figure?.width ?: .6f
+        val spriteHeight = figure?.height ?: .8f
+        val scale = configureCamera(map)
+        val artwork = map.blender
+        val bounds = if (artwork == null) {
+            RectF(centerX - spriteWidth / 2, feetY - spriteHeight, centerX + spriteWidth / 2, feetY)
+        } else {
+            val foot = artwork.feet(centerX, feetY)
+            val cell = artwork.tilePixels * blenderCharacterScale(artwork, map.scene.indoors, scale)
+            val halfWidth = spriteWidth * cell / 2
+            RectF(foot.x - halfWidth, foot.y - spriteHeight * cell * DEPTH, foot.x + halfWidth, foot.y)
+        }
+        camera.mapRect(bounds)
+        val playerPosition = floatArrayOf(artwork?.feet(playerX, playerY - .19f)?.x ?: playerX, 0f)
+        camera.mapPoints(playerPosition)
+        val origin = IntArray(2).also(::getLocationOnScreen)
+        bounds.offset(origin[0].toFloat(), origin[1].toFloat())
+        return NpcAnchor(Rect().also(bounds::roundOut), playerPosition[0] + origin[0])
+    }
+
+    fun show(state: GameState, exploration: Exploration, nextPosture: ExplorationPosture, working: Direction? = null) {
+        val direction = working ?: state.facing
         val next = state.position.tile
         val previous = player
+        val previousArtwork = board?.blender
         val changedScene = board?.scene !== exploration.scene
-        if (changedScene) {
-            board = paintMap(exploration.scene)
+        nearbyNpcIds = exploration.npcMarkers.filter { next.isAdjacentTo(it.tile) }
+            .map { it.id }.sortedByDescending { it == exploration.dialogue?.npc?.id }
+        isClickable = nearbyNpcIds.isNotEmpty()
+        if (changedScene || npcMarkers != exploration.npcMarkers) {
             npcMarkers = exploration.npcMarkers
+            npcSprites = npcArtwork.residents(npcMarkers, DEPTH)
+            board = paintMap(exploration.scene, npcSprites.values.toList())
+            invalidate()
         }
         val chore = exploration.quests.firstNotNullOfOrNull { quest ->
             val objective = quest.objective
-            if (quest.round?.stage == QuestStage.IN_PROGRESS && objective?.locationId != null) {
-                exploration.locations.firstOrNull { it.id == objective.locationId }?.tile?.let { it to objective.actionLabel }
-            } else null
+            if (quest.round?.stage != QuestStage.IN_PROGRESS || objective?.locationId == null) return@firstNotNullOfOrNull null
+            val site = exploration.locations.firstOrNull { it.id == objective.locationId } ?: return@firstNotNullOfOrNull null
+            when {
+                objective.housework != null -> site.objectTile?.let { it to objective.actionLabel }
+                !quest.canCompleteHere -> site.tile to objective.actionLabel
+                else -> null
+            }
         }
-        if (choreMarker != chore) {
-            choreMarker = chore
+        litterTile = chore?.first?.takeIf { tile ->
+            exploration.scene.scenery.any { it.kind == SceneryKind.SWEEPING && tile in it.footprint }
+        }
+        markProp = chore != null && exploration.locations.any { it.objectTile == chore.first }
+        val marker = chore.takeIf { working == null }
+        if (choreMarker != marker) {
+            choreMarker = marker
             invalidate()
         }
         updateAmbience()
@@ -80,16 +193,30 @@ internal class TownMapView(context: Context) : View(context) {
             equipped = state.equipped
             invalidate()
         }
-        if (!changedScene && previous == next && facing == state.facing && gender == state.character.gender) return
+        if (!changedScene && previous == next && facing == direction &&
+            gender == state.character.gender && posture == nextPosture
+        ) return
 
-        facing = state.facing
+        facing = direction
         gender = state.character.gender
+        posture = nextPosture
         player = next
-        contentDescription = context.getString(
+        val location = context.getString(
             R.string.map_position, exploration.scene.name, exploration.locationName, next.x, next.y,
         )
+        contentDescription = if (posture == ExplorationPosture.CROSS_LEGGED) {
+            context.getString(R.string.map_cross_legged, location)
+        } else location
+        val streetOffset = if (changedScene && previousArtwork != null) {
+            board?.blender?.offsetFrom(previousArtwork)
+        } else null
+        if (streetOffset != null) {
+            playerX += streetOffset.x
+            playerY += streetOffset.y
+        }
         val stepped = previous != null && abs(next.x - previous.x) + abs(next.y - previous.y) == 1
-        positionPlayer(next, smooth = !changedScene && stepped && isAttachedToWindow && ValueAnimator.areAnimatorsEnabled())
+        val smooth = streetOffset != null || (!changedScene && stepped)
+        positionPlayer(next, smooth = smooth && isAttachedToWindow && ValueAnimator.areAnimatorsEnabled())
     }
 
     override fun onDetachedFromWindow() {
@@ -137,12 +264,20 @@ internal class TownMapView(context: Context) : View(context) {
         }
     }
 
-    override fun onDraw(canvas: Canvas) {
-        val map = board ?: return
+    private fun configureCamera(map: PaintedMap): Float {
         val scene = map.scene
         val indoors = scene.indoors
-        val playerScale = if (scene.id == HomeArtwork.SCENE_ID) 1.45f else 1f
-        val topInset = if (indoors) context.dp(48).coerceAtMost(height / 4) else 0
+        val topInset = if (indoors) maxOf(context.dp(48), topControlsBottom).coerceAtMost(height / 4) else 0
+        map.blender?.let { artwork ->
+            if (indoors) return artwork.setRoomCamera(camera, width, height, topInset)
+            val npcHeadY = nearbyNpcIds.mapNotNull(npcSprites::get).minOfOrNull { figure ->
+                val foot = artwork.feet(figure.centerX, figure.feetY)
+                foot.y - checkNotNull(figure.height) * DEPTH * artwork.tilePixels
+            }
+            val controlsInset = (topControlsBottom + context.dp(20)).coerceAtMost(height / 2)
+            return artwork.setStreetCamera(camera, artwork.feet(playerX, playerY - .19f), width, height,
+                streetCell(), npcHeadY, controlsInset, rightOverlayWidth, context.dp(124))
+        }
         val mapHeight = height - topInset
         val cell = if (indoors) {
             minOf(width / (scene.width + 3f), mapHeight / ((scene.height + 1.10f) * DEPTH))
@@ -150,11 +285,27 @@ internal class TownMapView(context: Context) : View(context) {
             maxOf(context.dp(56).toFloat(), width / (scene.width + 2f), height / (scene.height * DEPTH + 2f))
         }
         val row = cell * DEPTH
-        val left = cameraOrigin(playerX, width / cell, scene.width)
+        val left = cameraOrigin(playerX + rightOverlayWidth * .5f / cell, width / cell, scene.width)
         val top = cameraOrigin(playerY, mapHeight / row, scene.height) - topInset / row
+        camera.setScale(cell, row)
+        camera.preTranslate(-left, -top)
+        return cell
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val map = board ?: return
+        val scale = configureCamera(map)
+        map.blender?.let {
+            drawBlender(canvas, map, it, scale)
+            return
+        }
+        val scene = map.scene
+        val indoors = scene.indoors
+        val playerScale = if (scene.id == HomeArtwork.SCENE_ID) 1.45f else 1f
+        val cell = scale
+        val row = cell * DEPTH
         canvas.save()
-        canvas.scale(cell, row)
-        canvas.translate(-left, -top)
+        canvas.concat(camera)
 
         if (indoors) {
             home.drawRoom(canvas, scene)
@@ -179,8 +330,7 @@ internal class TownMapView(context: Context) : View(context) {
                 ink.color = CLOSED_EXIT_INK
                 canvas.drawPath(closedExit, ink)
             } else {
-                ink.color = if (indoors) HOME_EXIT_INK else EXIT_INK
-                canvas.drawPath(exitArrow, ink)
+                drawExit(canvas)
             }
             canvas.restore()
         }
@@ -201,15 +351,150 @@ internal class TownMapView(context: Context) : View(context) {
             drawSprite(canvas, sprite)
         }
         if (!playerDrawn) drawPlayer(canvas, indoors, playerScale)
-        npcMarkers.forEach { marker ->
-            ink.color = 0xFF43695C.toInt()
-            canvas.drawOval(marker.serviceTile.x + .37f, marker.serviceTile.y + .72f,
-                marker.serviceTile.x + .63f, marker.serviceTile.y + .85f, ink)
-            drawLabel(canvas, marker.tile.x + .5f, marker.tile.y + .24f, marker.name, cell, row)
-        }
         choreMarker?.let { (tile, label) ->
             drawLabel(canvas, tile.x + .5f, tile.y + .9f, label, cell, row)
         }
+        canvas.restore()
+    }
+
+    private fun drawExit(canvas: Canvas) {
+        ink.color = 0xDB132C2A.toInt()
+        canvas.drawCircle(0f, 0f, .195f, ink)
+        ink.style = Paint.Style.STROKE
+        ink.strokeWidth = .016f
+        ink.color = GOLD
+        canvas.drawCircle(0f, 0f, .195f, ink)
+        ink.strokeWidth = .03f
+        canvas.drawPath(exitArrow, ink)
+        ink.style = Paint.Style.FILL
+    }
+
+    private fun drawBlender(canvas: Canvas, map: PaintedMap, artwork: BlenderTownArtwork, screenScale: Float) {
+        val indoors = map.scene.indoors
+        val feetY = playerY - .19f
+        val player = artwork.feet(playerX, feetY)
+        val cell = artwork.tilePixels
+        canvas.save()
+        if (indoors) {
+            val backdrop = landscape
+            backdrop.setBounds(0, 0, width, height)
+            backdrop.draw(canvas)
+        }
+        canvas.concat(camera)
+        // Indoor maps fit the room. Characters keep their street height at the same screen size.
+        val characterScale = blenderCharacterScale(artwork, indoors, screenScale)
+        artwork.draw(canvas, bitmapPaint)
+        litterTile?.let { tile ->
+            val at = artwork.project(tile.x + .5f, tile.y + .5f)
+            val radius = artwork.tilePixels * .625f
+            destination.set(at.x - radius, at.y - radius, at.x + radius, at.y + radius)
+            canvas.drawBitmap(litter, null, destination, bitmapPaint)
+        }
+        if (!indoors) {
+            canvas.save()
+            canvas.concat(artwork.waterMatrix)
+            life.water(canvas, map.scene, ambientPhase, artwork::waterRippleVisible)
+            canvas.restore()
+        }
+
+        map.scenery.forEach { sprite ->
+            if (sprite.feetY < feetY) drawBlenderDetail(canvas, artwork, sprite, characterScale)
+        }
+
+        map.scene.exits.forEach { exit ->
+            val step = exit.direction
+            val tile = exit.tile
+            val doorway = !indoors && exit.onEntry && tile.x in 1 until map.scene.width - 1 &&
+                tile.y in 1 until map.scene.height - 1
+            val setback = if (doorway) .52f else 0f
+            val x = tile.x + .5f - step.dx * setback
+            val y = tile.y + .5f - step.dy * setback
+            val at = artwork.feet(x, y)
+            val toward = artwork.project(x + step.dx, y + step.dy)
+            val angle = Math.toDegrees(atan2(
+                (toward.y - at.y).toDouble(), (toward.x - at.x).toDouble(),
+            )).toFloat() + 90f
+            canvas.save()
+            canvas.translate(at.x, at.y)
+            canvas.scale(cell, cell)
+            if (exit.id == "wharf_fields" || exit.id == "wharf_pavilion" || exit.id == "herbs_south") {
+                // These three crossings have a dark, tile-sized opening in the baked scenery.
+                val half = (artwork.project(x, y + 1).y - artwork.project(x, y).y) / (2 * cell)
+                ink.color = 0xFF22483E.toInt()
+                canvas.drawRect(-.51f, -half - .01f, .51f, half + .01f, ink)
+                ink.style = Paint.Style.STROKE
+                ink.color = GOLD
+                ink.strokeWidth = .015f
+                canvas.drawRoundRect(-.46f, .04f - half, .46f, half - .04f, .06f, .06f, ink)
+                ink.style = Paint.Style.FILL
+            }
+            canvas.rotate(angle)
+            if (exit.destinationExitId == null) {
+                ink.color = CLOSED_EXIT_INK
+                canvas.drawPath(closedExit, ink)
+            } else {
+                drawExit(canvas)
+            }
+            canvas.restore()
+        }
+
+        val playerScale = characterScale * BLENDER_PLAYER_SCALE
+        artwork.drawTraveller(canvas, player, playerScale) {
+            canvas.save()
+            canvas.translate(player.x, player.y)
+            canvas.scale(cell, cell * DEPTH)
+            drawPlayer(canvas, indoors, playerScale, x = 0f, y = 0f)
+            canvas.restore()
+        }
+        map.scenery.forEach { sprite ->
+            if (sprite.feetY >= feetY) drawBlenderDetail(canvas, artwork, sprite, characterScale)
+        }
+
+        choreMarker?.let { (tile, label) ->
+            val offset = when {
+                !markProp -> .63f
+                this.player?.let { it.x == tile.x && it.y == tile.y - 1 } == true -> 1.27f
+                else -> -.23f
+            }
+            val at = artwork.feet(tile.x + .5f, tile.y + offset)
+            drawLabel(canvas, at.x, at.y, label, screenScale, screenScale)
+        }
+        canvas.restore()
+    }
+
+    private fun streetCell(): Float = BlenderTownArtwork.streetCellSize(width, height, context.dp(56).toFloat())
+
+    private fun blenderCharacterScale(artwork: BlenderTownArtwork, indoors: Boolean, screenScale: Float): Float =
+        if (indoors) streetCell() / (artwork.tilePixels * screenScale) else 1f
+
+    private fun drawBlenderDetail(
+        canvas: Canvas, artwork: BlenderTownArtwork, sprite: TownArtwork.Sprite, characterScale: Float,
+    ) {
+        if (sprite.character) {
+            val foot = artwork.feet(sprite.centerX, sprite.feetY)
+            val cell = artwork.tilePixels * characterScale
+            artwork.drawTraveller(canvas, foot, characterScale) {
+                ink.color = SCENERY_SHADOW
+                canvas.drawOval(
+                    foot.x - sprite.width * cell * .36f, foot.y - cell * .045f,
+                    foot.x + sprite.width * cell * .36f, foot.y + cell * .045f, ink,
+                )
+                canvas.save()
+                canvas.translate(foot.x, foot.y)
+                canvas.scale(cell, cell * DEPTH)
+                canvas.translate(-sprite.centerX, -sprite.feetY)
+                drawSprite(canvas, sprite)
+                canvas.restore()
+            }
+            return
+        }
+        val position = artwork.project(sprite.centerX, sprite.feetY, .03f)
+        val cell = artwork.tilePixels
+        canvas.save()
+        canvas.translate(position.x, position.y)
+        canvas.scale(cell, cell * DEPTH)
+        canvas.translate(-sprite.centerX, -sprite.feetY)
+        drawSprite(canvas, sprite)
         canvas.restore()
     }
 
@@ -243,7 +528,13 @@ internal class TownMapView(context: Context) : View(context) {
         }
     }
 
-    private fun paintMap(scene: SceneDefinition): PaintedMap {
+    private fun paintMap(scene: SceneDefinition, residents: List<TownArtwork.Sprite>): PaintedMap {
+        fun withResidents(scenery: List<TownArtwork.Sprite>) = (
+            scenery.filterNot { it.detail == SceneryKind.GRANNY && "sample_granny" in npcSprites } + residents
+        ).sortedBy(TownArtwork.Sprite::depth)
+        BlenderTownArtwork.load(context, scene, board?.blender)?.let { artwork ->
+            return PaintedMap(scene, Path(), Path(), emptyList(), withResidents(art.ambientScenery(scene)), artwork)
+        }
         val paved = Path()
         if (!scene.indoors) scene.terrain.forEachIndexed { y, row -> row.forEachIndexed { x, tile ->
             if (tile == 'r') {
@@ -254,7 +545,7 @@ internal class TownMapView(context: Context) : View(context) {
                 }
             }
         } }
-        return PaintedMap(scene, paved, waterPath(scene), art.groundCover(scene), art.scenery(scene))
+        return PaintedMap(scene, paved, waterPath(scene), art.groundCover(scene), withResidents(art.scenery(scene)))
     }
 
     private fun addStreetPaving(paved: Path, scene: SceneDefinition, x: Int, y: Int) {
@@ -363,20 +654,27 @@ internal class TownMapView(context: Context) : View(context) {
         }
     }
 
-    private fun drawPlayer(canvas: Canvas, indoors: Boolean, scale: Float) {
-        val x = playerX
-        val y = playerY
+    private fun drawPlayer(canvas: Canvas, indoors: Boolean, scale: Float, x: Float = playerX, y: Float = playerY) {
+        val footprint = if (posture == ExplorationPosture.CROSS_LEGGED) 1.55f * scale else scale
         ink.color = PLAYER_SHADOW
-        canvas.drawOval(x - 0.18f * scale, y - 0.058f * scale, x + 0.18f * scale, y + 0.065f * scale, ink)
+        canvas.drawOval(x - 0.18f * footprint, y - 0.058f * footprint,
+            x + 0.18f * footprint, y + 0.065f * footprint, ink)
         ink.color = if (indoors) HOME_PLAYER_OUTLINE else PLAYER_OUTLINE
         ink.style = Paint.Style.STROKE
         ink.strokeWidth = (if (indoors) 0.014f else 0.027f) * scale
-        canvas.drawOval(x - 0.19f * scale, y - 0.063f * scale, x + 0.19f * scale, y + 0.071f * scale, ink)
+        canvas.drawOval(x - 0.19f * footprint, y - 0.063f * footprint,
+            x + 0.19f * footprint, y + 0.071f * footprint, ink)
         ink.style = Paint.Style.FILL
-        traveler.draw(canvas, gender, facing, walk.frame, x, y - lift, PLAYER_HEIGHT * scale, DEPTH, bitmapPaint, equipped)
+        traveler.draw(canvas, gender, facing, walk.frame,
+            x, y - lift, PLAYER_HEIGHT * scale, DEPTH, bitmapPaint, equipped, posture)
     }
 
     private fun drawSprite(canvas: Canvas, sprite: TownArtwork.Sprite) {
+        if (sprite.character) {
+            ink.color = 0xFF43695C.toInt()
+            canvas.drawOval(sprite.centerX - .15f, sprite.feetY - .05f / DEPTH,
+                sprite.centerX + .15f, sprite.feetY + .05f / DEPTH, ink)
+        }
         val width = sprite.width
         val height = sprite.height ?: sprite.image?.let { width * it.height / it.width / DEPTH } ?: 1f
         destination.set(sprite.centerX - width / 2f, sprite.feetY - height, sprite.centerX + width / 2f, sprite.feetY)
@@ -392,9 +690,19 @@ internal class TownMapView(context: Context) : View(context) {
         canvas.scale(1f / cell, 1f / row)
         ink.textAlign = Paint.Align.CENTER
         ink.textSize = context.dp(12).toFloat()
-        ink.style = Paint.Style.STROKE; ink.strokeWidth = context.dp(3).toFloat()
-        ink.color = 0xFFF1E4CD.toInt(); canvas.drawText(label, 0f, 0f, ink)
-        ink.style = Paint.Style.FILL; ink.color = 0xFF344945.toInt(); canvas.drawText(label, 0f, 0f, ink)
+        val pad = context.dp(4).toFloat()
+        val half = ink.measureText(label) / 2 + 1.6f * pad
+        val top = ink.ascent() - pad
+        val bottom = ink.descent() + pad
+        ink.color = 0xE5132C2A.toInt()
+        canvas.drawRoundRect(-half, top, half, bottom, pad, pad, ink)
+        ink.style = Paint.Style.STROKE
+        ink.strokeWidth = maxOf(1f, pad / 5)
+        ink.color = GOLD
+        canvas.drawRoundRect(-half, top, half, bottom, pad, pad, ink)
+        ink.style = Paint.Style.FILL
+        ink.color = IVORY
+        canvas.drawText(label, 0f, 0f, ink)
         canvas.restore()
     }
 
@@ -407,15 +715,15 @@ internal class TownMapView(context: Context) : View(context) {
         val water: Path,
         val groundCover: List<TownArtwork.Sprite>,
         val scenery: List<TownArtwork.Sprite>,
+        val blender: BlenderTownArtwork? = null,
     )
 
     private companion object {
         const val DEPTH = 0.77f
         // Match the height of ordinary town doors in screen space.
         const val PLAYER_HEIGHT = 0.70f
-        val EXIT_INK = 0xE63F6057.toInt()
+        const val BLENDER_PLAYER_SCALE = 1.08f
         val CLOSED_EXIT_INK = 0xFF725C46.toInt()
-        val HOME_EXIT_INK = 0xFFEAD9AA.toInt()
         val SCENERY_SHADOW = 0x183E4636
         val PLAYER_SHADOW = 0x80605B49.toInt()
         val PLAYER_OUTLINE = 0xFAE9F2D5.toInt()
