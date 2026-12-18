@@ -52,6 +52,15 @@
                 android:minHeight="48dp"
                 android:text="@string/continue_game" />
 
+            <Button
+                android:id="@+id/restore_historical_battle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:text="@string/restore_historical_battle"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/startup_status"
                 android:layout_width="wrap_content"

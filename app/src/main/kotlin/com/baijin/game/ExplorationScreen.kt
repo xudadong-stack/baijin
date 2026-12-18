@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -16,9 +17,33 @@ import android.widget.LinearLayout.LayoutParams
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.Attribute
 import com.baijin.game.core.Direction
+import com.baijin.game.core.Ending
+import com.baijin.game.core.FinaleProgress
+import com.baijin.game.core.FinaleSite
+import com.baijin.game.core.FinaleView
 import com.baijin.game.core.GameAction
+import com.baijin.game.core.GateChoice
+import com.baijin.game.core.SealActivity
+import com.baijin.game.core.content.LandmarkKind
+
+internal fun Context.gateChoiceText(choice: GateChoice): String = getString(when (choice) {
+    GateChoice.PUBLISH_RECORD -> R.string.finale_publish
+    GateChoice.SEAL_NAMES -> R.string.finale_seal_names
+})
+
+internal fun Context.endingText(progress: FinaleProgress): String? {
+    val text = getString(when (progress.ending) {
+        Ending.PUBLIC_RECORD -> R.string.finale_ending_public
+        Ending.RESTITUTION -> R.string.finale_ending_restitution
+        Ending.GATE_ARCHIVE -> R.string.finale_ending_archive
+        null -> return null
+    })
+    val time = progress.firstWinGameTime ?: return text
+    return "$text\n${getString(R.string.finale_first_win_time, time)}"
+}
 
 internal class ExplorationScreen(private val context: Context, private val session: GameSession) {
     val view = FrameLayout(context)
@@ -62,14 +87,9 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         setOnClickListener { session.retrySave() }
     }
     private val feedback = feedback()
-    private val questDialogs = QuestDialogs(context, session)
-    private val talk = context.gameButton(R.string.talk, primary = true).apply { id = R.id.talk_to_npc }
+    private val questDialogs = QuestDialogs(context, session, map, joystick)
     private val work = context.gameButton(R.string.housework, primary = true).apply { id = R.id.do_housework }
     private val drawWater = context.gameButton(R.string.housework, primary = true).apply { id = R.id.draw_water }
-    private val interaction = context.column().apply {
-        addView(talk, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        addView(work, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    }
     private val drink = context.gameButton(R.string.drink_water, primary = true).apply {
         id = R.id.drink_water
         setOnClickListener { releaseMovement(); session.drink() }
@@ -100,6 +120,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
     private val townPanel = sidePanel()
     private var sceneId: String? = null
     private var characterDialog: AlertDialog? = null
+    private var updateCharacterDialog: ((SaveSlot.ReadResult.Available, Boolean) -> Unit)? = null
     private val inventoryDialog = InventoryDialog(context, session)
 
     init {
@@ -118,7 +139,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 marginStart = context.dp(12)
                 bottomMargin = context.dp(12)
             })
-            addView(interaction, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+            addView(work, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
                 marginEnd = context.dp(12)
                 bottomMargin = context.dp(68)
             })
@@ -136,7 +157,8 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         })
     }
 
-    fun render(game: SaveSlot.ReadResult.Available, locked: Boolean, message: String?, canRetry: Boolean) {
+    fun render(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture, locked: Boolean,
+               message: String?, canRetry: Boolean) {
         val scene = game.exploration.scene
         if (sceneId != scene.id) {
             releaseMovement()
@@ -159,7 +181,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 feedback.layoutParams = it
             }
         }
-        map.show(game.state, game.exploration)
+        map.show(game.state, game.exploration, posture)
         location.text = game.exploration.locationName
         val state = game.state
         val player = state.character
@@ -179,12 +201,38 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         joystick.isEnabled = !canRetry
         homeCharacter.isEnabled = !locked
         homeMenu.isEnabled = !locked
-        listOf(homeBag, homeQuests, homeMartialArts, talk, work, drink, drawWater).forEach { it.isEnabled = !locked }
-        val npc = game.exploration.dialogue?.npc
-        talk.visibility = if (npc != null) View.VISIBLE else View.GONE
-        if (npc != null) talk.text = context.getString(R.string.talk_to_npc, npc.name)
+        listOf(homeBag, homeQuests, homeMartialArts, work, drink, drawWater).forEach { it.isEnabled = !locked }
         work.visibility = View.GONE
         drawWater.visibility = View.GONE
+        game.exploration.gathering?.let { gathering ->
+            work.text = when {
+                gathering.remainingTime > 0 -> context.getString(R.string.gathering_rest, gathering.remainingTime)
+                gathering.kind == LandmarkKind.FISHING -> context.getString(R.string.fishing)
+                else -> context.getString(R.string.gather_herbs)
+            }
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); session.play(GameAction.Gather()) }
+        }
+        game.exploration.sealTrials?.activity?.let { activity ->
+            work.setText(if (activity == SealActivity.VERIFY) R.string.seal_verify else R.string.seal_clue)
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); session.play(GameAction.ActAtSealSite(activity)) }
+        }
+        game.exploration.hiddenBook?.let { book ->
+            if (book.requirement != ActionRequirement.BookAlreadyTaken) {
+                work.setText(R.string.study_take_book)
+                work.visibility = View.VISIBLE
+                work.setOnClickListener { releaseMovement(); session.play(GameAction.TakeHiddenBook(book.itemId)) }
+            }
+        }
+        game.exploration.finale?.takeIf { it.site != null }?.let { finale ->
+            work.setText(when (finale.site) {
+                FinaleSite.CHOICE -> R.string.finale_choice
+                else -> if (finale.progress.ending == null) R.string.finale_begin else R.string.finale_ending
+            })
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); showFinale(finale) }
+        }
         game.exploration.quests.firstOrNull { it.canCompleteHere && it.objective?.locationId != null }
             ?.let { quest ->
                 val objective = checkNotNull(quest.objective)
@@ -205,22 +253,87 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 drawWater.layoutParams = it
             }
         }
-        homeCharacter.setOnClickListener { showCharacter(game) }
+        homeCharacter.setOnClickListener { showCharacter(game, posture) }
         homeBag.setOnClickListener { releaseMovement(); inventoryDialog.show(game, view) }
-        talk.setOnClickListener { releaseMovement(); questDialogs.talk(game) }
         homeQuests.setOnClickListener { releaseMovement(); questDialogs.log(game) }
         homeMartialArts.setOnClickListener { releaseMovement(); questDialogs.martialArts(game) }
         if (canRetry) {
+            characterDialog?.dismiss()
             inventoryDialog.dismiss()
             questDialogs.dismiss()
         }
+        updateCharacterDialog?.invoke(game, locked)
         inventoryDialog.render(game, locked, message)
-        questDialogs.render(game, locked, message)
+        questDialogs.render(game, locked, if (!locked || canRetry) message else null)
+    }
+
+    fun handleInteractionKey(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) return false
+        if (!view.hasWindowFocus()) return false
+        val game = (session.screen as? GameSession.Screen.Exploring)?.game ?: return false
+        val sealActivity = game.exploration.sealTrials?.activity
+        val book = game.exploration.hiddenBook?.takeUnless { it.requirement == ActionRequirement.BookAlreadyTaken }
+        val finale = game.exploration.finale?.takeIf { it.site != null }
+        if (game.exploration.dialogue == null && game.exploration.gathering == null && sealActivity == null && book == null && finale == null) return false
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            releaseMovement()
+            map.finishStep()
+            when {
+                game.exploration.dialogue != null -> questDialogs.interact(game)
+                finale != null -> showFinale(finale)
+                sealActivity != null -> session.play(GameAction.ActAtSealSite(sealActivity))
+                book != null -> session.play(GameAction.TakeHiddenBook(book.itemId))
+                else -> session.play(GameAction.Gather())
+            }
+        }
+        return true
+    }
+
+    private fun showFinale(finale: FinaleView) {
+        when (finale.site) {
+            FinaleSite.CHOICE -> {
+                val recorded = finale.progress.choice
+                val builder = AlertDialog.Builder(context).setTitle(R.string.finale_choice_title)
+                if (recorded != null) {
+                    builder.setMessage(context.getString(R.string.finale_choice_recorded, context.gateChoiceText(recorded)))
+                        .setPositiveButton(R.string.close, null).show()
+                    return
+                }
+                val options = GateChoice.entries
+                var checked = -1
+                val dialog = builder.setTitle(R.string.finale_choice_prompt)
+                    .setSingleChoiceItems(options.map(context::gateChoiceText).toTypedArray(), checked) { dialog, which ->
+                        checked = which
+                        (dialog as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                    }
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.combat_confirm) { _, _ ->
+                        options.getOrNull(checked)?.let { session.play(GameAction.ChooseAtGate(it)) }
+                    }.show()
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+            }
+            FinaleSite.ARENA -> {
+                val ending = context.endingText(finale.progress)
+                val builder = AlertDialog.Builder(context)
+                if (ending != null) {
+                    builder.setTitle(R.string.finale_ending).setMessage(ending)
+                        .setPositiveButton(R.string.close, null).show()
+                } else {
+                    builder.setTitle(R.string.finale_begin).setMessage(R.string.finale_monk_challenge)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.combat_confirm) { _, _ ->
+                            session.play(GameAction.BeginFormalBattle(finale.encounterId))
+                        }.show()
+                }
+            }
+            null -> Unit
+        }
     }
 
     fun dismissDialog() {
         characterDialog?.dismiss()
         characterDialog = null
+        updateCharacterDialog = null
         inventoryDialog.dismiss()
         questDialogs.dismiss()
     }
@@ -291,56 +404,143 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         return Meter(section, value, progress)
     }
 
-    private fun showCharacter(game: SaveSlot.ReadResult.Available) {
+    private fun showCharacter(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture) {
         if (characterDialog?.isShowing == true) return
         releaseMovement()
         val player = game.state.character
+        val vitals = context.gameText(14f)
+        val needs = context.gameText(14f)
+        val progress = context.gameText(14f)
+        val meditationText = context.gameText(14f, R.color.muted_ink)
+        val ageText = context.gameText(15f)
+        val attributeTexts = Attribute.entries.associateWith { context.gameText(16f) }
+        val appearanceTitle = context.gameText(16f).apply { setText(R.string.appearance) }
+        val appearanceText = context.gameText(16f)
+        val seniorText = context.gameText(14f).apply { setText(R.string.character_senior_appearance) }
+        val heal = context.gameButton(R.string.inner_healing).apply {
+            setOnClickListener {
+                val active = session.screen as? GameSession.Screen.Exploring ?: return@setOnClickListener
+                val view = active.game.exploration.innerHealing ?: return@setOnClickListener
+                val dialog = AlertDialog.Builder(context).setTitle(R.string.inner_healing)
+                    .setNegativeButton(R.string.cancel, null)
+                val requirement = view.requirement
+                if (requirement != null) {
+                    dialog.setMessage(context.requirementText(requirement))
+                } else {
+                    dialog.setMessage(context.getString(R.string.inner_healing_preview,
+                        view.innerPowerCost, view.duration, view.repair,
+                        view.effectiveMaxHealthBefore, view.effectiveMaxHealthBefore + view.repair))
+                    dialog.setPositiveButton(R.string.combat_confirm) { _, _ ->
+                        session.play(GameAction.HealWounds)
+                        characterDialog?.dismiss()
+                    }
+                }
+                dialog.show()
+            }
+        }
+        val recover = context.gameButton(R.string.meditation_recover_series).apply {
+            setOnClickListener { session.startMeditationSeries(cultivate = false) { characterDialog?.isShowing == true } }
+        }
+        val cultivate = context.gameButton(R.string.meditation_cultivate_series).apply {
+            setOnClickListener { session.startMeditationSeries(cultivate = true) { characterDialog?.isShowing == true } }
+        }
+        val stop = context.gameButton(R.string.study_stop_series).apply {
+            setOnClickListener { session.stopStudySeries(redraw = true) }
+        }
         val page = context.column().apply {
             setPadding(context.dp(24), context.dp(8), context.dp(24), context.dp(12))
+            addView(vitals)
+            addView(heal)
+            addView(meditationText, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = context.dp(10) })
             addView(context.gameText(15f).apply {
                 text = context.getString(R.string.sex_value, context.getString(player.gender.label()))
             })
+            addView(ageText)
             Attribute.entries.chunked(2).forEach { attributes ->
                 val row = LinearLayout(context)
                 attributes.forEach { attribute ->
-                    row.addView(context.gameText(16f).apply {
-                        text = context.getString(R.string.attribute_value, context.getString(attribute.label()), player.attributes[attribute])
-                    }, LayoutParams(0, WRAP_CONTENT, 1f))
+                    row.addView(attributeTexts.getValue(attribute), LayoutParams(0, WRAP_CONTENT, 1f))
                 }
                 addView(row, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(5) })
             }
-            addView(context.gameText(16f).apply { setText(R.string.appearance) },
+            addView(appearanceTitle,
                 LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
-            addView(context.gameText(16f).apply { text = game.exploration.appearanceDescription })
+            addView(appearanceText)
+            addView(seniorText)
+            addView(needs, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
+            addView(progress)
             run {
                 val state = game.state
-                val rules = game.exploration.timeRules
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.home_character_vitals,
-                        player.health, player.effectiveMaxHealth, player.innerPower, player.maxInnerPower)
-                }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.home_character_needs,
-                        state.hunger, rules.maxHunger, state.thirst, rules.maxThirst)
-                })
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.home_character_progress, state.gameTime, state.coins)
-                })
                 addView(context.gameText(14f).apply {
                     text = context.getString(R.string.character_training_progress, state.potential, state.experience)
                 })
             }
-            addView(context.gameText(14f, R.color.muted_ink).apply {
-                text = context.getString(R.string.meditation_cost, game.exploration.timeRules.meditationDuration)
-            }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
+            addView(recover)
+            addView(cultivate)
+            addView(stop)
         }
         val scroll = ScrollView(context).apply { addView(page) }
-        characterDialog = AlertDialog.Builder(context)
+        val dialog = AlertDialog.Builder(context)
             .setTitle(R.string.character)
             .setView(scroll)
             .setNegativeButton(R.string.close, null)
+            .setNeutralButton(if (posture == ExplorationPosture.CROSS_LEGGED) R.string.stand_up else R.string.sit_cross_legged) { _, _ ->
+                session.toggleSitting()
+            }
             .setPositiveButton(R.string.meditate) { _, _ -> session.meditate() }
             .show()
+        characterDialog = dialog
+        dialog.setOnDismissListener {
+            if (characterDialog === dialog) {
+                characterDialog = null
+                updateCharacterDialog = null
+            }
+            if (session.meditatingContinuously) session.stopStudySeries(redraw = true)
+        }
+        updateCharacterDialog = { active, locked ->
+            val state = active.state
+            val character = state.character
+            val rules = active.exploration.timeRules
+            val meditation = active.exploration.meditation
+            val meditationBlock = meditation?.requirement
+            val running = session.meditatingContinuously
+            val age = active.exploration.age
+            val appearance = active.exploration.appearanceDescription
+            val growth = active.exploration.permanentAttributes
+            attributeTexts.forEach { (attribute, field) ->
+                val name = context.getString(attribute.label())
+                field.text = if (growth == null) context.getString(R.string.attribute_value, name, character.attributes[attribute])
+                    else context.getString(R.string.permanent_attribute_value, name, growth.current[attribute],
+                        2 * growth.innate[attribute], growth.innate[attribute])
+            }
+            ageText.visibility = if (age != null) View.VISIBLE else View.GONE
+            if (age != null) ageText.text = context.getString(R.string.character_age, age)
+            appearanceTitle.visibility = if (appearance != null) View.VISIBLE else View.GONE
+            appearanceText.visibility = appearanceTitle.visibility
+            appearanceText.text = appearance
+            seniorText.visibility = if (age != null && age >= 60) View.VISIBLE else View.GONE
+            vitals.text = context.getString(R.string.home_character_vitals,
+                character.health, character.effectiveMaxHealth, character.innerPower, character.maxInnerPower)
+            needs.text = context.getString(R.string.home_character_needs, state.hunger, rules.maxHunger, state.thirst, rules.maxThirst)
+            progress.text = context.getString(R.string.home_character_progress, state.gameTime, state.coins)
+            meditationText.text = when {
+                meditation == null -> context.getString(R.string.meditation_cost, rules.meditationDuration)
+                meditationBlock != null -> context.requirementText(meditationBlock)
+                meditation.canCultivate -> context.getString(R.string.cultivation_preview, meditation.duration,
+                    meditation.recovery, meditation.progress, meditation.limit, meditation.gain, meditation.newCapacity)
+                else -> context.getString(R.string.meditation_recovery_preview, meditation.duration, meditation.recovery)
+            }
+            val canStart = !locked && meditationBlock == null
+            heal.isEnabled = !locked && !running && active.exploration.innerHealing != null
+            recover.visibility = if (meditation != null && !running && character.innerPower < character.maxInnerPower) View.VISIBLE else View.GONE
+            recover.isEnabled = canStart
+            cultivate.visibility = if (meditation?.canCultivate == true && !meditation.limitReached && !running) View.VISIBLE else View.GONE
+            cultivate.isEnabled = canStart
+            stop.visibility = if (running) View.VISIBLE else View.GONE
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = canStart && !running
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled = !locked && !running
+        }
+        updateCharacterDialog?.invoke(game, false)
     }
 
     private class Meter(val layout: View, private val value: TextView, private val progress: ProgressBar) {
