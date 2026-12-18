@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.View
 import android.widget.Button
 import android.widget.FrameLayout
@@ -78,6 +79,11 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (exploration.isInitialized() && exploration.value.handleInteractionKey(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     // API 33+ uses the system back callback registered in interceptBack.
     @SuppressLint("GestureBackNavigation")
     @Suppress("DEPRECATION")
@@ -129,7 +135,7 @@ class MainActivity : Activity() {
             val target = when (active) {
                 is Screen.Creating -> creation.apply { render(active, locked, notice ?: active.notice, canRetry) }.view
                 is Screen.Exploring -> exploration.value.apply {
-                    render(active.game, locked, notice ?: active.notice, canRetry)
+                    render(active.game, active.posture, locked, notice ?: active.notice, canRetry)
                 }.view
                 is Screen.Sparring -> {
                     if (exploration.isInitialized()) {

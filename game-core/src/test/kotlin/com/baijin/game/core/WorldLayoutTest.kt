@@ -130,4 +130,24 @@ class WorldLayoutTest {
         val facade = initial.copy(position = WorldPosition("town", Tile(7, 4)))
         assertEquals(ActionResult.Blocked(ActionRequirement.PathBlocked), engine.dispatch(facade, GameAction.Move(Direction.WEST)))
     }
+
+    @Test fun npcTilesBlockEntryWhileOldSavesOnThoseTilesCanStepOff() {
+        for (npc in content.npcs) {
+            val place = content.locations.single { it.id == npc.locationId }
+            val occupied = place.objectTile ?: continue
+            val direction = Direction.entries.single { place.tile.step(it) == occupied }
+            val atService = initial.copy(position = WorldPosition(place.sceneId, place.tile))
+            assertEquals(npc.name, ActionResult.Blocked(ActionRequirement.PathBlocked),
+                engine.dispatch(atService, GameAction.Move(direction)))
+
+            val scene = content.scenes.single { it.id == place.sceneId }
+            if (scene.isWalkable(occupied)) {
+                val oldSave = atService.copy(position = WorldPosition(place.sceneId, occupied))
+                assertTrue(engine.restoreSavedGame(oldSave) is ActionResult.Display)
+                val exited = engine.dispatch(oldSave, GameAction.Move(direction.opposite)) as ActionResult.Changed
+                assertEquals(atService.position, exited.state.position)
+                assertEquals(npc.id, exited.exploration.dialogue?.npc?.id)
+            }
+        }
+    }
 }
