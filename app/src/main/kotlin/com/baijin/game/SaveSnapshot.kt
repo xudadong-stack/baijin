@@ -1,8 +1,10 @@
 package com.baijin.game
 
 import com.baijin.game.core.ActionResult
+import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.GameEngine
 import com.baijin.game.core.GameState
+import com.baijin.game.core.HistoricalSparringSource
 import com.baijin.game.core.SavedSparring
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -66,11 +68,20 @@ internal object SaveSnapshot {
             5, 6, 7 -> Json.decodeFromJsonElement(ExplorationSnapshot.serializer(), snapshot).let { legacy ->
                 engine.restoreSavedGame(legacy.state)
             }
-            8, 9, 10, 11, CURRENT_VERSION -> Json.decodeFromJsonElement(Snapshot.serializer(), snapshot).let { current ->
-                engine.restoreSavedGame(current.state, current.sparring)
-            }
+            8, 9, 10, 11, CURRENT_VERSION ->
+                restoreBattleSnapshot(Json.decodeFromJsonElement(Snapshot.serializer(), snapshot), engine)
             else -> throw UnsupportedSaveVersion(version)
         }
+    }
+
+    private fun restoreBattleSnapshot(snapshot: Snapshot, engine: GameEngine): ActionResult {
+        val battle = snapshot.sparring
+        if (snapshot.schemaVersion != 9 || snapshot.state.contentVersion != 3 || battle == null ||
+            battle.fight.encounterId != "opening_sparring") return engine.restoreSavedGame(snapshot.state, battle)
+        if (battle.fight.formal || battle.fight.opponentId != "town_sparring_partner") {
+            return ActionResult.Blocked(ActionRequirement.InvalidSparring)
+        }
+        return engine.restoreSavedGame(snapshot.state, battle.copy(historicalSource = HistoricalSparringSource.V9_CONTENT_3_OPENING))
     }
 
     private fun restoreLegacy(engine: GameEngine, contentVersion: Int, locationId: String): ActionResult =

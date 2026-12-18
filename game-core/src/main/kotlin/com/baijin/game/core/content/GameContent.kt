@@ -27,6 +27,15 @@ data class GameContent(
     val basicWeaponArts: Map<WeaponType, String> = emptyMap(),
     val basicLightnessArtId: String? = null,
     val basicParryArtId: String? = null,
+    val gatheringSites: List<GatheringDefinition> = emptyList(),
+    val exchanges: List<ExchangeDefinition> = emptyList(),
+    val pursuit: PursuitDefinition? = null,
+    val restitution: RestitutionDefinition? = null,
+    val herbDispute: HerbDisputeDefinition? = null,
+    val sealTrials: SealTrialDefinition? = null,
+    val finale: FinaleDefinition? = null,
+    val study: StudyDefinition? = null,
+    val publicTrial: PublicTrialDefinition? = null,
 )
 
 @Serializable
@@ -63,6 +72,8 @@ data class NpcDefinition(
     override val id: String,
     override val name: String,
     val locationId: String,
+    val description: String,
+    val challengeEncounterId: String,
     val morality: Int,
     val initialAffinity: Int,
     val luck: Int,
@@ -74,7 +85,10 @@ data class NpcDefinition(
 enum class AffinityBand { WARY, NORMAL, CLOSE }
 
 @Serializable
-enum class NpcService { HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL, COMMISSION }
+enum class NpcService {
+    HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL, COMMISSION, DELIVERY, EXCHANGE, PURSUIT,
+    RESTITUTION, HERB_DISPUTE, SEAL_TRIALS, PUBLIC_STUDY,
+}
 
 @Serializable
 data class DialogueTopic(
@@ -83,7 +97,17 @@ data class DialogueTopic(
     val minAppearanceTier: Int? = null,
     val maxAppearanceTier: Int? = null,
     val service: NpcService? = null,
+    val ageVariants: List<DialogueAgeVariant> = emptyList(),
 )
+
+@Serializable
+data class DialogueAgeVariant(
+    val text: String,
+    val minAge: Long? = null,
+    val maxAge: Long? = null,
+) {
+    internal val ages get() = (minAge ?: 0L)..(maxAge ?: Long.MAX_VALUE)
+}
 
 @Serializable
 data class QuestDefinition(
@@ -101,9 +125,15 @@ data class QuestDefinition(
     val repeatable: Boolean = false,
     val itemCommission: Boolean = false,
     val sectDrill: Boolean = false,
+    val deliverySceneId: String? = null,
+    val turnInAffinity: TurnInAffinity? = null,
 ) : ContentEntry {
     val repeats: Boolean get() = repeatable || repeatBelowExperience != null
+    val dialogueItemDelivery: Boolean get() = assignOnDialogue && settleOnObjective && turnInItems.isNotEmpty()
 }
+
+@Serializable
+data class TurnInAffinity(val increase: Int, val reply: String)
 
 @Serializable
 data class QuestObjective(
