@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -62,14 +63,9 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         setOnClickListener { session.retrySave() }
     }
     private val feedback = feedback()
-    private val questDialogs = QuestDialogs(context, session)
-    private val talk = context.gameButton(R.string.talk, primary = true).apply { id = R.id.talk_to_npc }
+    private val questDialogs = QuestDialogs(context, session, map, joystick)
     private val work = context.gameButton(R.string.housework, primary = true).apply { id = R.id.do_housework }
     private val drawWater = context.gameButton(R.string.housework, primary = true).apply { id = R.id.draw_water }
-    private val interaction = context.column().apply {
-        addView(talk, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        addView(work, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    }
     private val drink = context.gameButton(R.string.drink_water, primary = true).apply {
         id = R.id.drink_water
         setOnClickListener { releaseMovement(); session.drink() }
@@ -118,7 +114,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 marginStart = context.dp(12)
                 bottomMargin = context.dp(12)
             })
-            addView(interaction, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+            addView(work, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
                 marginEnd = context.dp(12)
                 bottomMargin = context.dp(68)
             })
@@ -136,7 +132,8 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         })
     }
 
-    fun render(game: SaveSlot.ReadResult.Available, locked: Boolean, message: String?, canRetry: Boolean) {
+    fun render(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture, locked: Boolean,
+               message: String?, canRetry: Boolean) {
         val scene = game.exploration.scene
         if (sceneId != scene.id) {
             releaseMovement()
@@ -159,7 +156,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 feedback.layoutParams = it
             }
         }
-        map.show(game.state, game.exploration)
+        map.show(game.state, game.exploration, posture)
         location.text = game.exploration.locationName
         val state = game.state
         val player = state.character
@@ -179,10 +176,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         joystick.isEnabled = !canRetry
         homeCharacter.isEnabled = !locked
         homeMenu.isEnabled = !locked
-        listOf(homeBag, homeQuests, homeMartialArts, talk, work, drink, drawWater).forEach { it.isEnabled = !locked }
-        val npc = game.exploration.dialogue?.npc
-        talk.visibility = if (npc != null) View.VISIBLE else View.GONE
-        if (npc != null) talk.text = context.getString(R.string.talk_to_npc, npc.name)
+        listOf(homeBag, homeQuests, homeMartialArts, work, drink, drawWater).forEach { it.isEnabled = !locked }
         work.visibility = View.GONE
         drawWater.visibility = View.GONE
         game.exploration.quests.firstOrNull { it.canCompleteHere && it.objective?.locationId != null }
@@ -205,9 +199,8 @@ internal class ExplorationScreen(private val context: Context, private val sessi
                 drawWater.layoutParams = it
             }
         }
-        homeCharacter.setOnClickListener { showCharacter(game) }
+        homeCharacter.setOnClickListener { showCharacter(game, posture) }
         homeBag.setOnClickListener { releaseMovement(); inventoryDialog.show(game, view) }
-        talk.setOnClickListener { releaseMovement(); questDialogs.talk(game) }
         homeQuests.setOnClickListener { releaseMovement(); questDialogs.log(game) }
         homeMartialArts.setOnClickListener { releaseMovement(); questDialogs.martialArts(game) }
         if (canRetry) {
@@ -215,7 +208,20 @@ internal class ExplorationScreen(private val context: Context, private val sessi
             questDialogs.dismiss()
         }
         inventoryDialog.render(game, locked, message)
-        questDialogs.render(game, locked, message)
+        questDialogs.render(game, locked, if (!locked || canRetry) message else null)
+    }
+
+    fun handleInteractionKey(event: KeyEvent): Boolean {
+        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) return false
+        if (!view.hasWindowFocus()) return false
+        val game = (session.screen as? GameSession.Screen.Exploring)?.game ?: return false
+        if (game.exploration.dialogue == null) return false
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            releaseMovement()
+            map.finishStep()
+            questDialogs.interact(game)
+        }
+        return true
     }
 
     fun dismissDialog() {
@@ -291,7 +297,7 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         return Meter(section, value, progress)
     }
 
-    private fun showCharacter(game: SaveSlot.ReadResult.Available) {
+    private fun showCharacter(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture) {
         if (characterDialog?.isShowing == true) return
         releaseMovement()
         val player = game.state.character
@@ -339,6 +345,9 @@ internal class ExplorationScreen(private val context: Context, private val sessi
             .setTitle(R.string.character)
             .setView(scroll)
             .setNegativeButton(R.string.close, null)
+            .setNeutralButton(if (posture == ExplorationPosture.CROSS_LEGGED) R.string.stand_up else R.string.sit_cross_legged) { _, _ ->
+                session.toggleSitting()
+            }
             .setPositiveButton(R.string.meditate) { _, _ -> session.meditate() }
             .show()
     }

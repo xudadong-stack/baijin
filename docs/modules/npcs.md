@@ -14,6 +14,8 @@
 
 ## 小镇与周边
 
+[平安镇人物站位与首批美术设计](../art/pingan-town-npc-design.md)记录《平安镇全图》的位置依据、Blender 总图试摆点和首批造型。
+
 - [小镇民居与市街](npcs/town-street.md) · [老婆婆](npcs/town-street.md#老婆婆) · [中年妇人](npcs/town-street.md#中年妇人) · [游方郎中](npcs/town-street.md#游方郎中)
 - [校场](npcs/training-yard.md) · [师父](npcs/training-yard.md#师父) · [校场陪练](npcs/training-yard.md#校场陪练) · [试武对手](npcs/training-yard.md#试武对手)
 - [镇公所](npcs/town-hall.md) · [顾炎武](npcs/town-hall.md#顾炎武) · [村长](npcs/town-hall.md#村长) · [捕快](npcs/town-hall.md#捕快)

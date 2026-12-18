@@ -1,44 +1,72 @@
 package com.baijin.game
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.View.MeasureSpec
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.Window
+import android.view.WindowManager
+import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import androidx.core.view.WindowCompat
 import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.Exploration
 import com.baijin.game.core.GameAction
 import com.baijin.game.core.MartialTrainingView
+import com.baijin.game.core.NpcOpening
 import com.baijin.game.core.QuestStage
 import com.baijin.game.core.QuestView
 import com.baijin.game.core.ShopOffer
-import com.baijin.game.core.content.DialogueTopic
 import com.baijin.game.core.content.NpcService
 import com.baijin.game.core.content.ItemKind
 import com.baijin.game.core.content.OpeningSectDefinition
 
-internal class QuestDialogs(private val context: Context, private val session: GameSession) {
+internal class QuestDialogs(
+    private val context: Context,
+    private val session: GameSession,
+    private val map: TownMapView,
+    private val joystick: View,
+) {
     private sealed interface Page {
-        data object Menu : Page
+        data object Interaction : Page
+        data object Conversation : Page
+        data object InspectNpc : Page
+        data object ChallengeNpc : Page
         data object Log : Page
         data object MartialArts : Page
-        data class Topic(val topic: DialogueTopic) : Page
         data class Service(val service: NpcService) : Page
         data class Shop(val selling: Boolean = false) : Page
         data class ShopItem(val selling: Boolean, val itemId: String, val stockOffset: Int) : Page
         data class ConfirmSect(val sect: OpeningSectDefinition) : Page
     }
 
-    private var dialog: AlertDialog? = null
+    private var dialog: Dialog? = null
     private var scroll: ScrollView? = null
-    private var page: Page = Page.Menu
+    private var page: Page = Page.Conversation
+    private var serviceParent: Page = Page.Interaction
     private var npcId: String? = null
+    private var opening: NpcOpening? = null
     private var notice: String? = null
 
-    fun talk(game: SaveSlot.ReadResult.Available) {
+    fun interact(game: SaveSlot.ReadResult.Available) {
         val npc = game.exploration.dialogue?.npc ?: return
-        open(npc.name, Page.Menu, npc.id, game)
+        open(npc.name, Page.Interaction, npc.id, game)
+    }
+
+    private fun startConversation() {
+        val active = session.screen as? GameSession.Screen.Exploring ?: return
+        val npc = active.game.exploration.dialogue?.npc ?: return
+        if (page != Page.Interaction || npc.id != npcId) return
+        page = Page.Conversation
+        serviceParent = Page.Conversation
         session.play(GameAction.TalkToNpc(npc.id))
     }
 
@@ -50,26 +78,82 @@ internal class QuestDialogs(private val context: Context, private val session: G
     private fun open(title: String, start: Page, npc: String?, game: SaveSlot.ReadResult.Available) {
         dismiss()
         page = start
+        serviceParent = Page.Interaction
         npcId = npc
         val scroller = ScrollView(context)
         scroll = scroller
-        dialog = AlertDialog.Builder(context).setTitle(title).setView(scroller)
-            .setNegativeButton(R.string.close, null).show()
+        if (npc == null) {
+            dialog = AlertDialog.Builder(context).setTitle(title).setView(scroller)
+                .setNegativeButton(R.string.close, null).show()
+        } else {
+            dialog = openConversationWindow(scroller)
+        }
         render(game, locked = false, message = null)
+    }
+
+    private fun openConversationWindow(scroller: ScrollView): Dialog = Dialog(context).apply {
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
+        setContentView(scroller)
+        setCanceledOnTouchOutside(true)
+        setOnKeyListener { _, keyCode, event ->
+            val enter = keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+            if (!enter && keyCode != KeyEvent.KEYCODE_ESCAPE) return@setOnKeyListener false
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+                when {
+                    !enter -> returnFromConversationPage()
+                    page == Page.Interaction || page == Page.ChallengeNpc -> {
+                        val focusedAction = currentFocus as? Button
+                        if (focusedAction?.isEnabled == true) focusedAction.performClick()
+                        else if (page == Page.Interaction) startConversation()
+                    }
+                    page == Page.InspectNpc -> returnFromConversationPage()
+                    else -> this@QuestDialogs.dismiss()
+                }
+            }
+            true
+        }
+        show()
+        window?.apply {
+            WindowCompat.setDecorFitsSystemWindows(this, true)
+            setBackgroundDrawable(ColorDrawable(context.getColor(R.color.paper)))
+            clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        }
+    }
+
+    private fun returnFromConversationPage() {
+        val active = session.screen as? GameSession.Screen.Exploring
+        val current = page
+        if (current == Page.Interaction || current == Page.Conversation || active == null) {
+            dismiss()
+            return
+        }
+        page = when (current) {
+            is Page.ShopItem -> Page.Shop(current.selling)
+            is Page.ConfirmSect -> Page.Service(NpcService.TRAINING)
+            else -> serviceParent
+        }
+        notice = null
+        val offset = (current as? Page.ShopItem)?.stockOffset ?: 0
+        draw(active.game, locked = false, scrollOffset = offset)
     }
 
     fun dismiss() {
         dialog?.dismiss()
         dialog = null
         scroll = null
+        opening = null
         notice = null
     }
 
     fun render(game: SaveSlot.ReadResult.Available, locked: Boolean, message: String?) {
         if (dialog?.isShowing != true) return
-        if (npcId != null && game.exploration.dialogue?.npc?.id != npcId) {
-            dismiss()
-            return
+        if (npcId != null) {
+            val dialogue = game.exploration.dialogue
+            if (dialogue?.npc?.id != npcId) {
+                dismiss()
+                return
+            }
+            if (!locked && serviceParent == Page.Conversation && opening == null) opening = dialogue?.opening
         }
         notice = message
         draw(game, locked)
@@ -78,8 +162,11 @@ internal class QuestDialogs(private val context: Context, private val session: G
     private fun draw(game: SaveSlot.ReadResult.Available, locked: Boolean, scrollOffset: Int? = null) {
         val scroller = scroll ?: return
         val y = scrollOffset ?: scroller.scrollY
+        val compact = page == Page.Interaction
         val body = context.column().apply {
-            setPadding(context.dp(24), context.dp(4), context.dp(24), context.dp(12))
+            val sidePadding = context.dp(if (compact) 8 else 24)
+            setPadding(sidePadding, context.dp(4), sidePadding, context.dp(if (compact) 8 else 12))
+            if (npcId != null) game.exploration.dialogue?.npc?.let { line(it.name, if (compact) 15f else 17f) }
         }
         fun changePage(next: Page, offset: Int = 0) {
             page = next
@@ -87,49 +174,16 @@ internal class QuestDialogs(private val context: Context, private val session: G
             draw(game, locked = false, scrollOffset = offset)
         }
         when (val current = page) {
+            Page.Interaction -> body.interactionChoices(game.exploration, locked) { changePage(it) }
+            Page.InspectNpc -> body.inspectNpc(game.exploration)
+            Page.ChallengeNpc -> body.challengeNpc(game, locked)
             Page.MartialArts -> body.showMartialArts(game)
             Page.Log -> game.exploration.quests.forEach { view ->
                 body.line(view.quest.name, 17f)
                 view.round?.let { body.line(context.getString(R.string.quest_round, it.number)) }
                 body.questStatus(view)
             }
-            Page.Menu -> {
-                val dialogue = game.exploration.dialogue ?: return
-                game.exploration.quests.filter { it.quest.assignOnDialogue && it.quest.giverNpcId == npcId }
-                    .forEach { view ->
-                        val block = view.acceptanceBlock
-                        if (view.round?.stage == QuestStage.IN_PROGRESS) {
-                            view.objective?.assignmentText?.let { body.line(it) }
-                        } else if (block is ActionRequirement.HouseworkRetired) {
-                            body.line(context.requirementText(block))
-                        }
-                    }
-                val columns = LinearLayout(context)
-                val services = context.column()
-                val topics = context.column()
-                columns.addView(services, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
-                    marginEnd = context.dp(12)
-                })
-                columns.addView(topics, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1.25f))
-                body.addView(columns)
-                services.line(context.getString(R.string.npc_services))
-                topics.line(context.getString(R.string.dialogue_topics))
-                dialogue.npc.services.forEach { service ->
-                    services.button(context.getString(service.label()), locked) { changePage(service.page()) }
-                }
-                dialogue.topics.forEach { topic ->
-                    topics.button(topic.title, locked) { changePage(Page.Topic(topic)) }
-                }
-            }
-            is Page.Topic -> {
-                body.line(current.topic.title, 17f)
-                body.line(current.topic.text)
-                current.topic.service?.let { service ->
-                    body.button(context.getString(service.label()), locked, primary = true) {
-                        changePage(service.page())
-                    }
-                }
-            }
+            Page.Conversation -> body.conversation(game.exploration, locked) { changePage(it.page()) }
             is Page.Service -> {
                 body.line(context.getString(current.service.label()), 17f)
                 notice?.let { body.line(it) }
@@ -138,7 +192,7 @@ internal class QuestDialogs(private val context: Context, private val session: G
             is Page.Shop -> {
                 body.shopHeader(game, current.selling, locked,
                     switch = { changePage(Page.Shop(!current.selling)) },
-                    back = { changePage(Page.Menu) })
+                    back = { changePage(serviceParent) })
                 body.shopStock(game, current.selling, locked) {
                     changePage(Page.ShopItem(current.selling, it, scroller.scrollY))
                 }
@@ -163,12 +217,162 @@ internal class QuestDialogs(private val context: Context, private val session: G
                 }
             }
         }
-        if (page is Page.Topic || page is Page.Service) {
-            body.button(context.getString(R.string.return_to_dialogue), locked) { changePage(Page.Menu) }
+        if (page is Page.Service) {
+            body.button(context.getString(serviceBackLabel()), locked) { changePage(serviceParent) }
+        } else if (page == Page.InspectNpc || page == Page.ChallengeNpc) {
+            body.button(context.getString(R.string.return_to_interaction), locked) { changePage(Page.Interaction) }
         }
         scroller.removeAllViews()
         scroller.addView(body)
+        npcId?.let { id -> dialog?.window?.placeNpcPanel(body, id, compact) }
         scroller.post { scroller.scrollTo(0, y) }
+    }
+
+    private fun Window.placeNpcPanel(body: LinearLayout, id: String, compact: Boolean) {
+        val layout = attributes
+        layout.x = 0
+        layout.y = 0
+        if (compact) {
+            val frame = Rect().also(map::getWindowVisibleDisplayFrame)
+            val safe = map.screenBounds().apply { if (!intersect(frame)) set(frame) }
+            val gap = context.dp(8)
+            safe.inset(gap, gap)
+            body.measure(MeasureSpec.makeMeasureSpec(safe.width(), MeasureSpec.AT_MOST), MeasureSpec.UNSPECIFIED)
+            layout.width = body.measuredWidth
+            layout.height = body.measuredHeight.coerceAtMost(safe.height())
+            val anchor = map.npcAnchor(id)
+            if (anchor == null) {
+                layout.gravity = Gravity.CENTER
+            } else {
+                val panel = interactionBounds(anchor, safe, layout.width, layout.height, gap)
+                layout.gravity = Gravity.TOP or Gravity.LEFT
+                layout.x = panel.left - frame.left
+                layout.y = panel.top - frame.top
+            }
+        } else {
+            layout.gravity = Gravity.BOTTOM
+            layout.width = MATCH_PARENT
+            layout.height = WRAP_CONTENT
+        }
+        attributes = layout
+    }
+
+    private fun interactionBounds(anchor: TownMapView.NpcAnchor, safe: Rect, width: Int, height: Int, gap: Int): Rect {
+        val sprite = anchor.bounds
+        val stick = joystick.screenBounds()
+        val x = (sprite.centerX() - width / 2).coerceIn(safe.left, safe.right - width)
+        val y = (sprite.centerY() - height / 2).coerceIn(safe.top, safe.bottom - height)
+        fun panelAt(left: Int, top: Int) = Rect(left, top, left + width, top + height)
+        val right = panelAt(sprite.right + gap, y)
+        val left = panelAt(sprite.left - gap - width, y)
+        val sides = if (anchor.playerX > sprite.centerX() + gap) listOf(left, right) else listOf(right, left)
+        return (sides + listOf(panelAt(x, sprite.top - gap - height), panelAt(x, sprite.bottom + gap)))
+            .firstOrNull { safe.contains(it) && !Rect.intersects(it, stick) }
+            ?: panelAt((stick.right + gap).coerceIn(safe.left, safe.right - width), y)
+    }
+
+    private fun View.screenBounds(): Rect {
+        val origin = IntArray(2).also(::getLocationOnScreen)
+        return Rect(origin[0], origin[1], origin[0] + width, origin[1] + height)
+    }
+
+    private fun LinearLayout.interactionChoices(
+        exploration: Exploration,
+        locked: Boolean,
+        openPage: (Page) -> Unit,
+    ) {
+        button(context.getString(R.string.talk), locked, primary = true, click = ::startConversation)
+        button(context.getString(R.string.npc_inspect), locked) { openPage(Page.InspectNpc) }
+        button(context.getString(R.string.npc_challenge), locked) { openPage(Page.ChallengeNpc) }
+        exploration.dialogue?.npc?.services.orEmpty().forEach { service ->
+            if (service != NpcService.FIND && service != NpcService.HERBS) {
+                button(context.getString(service.label()), locked) { openPage(service.page()) }
+            }
+        }
+    }
+
+    private fun LinearLayout.inspectNpc(exploration: Exploration) {
+        exploration.dialogue?.npc?.description?.let { line(it) }
+        val profile = exploration.npcChallenge?.opponent ?: return
+        line(context.getString(R.string.npc_vitals, profile.maxHealth, profile.maxInnerPower))
+        line(context.getString(R.string.npc_combat_stats,
+            profile.strength, profile.agility, profile.defense.baseParryPercent, profile.defense.protection))
+        val weapon = profile.weaponType?.label() ?: R.string.npc_unarmed
+        line(context.getString(R.string.npc_weapon, context.getString(weapon)))
+        profile.move?.let { line(context.getString(R.string.npc_move, it.name)) }
+    }
+
+    private fun LinearLayout.challengeNpc(game: SaveSlot.ReadResult.Available, locked: Boolean) {
+        val exploration = game.exploration
+        val challenge = exploration.npcChallenge ?: return
+        val npc = exploration.dialogue?.npc ?: return
+        val requiredQuest = exploration.quests.firstOrNull { it.quest.id == challenge.requiresQuestId }
+        val restriction = when {
+            challenge.requiresIntroduction && exploration.sectPreparation?.unlocked != true ->
+                context.getString(R.string.npc_challenge_introduction_required)
+            requiredQuest != null && requiredQuest.round == null ->
+                context.getString(R.string.npc_challenge_quest_required, requiredQuest.quest.name)
+            challenge.id !in exploration.formalBattleIds -> context.getString(R.string.sparring_unavailable)
+            game.state.character.health <= 0 -> context.getString(R.string.npc_challenge_no_health)
+            else -> null
+        }
+        if (restriction != null) {
+            line(restriction)
+            return
+        }
+        line(context.getString(R.string.npc_challenge_confirm, npc.name))
+        notice?.let { line(it) }
+        button(context.getString(R.string.npc_challenge_begin), locked, primary = true) {
+            if (session.play(GameAction.BeginFormalBattle(challenge.id))) dismiss()
+        }
+    }
+
+    private fun LinearLayout.conversation(exploration: Exploration, locked: Boolean, openService: (NpcService) -> Unit) {
+        val dialogue = exploration.dialogue ?: return
+        val reply = opening
+        val priorityQuest = (reply as? NpcOpening.Task)?.questId
+        notice?.let { line(it) }
+        when (reply) {
+            is NpcOpening.SmallTalk -> if (notice == null) {
+                line(reply.topic?.text ?: context.getString(R.string.no_dialogue_topic))
+            }
+            is NpcOpening.Task -> exploration.quests.firstOrNull { it.quest.id == reply.questId }?.let { view ->
+                val assignment = view.objective?.assignmentText?.takeIf {
+                    view.quest.assignOnDialogue && view.quest.giverNpcId == npcId &&
+                        view.round?.stage == QuestStage.IN_PROGRESS
+                }
+                if (assignment != null) {
+                    if (assignment != notice) line(assignment)
+                } else {
+                    line(view.quest.name, 17f)
+                    questOffer(view, locked)
+                }
+            }
+            null -> Unit
+        }
+        exploration.quests.filter { it.quest.giverNpcId == npcId }.forEach { view ->
+            val block = view.acceptanceBlock
+            if (block is ActionRequirement.HouseworkRetired) line(context.requirementText(block))
+        }
+        exploration.quests.filter {
+            it.quest.id != priorityQuest && it.quest.settleOnObjective && it.canCompleteHere &&
+                it.objective?.npcId == npcId
+        }.forEach { questOffer(it, locked) }
+
+        val continuation = (reply as? NpcOpening.SmallTalk)?.topic?.service
+        val services = dialogue.npc.services
+        if (services.isNotEmpty()) {
+            val actions = LinearLayout(context)
+            for (service in services.sortedBy { it != continuation }) {
+                actions.addView(context.gameButton(service.label(), primary = service == continuation).apply {
+                    isEnabled = !locked
+                    setOnClickListener { openService(service) }
+                }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply {
+                    if (actions.childCount > 0) marginStart = context.dp(8)
+                })
+            }
+            addView(actions, row())
+        }
     }
 
     private fun LinearLayout.service(
@@ -181,8 +385,14 @@ internal class QuestDialogs(private val context: Context, private val session: G
         when (service) {
             NpcService.HOUSEWORK, NpcService.MESSAGE -> exploration.quests.filter {
                 (it.quest.giverNpcId == npcId || it.quest.turnInNpcId == npcId) &&
-                    it.quest.id != exploration.sectPreparation?.questId && !it.quest.requiresIntroduction
+                    it.quest.id != exploration.sectPreparation?.questId && !it.quest.requiresIntroduction && !it.quest.itemCommission
             }.forEach { questOffer(it, locked) }
+            NpcService.COMMISSION -> exploration.quests.filter {
+                it.quest.itemCommission && it.quest.giverNpcId == npcId
+            }.forEach {
+                line(it.quest.name, 17f)
+                questOffer(it, locked)
+            }
             NpcService.MESSAGE_HINT -> messageHint(exploration, locked)
             NpcService.FOOD, NpcService.SHOP -> error("Trade services open the shop page")
             NpcService.SECT -> sectArrangements(exploration, locked)
@@ -227,7 +437,7 @@ internal class QuestDialogs(private val context: Context, private val session: G
         }
         questOffer(introduction, locked)
         if (preparation.unlocked) line(context.getString(R.string.sect_preparation_guidance))
-        exploration.quests.filter { it.quest.requiresIntroduction && it.quest.giverNpcId == npcId }
+        exploration.quests.filter { it.quest.requiresIntroduction && !it.quest.itemCommission && it.quest.giverNpcId == npcId }
             .forEach { questOffer(it, locked) }
     }
 
@@ -235,6 +445,9 @@ internal class QuestDialogs(private val context: Context, private val session: G
         NpcService.FOOD, NpcService.SHOP -> Page.Shop()
         else -> Page.Service(this)
     }
+
+    private fun serviceBackLabel(): Int =
+        if (serviceParent == Page.Interaction) R.string.return_to_interaction else R.string.return_to_dialogue
 
     private fun LinearLayout.shopHeader(
         game: SaveSlot.ReadResult.Available, selling: Boolean, locked: Boolean, switch: () -> Unit, back: () -> Unit,
@@ -246,7 +459,7 @@ internal class QuestDialogs(private val context: Context, private val session: G
                 button(context.getString(if (selling) R.string.shop_buy else R.string.shop_sell), locked, click = switch)
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = context.dp(8) })
             addView(context.column().apply {
-                button(context.getString(R.string.return_to_dialogue), locked, click = back)
+                button(context.getString(serviceBackLabel()), locked, click = back)
             }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         })
     }
@@ -387,7 +600,8 @@ internal class QuestDialogs(private val context: Context, private val session: G
         val quest = view.quest
         val round = view.round
         if (!quest.assignOnDialogue && view.acceptanceBlock == null && quest.giverNpcId == npcId) {
-            line(context.getString(R.string.quest_reward, quest.reward.coins, quest.reward.potential, quest.reward.experience))
+            if (quest.itemCommission) line(quest.objectives.single().name)
+            else line(context.getString(R.string.quest_reward, quest.reward.coins, quest.reward.potential, quest.reward.experience))
             quest.objectives.forEach { objective ->
                 val label = if (quest.objectives.size == 1) quest.name else objective.name
                 button(context.getString(R.string.accept_quest, label), locked, primary = true) {
@@ -403,8 +617,10 @@ internal class QuestDialogs(private val context: Context, private val session: G
                 session.play(GameAction.CompleteQuestObjective(quest.id, objective.id, round.number))
             }
         }
-        if (round?.stage == QuestStage.READY && quest.turnInNpcId == npcId) {
-            button(context.getString(R.string.turn_in_quest, quest.name), locked, primary = true) {
+        if (round != null && view.awaitsTurnIn && quest.turnInNpcId == npcId) {
+            val label = if (quest.itemCommission) checkNotNull(view.objective).actionLabel
+                else context.getString(R.string.turn_in_quest, quest.name)
+            button(label, locked || view.turnInBlock != null, primary = true) {
                 session.play(GameAction.TurnInQuest(quest.id, round.number))
             }
         }
@@ -425,6 +641,22 @@ internal class QuestDialogs(private val context: Context, private val session: G
     }
 
     private fun LinearLayout.questStatus(view: QuestView) {
+        if (view.quest.itemCommission) {
+            when (view.round?.stage) {
+                null -> line(view.acceptanceBlock?.let(context::requirementText)
+                    ?: context.getString(R.string.commission_not_started, view.giverPlace))
+                QuestStage.TURNED_IN -> line(context.getString(R.string.quest_turned_in))
+                else -> {
+                    line(checkNotNull(view.objective).name)
+                    line(view.turnInBlock?.let(context::requirementText)
+                        ?: context.getString(R.string.commission_ready, view.turnInPlace))
+                    if (page == Page.Log && view.turnInBlock != null) {
+                        line(context.getString(R.string.quest_turn_in_place, view.turnInPlace))
+                    }
+                }
+            }
+            return
+        }
         view.objective?.takeIf { it.encounterId != null }?.let { line(it.name) }
         view.objective?.takeIf { it.npcId == null }?.let {
             line(context.getString(R.string.quest_selected_objective, it.name))
@@ -472,6 +704,7 @@ private fun NpcService.label(): Int = when (this) {
     NpcService.FOOD -> R.string.view_food
     NpcService.SHOP -> R.string.view_shop
     NpcService.MESSAGE -> R.string.training_message
+    NpcService.COMMISSION -> R.string.commission
     NpcService.MESSAGE_HINT -> R.string.view_message_hint
     NpcService.SECT -> R.string.sect_arrangements
     NpcService.TRAINING -> R.string.view_training

@@ -17,6 +17,35 @@ class ContentLoaderTest {
     private val sample = loadBundledSample()
 
     @Test
+    fun rejectsNpcBindingsWithoutAnIntroductionOrAnEncounterForThatNpc() {
+        val chiefIndex = sample.npcs.indexOfFirst { it.id == "town_chief" }
+        val unrelatedEncounter = sample.npcs.first().challengeEncounterId
+        for (encounterId in listOf("missing_encounter", unrelatedEncounter)) {
+            val invalid = sample.copy(npcs = sample.npcs.mapIndexed { index, npc ->
+                if (index == chiefIndex) npc.copy(description = " ", challengeEncounterId = encounterId) else npc
+            })
+            assertEquals(setOf("$.npcs[$chiefIndex].description", "$.npcs[$chiefIndex].challengeEncounterId"),
+                paths(invalid))
+        }
+    }
+
+    @Test
+    fun itemCommissionRequiresItsOwnServiceAndExplicitDeliveryToTheGiver() {
+        val index = sample.quests.indexOfFirst { it.id == "spare_wristguard" }
+        val invalid = sample.copy(
+            npcs = sample.npcs.map { it.copy(services = it.services - NpcService.COMMISSION) },
+            quests = sample.quests.mapIndexed { i, quest ->
+                if (i != index) quest else quest.copy(
+                    settleOnObjective = true,
+                    objectives = listOf(quest.objectives.single().copy(npcId = "town_sparring_partner")),
+                )
+            },
+        )
+        assertEquals(setOf("$.quests[$index].giverNpcId", "$.quests[$index].objectives", "$.quests[$index].itemCommission"),
+            paths(invalid))
+    }
+
+    @Test
     fun validatesTrialEncounterReferencesDeliveryQuantitiesAndFirstVictoryExperience() {
         val questIndex = sample.quests.indexOfFirst { it.id == "training_yard_trial" }
         val encounterIndex = sample.formalBattles.indexOfFirst { it.id == "training_yard_trial" }

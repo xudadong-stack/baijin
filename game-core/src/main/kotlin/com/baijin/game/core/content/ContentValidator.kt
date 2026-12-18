@@ -20,10 +20,27 @@ internal class ContentValidator {
         reference("$.startLocationId", content.startLocationId, locations.keys)
         validateWorld(content, scenes)
         val npcLocations = mutableSetOf<String>()
+        val npcTiles = mutableSetOf<WorldPosition>()
+        val locationTiles = content.locations.mapTo(HashSet()) { WorldPosition(it.sceneId, it.tile) }
+        val encounters = content.formalBattles.associateBy(OpeningSparringDefinition::id)
         content.npcs.forEachIndexed { index, npc ->
             val path = "$.npcs[$index]"
             reference("$path.locationId", npc.locationId, locations.keys)
             check(npcLocations.add(npc.locationId), "$path.locationId", "同一交互地点只能配置一位 NPC")
+            locations[npc.locationId]?.let { place ->
+                val occupied = place.objectTile
+                check(occupied != null && occupied != place.tile, "$path.locationId", "NPC 须有独立于交互格的占位格")
+                if (occupied != null && occupied != place.tile) {
+                    val position = WorldPosition(place.sceneId, occupied)
+                    check(npcTiles.add(position), "$path.locationId", "NPC 占位格不能共用")
+                    check(position !in locationTiles, "$path.locationId", "NPC 占位格不能堵住交互地点")
+                    check(scenes[place.sceneId]?.exits.orEmpty().none { it.tile == occupied || it.returnTile == occupied },
+                        "$path.locationId", "NPC 占位格不能堵住出入口或返程格")
+                }
+            }
+            check(npc.description.isNotBlank(), "$path.description", "须配置查看时的人物介绍")
+            check(encounters[npc.challengeEncounterId]?.npcId == npc.id,
+                "$path.challengeEncounterId", "须引用当前 NPC 的正式交战")
             check(npc.morality in -100..100, "$path.morality", "善恶值须在 -100 至 100 之间")
             check(npc.initialAffinity in -100..100, "$path.initialAffinity", "初始好感度须在 -100 至 100 之间")
             check(npc.luck in 1..100, "$path.luck", "幸运须在 1 至 100 之间")
@@ -65,7 +82,7 @@ internal class ContentValidator {
         staff?.let {
             val path = "$.openingTraining.staff"
             val quest = content.quests.firstOrNull { quest -> quest.id == it.questId }
-            check(quest != null && quest.objectives.isNotEmpty() && quest.repeatBelowExperience == null,
+            check(quest != null && quest.objectives.isNotEmpty() && !quest.repeats,
                 "$path.questId", "须引用有目标的一次性接引任务")
         }
         content.items.forEachIndexed { index, item ->
@@ -111,6 +128,16 @@ internal class ContentValidator {
             if (quest.requiresIntroduction) {
                 check(staff != null, "$path.requiresIntroduction", "须配置师门接引")
             }
+            if (quest.itemCommission) {
+                val target = quest.objectives.singleOrNull()
+                check(quest.giverNpcId == quest.turnInNpcId &&
+                    NpcService.COMMISSION in npcs[quest.giverNpcId]?.services.orEmpty(),
+                    "$path.giverNpcId", "须由同一人物在委托入口接取和交付")
+                check(target != null && target.npcId == quest.turnInNpcId && target.encounterId == null,
+                    "$path.objectives", "交物目标须是委托人本人")
+                check(!quest.assignOnDialogue && !quest.settleOnObjective && quest.turnInItems.isNotEmpty(),
+                    "$path.itemCommission", "须明确接取并确认交物")
+            }
             check(quest.turnInItems.map { it.itemId }.distinct().size == quest.turnInItems.size,
                 "$path.turnInItems", "交付物品不能重复")
             quest.turnInItems.forEachIndexed { itemIndex, amount ->
@@ -129,6 +156,9 @@ internal class ContentValidator {
             }
             quest.repeatBelowExperience?.let {
                 check(it > 0 && quest.objectives.isNotEmpty(), "$path.repeatBelowExperience", "重复差事须有目标及正数经验门槛")
+            }
+            if (quest.repeatable) {
+                check(quest.objectives.isNotEmpty(), "$path.objectives", "重复差事须有目标")
             }
             if (quest.assignOnDialogue || quest.settleOnObjective) {
                 check(quest.objectives.isNotEmpty(), "$path.objectives", "对话派发或当场结算的委托须有目标")

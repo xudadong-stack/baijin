@@ -83,6 +83,34 @@ class TrainingYardTrialTest {
         assertEquals(QuestStage.IN_PROGRESS, spar.state.questRounds[trial]?.stage)
     }
 
+    @Test fun wristguardDeliveryRestartsFromTheLastCommittedStateWithoutAdvancingTrial() {
+        val quest = "spare_wristguard"
+        val cloth = "cloth_wristguard"
+        val thick = "thick_cloth_wristguard"
+        val deliver = GameAction.TurnInQuest(quest, 1)
+        for (sect in content.openingTraining!!.sects) {
+            val previous = walk(prepare(sect).state, master)
+            val start = SaveSnapshot.restore(SaveSnapshot.encode(previous), engine) as ActionResult.Display
+            assertEquals(previous, start.state)
+            assertNull(start.state.questRounds[quest])
+            val accepted = restore(change(start.state, GameAction.AcceptQuest(quest, "deliver_wristguard", 0)))
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestItemMissing("布护腕", true)),
+                engine.dispatch(accepted.state, deliver))
+            val ready = change(accepted.state, GameAction.Unequip(EquipmentSlot.HANDS, cloth))
+            val original = SaveSnapshot.encode(ready.state)
+            val pending = change(ready.state, deliver)
+            val interrupted = SaveSnapshot.restore(original, engine) as ActionResult.Display
+            assertEquals(ready.state, interrupted.state)
+            val paid = restore(change(interrupted.state, deliver))
+            assertEquals(pending.state, paid.state)
+            assertEquals(ready.state.inventory - cloth + (thick to 1), paid.state.inventory)
+            assertEquals(QuestStage.TURNED_IN, paid.state.questRounds[quest]?.stage)
+            assertEquals(previous.questRounds[trial], paid.state.questRounds[trial])
+            assertFalse(paid.state.trialTurnedIn)
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestRoundChanged), engine.dispatch(paid.state, deliver))
+        }
+    }
+
     @Test fun rematchesNeverRepeatTheFirstVictoryOrTheClaimedToken() {
         val prepared = prepare(content.openingTraining!!.sects.first()).state
         val win = winning(prepared)

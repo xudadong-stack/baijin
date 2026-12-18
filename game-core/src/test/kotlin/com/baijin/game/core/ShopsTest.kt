@@ -18,6 +18,24 @@ class ShopsTest {
     private val tokens = content.sectTokenItems.values.toList()
 
     @Test
+    fun seamstressOffersDialogueAndTradeAtTheVillageChiefsHome() {
+        val oldCounter = prepare().copy(position = WorldPosition("tailor_shop", Tile(5, 5)))
+        val restored = engine.restoreSavedGame(oldCounter) as ActionResult.Display
+        assertEquals(oldCounter, restored.state)
+        assertFalse(restored.exploration.npcMarkers.any { it.id == tailor })
+        assertEquals(ActionResult.Blocked(ActionRequirement.SellerTooFar),
+            engine.dispatch(oldCounter, GameAction.BuyItem(tailor, "cloth_cap")))
+
+        val newCounter = oldCounter.copy(position = WorldPosition("chief_home", Tile(5, 5)))
+        val visit = engine.dispatch(newCounter, GameAction.InspectLocation) as ActionResult.Display
+        assertEquals(tailor, visit.exploration.dialogue?.npc?.id)
+        assertEquals(Tile(5, 4), visit.exploration.npcMarkers.single { it.id == tailor }.tile)
+        val sale = change(newCounter, GameAction.BuyItem(tailor, "cloth_cap"))
+        assertEquals(1, sale.inventory["cloth_cap"])
+        assertEquals(newCounter.coins - 4, sale.coins)
+    }
+
+    @Test
     fun fullCatalogAndStockAdvanceThroughFourStages() {
         val equipment = content.items.mapNotNull { it.equipment }
         assertEquals(mapOf(WeaponType.SWORD to 12, WeaponType.SABER to 10, WeaponType.STAFF to 3, WeaponType.WHIP to 5),

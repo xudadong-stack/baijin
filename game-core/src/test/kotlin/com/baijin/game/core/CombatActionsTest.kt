@@ -18,6 +18,31 @@ class CombatActionsTest {
         as ActionResult.Changed).state.copy(position = WorldPosition(location.sceneId, location.tile))
 
     @Test
+    fun npcViewAndChallengeUseTheSameEncounterAndKeepItsRequirements() {
+        for (person in content.npcs) {
+            val place = content.locations.single { it.id == person.locationId }
+            val state = base.copy(position = WorldPosition(place.sceneId, place.tile))
+            val view = engine.dispatch(state, GameAction.InspectLocation) as ActionResult.Display
+            val challenge = checkNotNull(view.exploration.npcChallenge)
+            assertEquals(person.challengeEncounterId, challenge.id)
+            assertEquals(person.id, challenge.npcId)
+            assertEquals(state, view.state)
+            val action = GameAction.BeginFormalBattle(challenge.id, 853)
+            if (challenge.requiresIntroduction) {
+                assertEquals(ActionResult.Blocked(ActionRequirement.SparringUnavailable), engine.dispatch(state, action))
+            } else {
+                val started = engine.dispatch(state, action) as ActionResult.Changed
+                val battle = checkNotNull(started.sparring)
+                assertEquals(person.name, battle.fight.opponentName)
+                assertEquals(challenge.opponent.maxHealth, battle.fight.opponent.health)
+                assertEquals(state.questRounds, started.state.questRounds)
+                val resumed = engine.dispatch(started.state, GameAction.InspectLocation, battle) as ActionResult.Display
+                assertEquals(battle, resumed.sparring)
+            }
+        }
+    }
+
+    @Test
     fun introductionUnlocksForceAndBreathAndOnlyFormalBattlesPermitFleeing() {
         val initial = begin(base, formal = false)
         assertEquals(ActionResult.Blocked(ActionRequirement.InnerPowerActionsLocked),

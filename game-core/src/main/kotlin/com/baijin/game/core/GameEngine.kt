@@ -81,6 +81,7 @@ data class Exploration(
     val shop: ShopView? = null,
     val sectPreparation: SectPreparation? = null,
     val formalBattleIds: List<String> = emptyList(),
+    val npcChallenge: OpeningSparringDefinition? = null,
 )
 
 sealed interface ActionResult {
@@ -138,6 +139,8 @@ sealed interface ActionRequirement {
     data object InvalidQuestState : ActionRequirement
     data object QuestUnavailable : ActionRequirement
     data object TrialIntroductionRequired : ActionRequirement
+    data object CommissionIntroductionRequired : ActionRequirement
+    data class QuestItemMissing(val name: String, val worn: Boolean) : ActionRequirement
     data object QuestLocation : ActionRequirement
     data object QuestRoundChanged : ActionRequirement
     data object QuestAlreadyActive : ActionRequirement
@@ -174,6 +177,10 @@ class GameEngine(
     private val locationsByScene = content.locations.groupBy(LocationDefinition::sceneId)
     private val scenes = content.scenes.associateBy(SceneDefinition::id)
     private val exits = content.scenes.flatMap { scene -> scene.exits.map { it.id to (scene to it) } }.toMap()
+    private val npcTiles = content.npcs.mapNotNull { npc ->
+        val place = locations[npc.locationId] ?: return@mapNotNull null
+        place.objectTile?.let { WorldPosition(place.sceneId, it) }
+    }.toSet()
     val creation get() = content.creation
     val contentVersion get() = content.contentVersion
     private val time get() = content.time
@@ -215,10 +222,7 @@ class GameEngine(
             return SparringStart.WrongLocation
         }
         val introduced = inspection.exploration.sectPreparation?.unlocked == true
-        if ((definition.requiresIntroduction && !introduced) ||
-            (definition.requiresQuestId != null && definition.requiresQuestId !in inspection.state.questRounds)) {
-            return SparringStart.Unavailable
-        }
+        if (!definition.isOpen(inspection.state, introduced)) return SparringStart.Unavailable
         val character = inspection.state.character
         if (character.health == 0) return SparringStart.NoHealth
         val training = inspection.exploration.martialTraining
@@ -313,15 +317,7 @@ class GameEngine(
                 ActionResult.Changed(it, describe(it, scene))
             }
             GameAction.Drink -> drink(state, scene)
-            is GameAction.TalkToNpc -> {
-                if (quests.npcAt(state)?.npc?.id != action.npcId) {
-                    ActionResult.Blocked(ActionRequirement.QuestLocation)
-                } else {
-                    val next = quests.assignOnDialogue(state, action.npcId, action.seed)
-                    if (next == state) ActionResult.Display(state, describe(state, scene))
-                    else ActionResult.Changed(next, describe(next, scene))
-                }
-            }
+            is GameAction.TalkToNpc -> talkToNpc(state, scene, action)
             is GameAction.AcceptQuest -> questResult(quests.accept(state, action), scene)
             is GameAction.CompleteQuestObjective -> questResult(quests.complete(state, action), scene)
             is GameAction.TurnInQuest -> questResult(quests.turnIn(state, action), scene)
@@ -613,6 +609,9 @@ class GameEngine(
     private fun move(state: GameState, scene: SceneDefinition, direction: Direction): ActionResult {
         val tile = state.position.tile
         val next = tile.step(direction)
+        val destination = WorldPosition(scene.id, next)
+        // Only block entry, so saves made before NPC collision can still move off an occupied tile.
+        if (destination in npcTiles) return ActionResult.Blocked(ActionRequirement.PathBlocked)
         val exit = scene.exits.firstOrNull { !it.onEntry && it.tile == tile && it.direction == direction }
             ?: scene.exits.firstOrNull { it.onEntry && it.tile == next }
         if (exit != null) {
@@ -625,7 +624,7 @@ class GameEngine(
             return advance(moved, destinationScene, 1, meditating = false)
         }
         if (!scene.isWalkable(next)) return ActionResult.Blocked(ActionRequirement.PathBlocked)
-        val moved = state.copy(position = state.position.copy(tile = next), facing = direction)
+        val moved = state.copy(position = destination, facing = direction)
         return advance(moved, scene, 1, meditating = false)
     }
 
@@ -663,6 +662,31 @@ class GameEngine(
         return ActionResult.Changed(next, describe(next, scene))
     }
 
+    private fun talkToNpc(state: GameState, scene: SceneDefinition, action: GameAction.TalkToNpc): ActionResult {
+        val npcId = action.npcId
+        val dialogue = quests.npcAt(state)
+        if (dialogue?.npc?.id != npcId) return ActionResult.Blocked(ActionRequirement.QuestLocation)
+
+        val next = quests.assignOnDialogue(state, npcId, action.seed)
+        val exploration = describe(next, scene)
+        val task = exploration.quests.firstOrNull { view ->
+            view.quest.giverNpcId == npcId && view.round != state.questRounds[view.quest.id]
+        } ?: exploration.quests.firstOrNull { view ->
+            (view.canCompleteHere && view.objective?.npcId == npcId) ||
+                (view.round?.stage == QuestStage.READY && view.quest.turnInNpcId == npcId)
+        } ?: exploration.quests.firstOrNull { view ->
+            !view.quest.itemCommission && view.quest.giverNpcId == npcId && view.acceptanceBlock == null
+        }
+        val opening = if (task != null) {
+            NpcOpening.Task(task.quest.id)
+        } else {
+            NpcOpening.SmallTalk(dialogue.topics.randomOrNull(Random(action.seed)))
+        }
+        val conversation = exploration.copy(dialogue = dialogue.copy(opening = opening))
+        return if (next == state) ActionResult.Display(next, conversation)
+            else ActionResult.Changed(next, conversation)
+    }
+
     private fun describe(state: GameState, scene: SceneDefinition): Exploration {
         val landmarks = locationsByScene[scene.id].orEmpty()
         val here = landmarks.firstOrNull { it.tile == state.position.tile }
@@ -673,16 +697,21 @@ class GameEngine(
             Gender.FEMALE -> description.female
         }
         val dialogue = quests.npcAt(state)
+        val preparation = staff?.preparation(state)
         return Exploration(scene, landmarks, here, here?.name ?: exit?.name ?: scene.name, appearance, time,
             supplies, content.items, at(state, supplies.wellLocationId), dialogue,
             quests.markers(scene.id), quests.views(state), martialTraining.view(state), inventory.view(state),
             dialogue?.npc?.let { shops.view(state, it.id) },
-            staff?.preparation(state),
-            content.formalBattles.filter {
-                it.npcId == dialogue?.npc?.id && (!it.requiresIntroduction || staff?.preparation(state)?.unlocked == true) &&
-                    (it.requiresQuestId == null || it.requiresQuestId in state.questRounds)
-            }.map { it.id })
+            preparation,
+            formalBattleIds = content.formalBattles.filter {
+                it.npcId == dialogue?.npc?.id && it.isOpen(state, preparation?.unlocked == true)
+            }.map { it.id },
+            npcChallenge = dialogue?.npc?.let { formalBattles[it.challengeEncounterId] },
+        )
     }
+
+    private fun OpeningSparringDefinition.isOpen(state: GameState, introduced: Boolean): Boolean =
+        (!requiresIntroduction || introduced) && (requiresQuestId == null || requiresQuestId in state.questRounds)
 
     private fun versionMismatch(actual: Int): ActionResult.Blocked? =
         if (actual == content.contentVersion) null
