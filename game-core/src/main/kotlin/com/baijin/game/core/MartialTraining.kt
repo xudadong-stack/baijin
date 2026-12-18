@@ -17,6 +17,9 @@ data class MartialTrainingState(
     val appliedLightnessArtId: String? = null,
     val appliedInnerArtId: String? = null,
     val appliedParryArtId: String? = null,
+    val studyProgress: Map<String, Int> = emptyMap(),
+    val studiedArts: Set<String> = emptySet(),
+    val masteredBookMoves: Set<String> = emptySet(),
 ) {
     fun levelOf(artId: String): Int = levels[artId] ?: 0
 }
@@ -29,6 +32,14 @@ data class MartialTrainingView(
     val unarmedAttack: UnarmedAttack,
     val staffTraining: List<Pair<MartialArtDefinition, Int>> = emptyList(),
     val appliedStaffArt: MartialArtDefinition? = null,
+    val applications: List<ArtApplication> = emptyList(),
+)
+
+data class ArtApplication(
+    val slot: CombatArtSlot,
+    val weapon: WeaponType?,
+    val choices: List<MartialArtDefinition>,
+    val selectedId: String?,
 )
 
 data class MartialLesson(
@@ -66,6 +77,9 @@ internal class MartialTraining(private val content: GameContent) {
     private val staff = content.openingTraining?.staff
     private val equipmentArtIds = content.items.mapNotNull { it.equipment?.requiredArt?.martialArtId }.toSet()
     private val staffArtIds = listOfNotNull(staff?.basicArtId, staff?.appliedArtId)
+    private val studiedArts = content.study?.let { study ->
+        study.basicTeacher.artIds + study.literacyTeacher.artIds + study.books.flatMap { it.artIds }
+    }.orEmpty().toSet()
 
     fun validState(state: GameState): Boolean {
         val training = state.martialTraining
@@ -80,6 +94,7 @@ internal class MartialTraining(private val content: GameContent) {
             training.levelOf(id) > 0 && arts[id]?.let { it.combatSlot == slot && it.weaponType == weapon } == true
         return training.levels.all { (id, level) ->
             when {
+                id in studiedArts && id in training.studiedArts -> level in 1..arts.getValue(id).maxLevel
                 id == basic?.id || id == sectArtId -> level in 1..arts.getValue(id).openingLevels.size &&
                     (level <= 2 || introductionComplete)
                 id in staffArtIds || (sect != null && introductionComplete && id in equipmentArtIds) ->
@@ -90,8 +105,10 @@ internal class MartialTraining(private val content: GameContent) {
                 } == true
                 else -> false
             }
-        } && sectLevel <= basicLevel && (basicLevel < 2 || sectLevel >= 1) &&
-            training.appliedUnarmedArtId == expectedApplied && training.appliedStaffArtId == expectedStaffArt &&
+        } && sectLevel <= basicLevel && (basicLevel < 2 || sectLevel >= 1 || basic?.id in training.studiedArts) &&
+            (training.appliedUnarmedArtId == null || training.appliedUnarmedArtId == expectedApplied ||
+                (training.appliedUnarmedArtId in training.studiedArts && appliedArtValid(training.appliedUnarmedArtId, CombatArtSlot.UNARMED))) &&
+            (training.appliedStaffArtId == null || training.appliedStaffArtId == expectedStaffArt) &&
             (!introductionComplete || (sectLevel > 0 && staffArtIds.all { training.levelOf(it) > 0 })) &&
             training.appliedWeaponArts.all { (weapon, id) -> appliedArtValid(id, CombatArtSlot.WEAPON, weapon) } &&
             training.appliedLightnessArtId?.let { appliedArtValid(it, CombatArtSlot.LIGHTNESS) } != false &&
@@ -121,21 +138,39 @@ internal class MartialTraining(private val content: GameContent) {
         )
     }
 
+    fun effectiveAttackLevel(training: MartialTrainingState, weapon: WeaponType?): Int {
+        val basicId = when (weapon) {
+            null -> basic?.id
+            WeaponType.STAFF -> staff?.basicArtId
+            else -> content.basicWeaponArts[weapon]
+        }
+        val basicLevel = basicId?.let(training::levelOf) ?: 0
+        val appliedLevel = appliedAttackArt(training, weapon)?.let(training::levelOf) ?: 0
+        return basicLevel / 2 + appliedLevel
+    }
+
     fun attackLines(training: MartialTrainingState, weapon: WeaponType?) =
-        arts[appliedAttackArt(training, weapon)]?.openingAttackLines.orEmpty().ifEmpty { weaponAttackLines(weapon) }
+        attackLines(appliedAttackArt(training, weapon), weapon)
+
+    fun attackLines(artId: String?, weapon: WeaponType?) =
+        arts[artId]?.openingAttackLines.orEmpty().ifEmpty { weaponAttackLines(weapon) }
 
     fun lightness(training: MartialTrainingState) =
         (level(training, content.basicLightnessArtId)?.evasionBonus ?: 0) +
             (level(training, training.appliedLightnessArtId)?.evasionBonus ?: 0)
 
     fun parry(training: MartialTrainingState, weapon: WeaponType?): Int {
-        val applied = arts[training.appliedParryArtId]?.takeIf { it.weaponType == weapon }
+        val applied = arts[training.appliedParryArtId]?.takeIf { it.id == appliedAttackArt(training, weapon) }
         return (level(training, content.basicParryArtId)?.parryBonus ?: 0) +
             (level(training, applied?.id)?.parryBonus ?: 0)
     }
 
-    private fun level(training: MartialTrainingState, id: String?) =
-        arts[id]?.openingLevels?.getOrNull(training.levelOf(checkNotNull(id)) - 1)
+    private fun level(training: MartialTrainingState, id: String?): OpeningMartialArtLevel? {
+        val art = arts[id] ?: return null
+        val learned = training.levelOf(art.id)
+        if (learned == 0 || art.openingLevels.isEmpty()) return null
+        return art.openingLevels[minOf(learned, art.openingLevels.size) - 1]
+    }
 
     private fun appliedAttackArt(training: MartialTrainingState, weapon: WeaponType?): String? = when (weapon) {
         null -> training.appliedUnarmedArtId
@@ -151,13 +186,13 @@ internal class MartialTraining(private val content: GameContent) {
         null -> emptyList()
     }
 
-    fun view(state: GameState): MartialTrainingView {
+    fun view(state: GameState, weapon: WeaponType? = null): MartialTrainingView {
         val training = state.martialTraining
         val sect = training.sectId?.let(sectsById::getValue)
         val sectArt = sect?.unarmedArtId?.let(arts::getValue)
         val applied = training.appliedUnarmedArtId?.let(arts::getValue)
-        val basicStats = basic?.openingLevels?.getOrNull(training.levelOf(basic.id) - 1)
-        val appliedStats = applied?.openingLevels?.getOrNull(training.levelOf(applied.id) - 1)
+        val basicStats = level(training, basic?.id)
+        val appliedStats = level(training, applied?.id)
         return MartialTrainingView(
             sect = sect,
             sectChoices = if (sect == null) sects else emptyList(),
@@ -167,8 +202,60 @@ internal class MartialTraining(private val content: GameContent) {
             staffTraining = staffArtIds.mapNotNull { id ->
                 training.levelOf(id).takeIf { it > 0 }?.let { arts.getValue(id) to it }
             },
-            appliedStaffArt = training.appliedStaffArtId?.let(arts::getValue),
+            appliedStaffArt = appliedAttackArt(training, WeaponType.STAFF)?.let(arts::getValue),
+            applications = applications(state, weapon),
         )
+    }
+
+    fun apply(
+        state: GameState, action: GameAction.SetArtApplication, activeWeapon: WeaponType?,
+        changed: (GameState) -> ActionResult,
+    ): ActionResult {
+        val option = applications(state, activeWeapon).firstOrNull { it.slot == action.slot && it.weapon == action.weapon }
+            ?: return ActionResult.Blocked(ActionRequirement.ArtApplicationUnavailable)
+        val artId = action.artId
+        if (artId != null && option.choices.none { it.id == artId }) {
+            return ActionResult.Blocked(ActionRequirement.ArtApplicationUnavailable)
+        }
+        val training = state.martialTraining
+        val selected = when (action.slot) {
+            CombatArtSlot.UNARMED -> training.copy(appliedUnarmedArtId = artId)
+            CombatArtSlot.LIGHTNESS -> training.copy(appliedLightnessArtId = artId)
+            CombatArtSlot.INNER -> training.copy(appliedInnerArtId = artId)
+            CombatArtSlot.PARRY -> training.copy(appliedParryArtId = artId)
+            CombatArtSlot.WEAPON -> {
+                val weapon = checkNotNull(action.weapon)
+                val legacy = artId != null && artId == staff?.appliedArtId
+                training.copy(
+                    appliedWeaponArts = if (legacy || artId == null) training.appliedWeaponArts - weapon
+                        else training.appliedWeaponArts + (weapon to artId),
+                    appliedStaffArtId = if (weapon == WeaponType.STAFF) artId.takeIf { legacy } else training.appliedStaffArtId,
+                )
+            }
+            CombatArtSlot.BASIC -> return ActionResult.Blocked(ActionRequirement.ArtApplicationUnavailable)
+        }
+        return changed(state.copy(martialTraining = selected))
+    }
+
+    private fun applications(state: GameState, activeWeapon: WeaponType?): List<ArtApplication> = buildList {
+        val training = state.martialTraining
+        val known = training.levels.keys.mapNotNull(arts::get)
+        fun append(slot: CombatArtSlot, weapon: WeaponType?, choices: List<MartialArtDefinition>, selectedId: String?) {
+            if (choices.isNotEmpty() || selectedId != null) add(ArtApplication(slot, weapon, choices, selectedId))
+        }
+        append(CombatArtSlot.UNARMED, null, known.filter { it.combatSlot == CombatArtSlot.UNARMED }, training.appliedUnarmedArtId)
+        for (weapon in WeaponType.entries) {
+            val choices = known.filter { (it.combatSlot == CombatArtSlot.WEAPON && it.weaponType == weapon) ||
+                (weapon == WeaponType.STAFF && it.id == staff?.appliedArtId && staff?.preparation(state)?.unlocked == true) }
+            append(CombatArtSlot.WEAPON, weapon, choices, appliedAttackArt(training, weapon))
+        }
+        append(CombatArtSlot.LIGHTNESS, null, known.filter { it.combatSlot == CombatArtSlot.LIGHTNESS }, training.appliedLightnessArtId)
+        append(CombatArtSlot.INNER, null, known.filter { it.combatSlot == CombatArtSlot.INNER }, training.appliedInnerArtId)
+        if (staff?.preparation(state)?.unlocked == true) {
+            val art = appliedAttackArt(training, activeWeapon)?.let(arts::get)
+            val allowed = art?.takeIf { it.combatSlot == CombatArtSlot.WEAPON || it.combatSlot == CombatArtSlot.UNARMED }
+            append(CombatArtSlot.PARRY, null, listOfNotNull(allowed), training.appliedParryArtId)
+        }
     }
 
     fun join(state: GameState, sectId: String, changed: (GameState) -> ActionResult): ActionResult {
