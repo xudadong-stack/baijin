@@ -16,7 +16,11 @@ data class OpeningSparringDefinition(
     val requiresIntroduction: Boolean = false,
     val requiresQuestId: String? = null,
     val firstVictoryExperience: Int = 0,
+    val defeatDisposition: DefeatDisposition? = null,
 )
+
+@Serializable
+data class DefeatDisposition(val deathEventId: String, val reputationLoss: Int)
 
 @Serializable
 data class SparringLootGroup(val weight: Int, val items: Map<String, Int> = emptyMap())
@@ -40,6 +44,8 @@ data class SparringOpponentDefinition(
     val powerBonus: Int = 0,
     val weaponType: WeaponType? = null,
     val move: CombatMoveDefinition? = null,
+    val attackArtId: String? = null,
+    val hitBonus: Int = 0,
 )
 
 @Serializable

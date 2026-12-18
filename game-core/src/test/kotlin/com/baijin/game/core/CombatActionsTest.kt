@@ -18,6 +18,32 @@ class CombatActionsTest {
         as ActionResult.Changed).state.copy(position = WorldPosition(location.sceneId, location.tile))
 
     @Test
+    fun npcViewAndChallengeUseTheSameEncounterAndKeepItsRequirements() {
+        val conditional = content.pursuit?.candidateNpcIds.orEmpty() + listOfNotNull(content.herbDispute?.carrierId)
+        for (person in content.npcs.filterNot { it.id in conditional }) {
+            val place = content.locations.single { it.id == person.locationId }
+            val state = base.copy(position = WorldPosition(place.sceneId, place.tile))
+            val view = engine.dispatch(state, GameAction.InspectLocation) as ActionResult.Display
+            val challenge = checkNotNull(view.exploration.npcChallenge)
+            assertEquals(person.challengeEncounterId, challenge.id)
+            assertEquals(person.id, challenge.npcId)
+            assertEquals(state, view.state)
+            val action = GameAction.BeginFormalBattle(challenge.id, 853)
+            if (challenge.requiresIntroduction) {
+                assertEquals(ActionResult.Blocked(ActionRequirement.SparringUnavailable), engine.dispatch(state, action))
+            } else {
+                val started = engine.dispatch(state, action) as ActionResult.Changed
+                val battle = checkNotNull(started.sparring)
+                assertEquals(person.name, battle.fight.opponentName)
+                assertEquals(challenge.opponent.maxHealth, battle.fight.opponent.health)
+                assertEquals(state.questRounds, started.state.questRounds)
+                val resumed = engine.dispatch(started.state, GameAction.InspectLocation, battle) as ActionResult.Display
+                assertEquals(battle, resumed.sparring)
+            }
+        }
+    }
+
+    @Test
     fun introductionUnlocksForceAndBreathAndOnlyFormalBattlesPermitFleeing() {
         val initial = begin(base, formal = false)
         assertEquals(ActionResult.Blocked(ActionRequirement.InnerPowerActionsLocked),
@@ -188,6 +214,52 @@ class CombatActionsTest {
         val battle = begin(state)
         assertEquals(ActionResult.Blocked(ActionRequirement.ItemNotHealing),
             act(battle, CombatAction.Medicine("trauma_powder")))
+    }
+
+    @Test
+    fun bookMovesCheckMasteryAndActualWeaponBeforeChargingAnAttack() {
+        val student = prepared()
+        val art = student.martialTraining
+        val qualified = student.copy(martialTraining = art.copy(
+            levels = art.levels + mapOf("basic_lightness" to 60, "basic_saber" to 80),
+            studiedArts = setOf("basic_lightness", "basic_saber"),
+        ))
+        val seek = CombatAction.Move("seek_opening", Force.LIGHT)
+        val edge = CombatAction.Move("return_edge", Force.STRONG)
+        assertEquals(ActionResult.Blocked(ActionRequirement.MoveUnavailable), act(begin(qualified), seek))
+        val mastered = qualified.copy(martialTraining = qualified.martialTraining.copy(
+            masteredBookMoves = setOf(seek.moveId, edge.moveId)))
+        val emptyHand = mastered.copy(equipped = emptyMap())
+        assertEquals(ActionResult.Blocked(ActionRequirement.SwordOrSaberRequired), act(begin(emptyHand), edge))
+        val sword = mastered.copy(inventory = mastered.inventory + ("bamboo_training_sword" to 1),
+            equipped = mapOf(EquipmentSlot.WEAPON to "bamboo_training_sword"))
+        assertEquals(ActionResult.Blocked(ActionRequirement.MartialLevelRequired("基本剑术", 80)), act(begin(sword), edge))
+
+        val battle = begin(mastered)
+        val fight = checkNotNull(battle.sparring).fight
+        val combat = CombatActions(content, Inventory(content), MartialTraining(content))
+        assertEquals(11, combat.move(mastered, fight, seek)?.hit) // E attack = 80/2 + 2; lightness is a prerequisite.
+        assertEquals(10, combat.move(emptyHand, checkNotNull(begin(emptyHand).sparring).fight, seek)?.hit)
+        assertEquals(fight.player.attack.power * 3 / 10, combat.move(mastered, fight, edge)?.power)
+        assertEquals(fight.damageVariance, combat.move(mastered, fight, edge)?.variance)
+        val insufficient = mastered.copy(character = mastered.character.copy(innerPower = 45))
+        assertEquals(ActionResult.Blocked(ActionRequirement.CombatInnerPowerMissing(1)), act(begin(insufficient), edge))
+        val result = act(battle, edge) as ActionResult.Changed
+        assertEquals(mastered.character.innerPower - 46, result.state.character.innerPower)
+        val hit = checkNotNull(result.completedSparringRound?.strikes?.single { it.attacker == SparringSide.PLAYER })
+        assertEquals(edge.moveId, hit.moveId)
+        assertEquals("回锋", hit.opening?.name)
+        assertEquals(mastered.character.innerPower - 46, hit.opening?.innerPower)
+    }
+
+    @Test
+    fun aLegacyBattleKeepsItsCapacityUntilReturningToExploration() {
+        val legacy = prepared().let { it.copy(character = it.character.copy(innerPower = 7, maxInnerPower = 22)) }
+        val pending = begin(legacy)
+        val restored = engine.restoreSavedGame(legacy, pending.sparring) as ActionResult.Display
+        assertEquals(22, restored.state.character.maxInnerPower)
+        val continued = act(pending, CombatAction.Attack()) as ActionResult.Changed
+        assertEquals(22, continued.state.character.maxInnerPower)
     }
 
     private fun prepared() = base.copy(

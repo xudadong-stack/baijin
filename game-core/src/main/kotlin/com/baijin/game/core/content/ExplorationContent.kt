@@ -33,6 +33,11 @@ data class ExitDefinition(
     val returnTile: Tile,
     val destinationExitId: String? = null,
     val onEntry: Boolean = false,
+    val requiresIntroduction: Boolean = false,
+    val permitsPublicTrial: Boolean = false,
+    val requiredCompletedQuestId: String? = null,
+    val requiresTrialCompletion: Boolean = false,
+    val minimumSectTokens: Int = 0,
 ) : ContentEntry
 
 @Serializable
@@ -67,7 +72,26 @@ data class LocationDefinition(
 ) : ContentEntry
 
 @Serializable
-enum class LandmarkKind { GATE, YARD, WELL, FIREWOOD, PRACTICE, RACK, STALL, HALL }
+enum class LandmarkKind { GATE, YARD, WELL, FIREWOOD, PRACTICE, RACK, STALL, HALL, LANDMARK, FISHING, HERB_RACK }
+
+@Serializable
+data class GatheringDefinition(
+    val locationId: String,
+    val reward: ItemAmount,
+    val duration: Int,
+    val chancePercent: Int = 100,
+    val cooldown: Int = 0,
+    val tools: List<String> = emptyList(),
+)
+
+@Serializable
+data class ExchangeDefinition(
+    val npcId: String,
+    val costs: List<ItemAmount>,
+    val reward: ItemAmount,
+    val requiredCompletedQuestId: String? = null,
+    val requiresTrialCompletion: Boolean = false,
+)
 
 @Serializable
 data class CharacterCreationDefinition(
@@ -109,4 +133,5 @@ data class GameTimeDefinition(
     val innerPowerRecovery: Int,
     val meditationDuration: Int,
     val meditationRecovery: Int,
+    val unitsPerYear: Long? = null,
 )

@@ -17,6 +17,19 @@ class ContentLoaderTest {
     private val sample = loadBundledSample()
 
     @Test
+    fun rejectsNpcBindingsWithoutAnIntroductionOrAnEncounterForThatNpc() {
+        val chiefIndex = sample.npcs.indexOfFirst { it.id == "town_chief" }
+        val unrelatedEncounter = sample.npcs.first().challengeEncounterId
+        for (encounterId in listOf("missing_encounter", unrelatedEncounter)) {
+            val invalid = sample.copy(npcs = sample.npcs.mapIndexed { index, npc ->
+                if (index == chiefIndex) npc.copy(description = " ", challengeEncounterId = encounterId) else npc
+            })
+            assertEquals(setOf("$.npcs[$chiefIndex].description", "$.npcs[$chiefIndex].challengeEncounterId"),
+                paths(invalid))
+        }
+    }
+
+    @Test
     fun itemCommissionRequiresItsOwnServiceAndExplicitDeliveryToTheGiver() {
         val index = sample.quests.indexOfFirst { it.id == "spare_wristguard" }
         val invalid = sample.copy(
@@ -125,9 +138,12 @@ class ContentLoaderTest {
             "$.shops[0].stock[1].sellPrice",
             "$.shops[0].stock[3].itemId",
             "$.sectTokenItems.another_sect",
+            "$.sealTrials.trials",
         ), paths(sample.copy(shops = listOf(invalid) + sample.shops.drop(1), sectTokenItems = tokens)))
         val previous = sample.copy(shops = emptyList(), sectTokenItems = emptyMap(),
-            npcs = sample.npcs.map { it.copy(services = it.services - NpcService.SHOP) })
+            sealTrials = null, finale = null,
+            npcs = sample.npcs.map { it.copy(services = it.services - NpcService.SHOP) },
+            scenes = sample.scenes.map { scene -> scene.copy(exits = scene.exits.map { it.copy(minimumSectTokens = 0) }) })
         assertEquals(ContentLoadResult.Loaded(previous), ContentLoader.load(Json.encodeToString(previous)))
     }
 
@@ -327,7 +343,7 @@ class ContentLoaderTest {
                 "$.items[$index].equipment.requiredArt.level".takeIf {
                     item.equipment?.requiredArt?.martialArtId == sample.martialArts.first().id
                 }
-            },
+            } + listOf("$.study.basicTeacher.artIds[6]"),
             paths(content),
         )
     }
