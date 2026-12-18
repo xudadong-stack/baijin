@@ -220,7 +220,24 @@ internal class InventoryDialog(private val context: Context, private val session
             }
         }
         val detail = detail(notice, button) {
-            selected?.let { showBagItem(it) }
+            selected?.let { stack ->
+                showBagItem(stack)
+                game.exploration.bookMoveOptions.firstOrNull { it.bookId == stack.item.id }?.let { move ->
+                    line(move.name, 16f)
+                    val detail = move.requirement?.let(context::requirementText)
+                        ?: context.getString(R.string.study_book_move_cost, move.potential, move.duration)
+                    line(detail, 14f)
+                    if (move.requirement != com.baijin.game.core.ActionRequirement.BookMoveAlreadyMastered) {
+                        addView(context.gameButton(R.string.study_master_move).apply {
+                            isEnabled = !locked && move.requirement == null
+                            setOnClickListener { session.play(GameAction.MasterBookMove(move.bookId)) }
+                        })
+                    }
+                }
+                game.exploration.bookStudy.filter { it.bookId == stack.item.id }.forEach {
+                    studyOption(it, locked, session) { dialog?.isShowing == true && !equipmentPage && bagItem == stack.item.id }
+                }
+            }
         }
         return split(sidebar, detail, BAG_FRACTION)
     }

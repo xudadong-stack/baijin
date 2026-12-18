@@ -17,7 +17,6 @@ import com.baijin.game.core.Gender
 import com.baijin.game.core.QuestStage
 import com.baijin.game.core.SparringRound
 import com.baijin.game.core.Force
-import com.baijin.game.core.WeaponType
 import com.baijin.game.core.content.CharacterCreationDefinition
 import com.baijin.game.core.content.ContentIssue
 import com.baijin.game.core.content.ContentLoadResult
@@ -25,6 +24,9 @@ import com.baijin.game.core.content.ContentLoader
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
+
+/** An exploration pose. Its presentation is independent of saved time and recovery rules. */
+internal enum class ExplorationPosture { STANDING, CROSS_LEGGED }
 
 internal class GameSession(private val application: Application) {
     sealed interface Screen {
@@ -42,7 +44,11 @@ internal class GameSession(private val application: Application) {
             val notice: String? = null,
         ) : Active
 
-        data class Exploring(val game: SaveSlot.ReadResult.Available, val notice: String? = null) : Active
+        data class Exploring(
+            val game: SaveSlot.ReadResult.Available,
+            val notice: String? = null,
+            val posture: ExplorationPosture = ExplorationPosture.STANDING,
+        ) : Active
         data class Sparring(val game: SaveSlot.ReadResult.Available, val notice: String? = null) : Active
 
         data class PlayingSparring(val previous: Sparring, val round: SparringRound, val next: Active) : Screen
@@ -51,6 +57,7 @@ internal class GameSession(private val application: Application) {
             val previous: Active,
             val pending: ActionResult.Changed,
             val noticeAfterSave: String?,
+            val postureAfterSave: ExplorationPosture,
         ) : Screen
     }
 
@@ -59,6 +66,14 @@ internal class GameSession(private val application: Application) {
     private val saveSlot by lazy { SaveSlot(File(application.filesDir, "save.json")) }
     private val observers = mutableSetOf<(Screen) -> Unit>()
     private lateinit var engine: GameEngine
+
+    private data class StudySeries(
+        val action: GameAction,
+        val isOpen: () -> Boolean,
+        val finished: (SaveSlot.ReadResult.Available) -> Boolean,
+    )
+    private var studySeries: StudySeries? = null
+    private val nextStudy = Runnable { continueStudy() }
 
     var screen: Screen = Screen.Loading
         private set
@@ -119,7 +134,7 @@ internal class GameSession(private val application: Application) {
         when (val result = engine.dispatch(null, GameAction.Start(gender, creation.attributes))) {
             is ActionResult.Changed -> commit(creation, result)
             is ActionResult.Blocked -> show(creation.copy(notice = application.requirementText(result.requirement)))
-            is ActionResult.Display -> error("Start did not produce a new game state")
+            is ActionResult.Display, is ActionResult.PendingDisposition -> error("Start did not produce a new game state")
         }
     }
 
@@ -160,10 +175,58 @@ internal class GameSession(private val application: Application) {
 
     fun meditate() = play(GameAction.Meditate)
 
+    fun toggleSitting() {
+        val current = screen as? Screen.Exploring ?: return
+        val posture = if (current.posture == ExplorationPosture.STANDING) ExplorationPosture.CROSS_LEGGED
+        else ExplorationPosture.STANDING
+        show(current.copy(posture = posture, notice = null))
+    }
+
     fun drink() = play(GameAction.Drink)
 
     fun combatOptions(game: SaveSlot.ReadResult.Available, force: Force) =
         engine.combatOptions(game.state, checkNotNull(game.sparring), force)
+
+    val runningStudy: GameAction.StudyArt? get() = studySeries?.action as? GameAction.StudyArt
+    val meditatingContinuously: Boolean get() = studySeries?.action == GameAction.Meditate
+
+    fun startStudySeries(action: GameAction.StudyArt, target: Int, isOpen: () -> Boolean) {
+        beginStudySeries(StudySeries(action, isOpen) { it.state.martialTraining.levelOf(action.artId) >= target })
+    }
+
+    fun startMeditationSeries(cultivate: Boolean, isOpen: () -> Boolean) {
+        val game = (screen as? Screen.Exploring)?.game ?: return
+        val target = game.state.character.maxInnerPower
+        beginStudySeries(StudySeries(GameAction.Meditate, isOpen) {
+            val meditation = it.exploration.meditation
+            meditation == null || meditation.requirement != null || if (cultivate) {
+                !meditation.canCultivate || meditation.limitReached
+            } else it.state.character.innerPower >= target
+        })
+    }
+
+    private fun beginStudySeries(series: StudySeries) {
+        if (studySeries != null || screen !is Screen.Exploring || !series.isOpen()) return
+        studySeries = series
+        continueStudy()
+    }
+
+    fun stopStudySeries(redraw: Boolean = false) {
+        if (studySeries == null) return
+        studySeries = null
+        main.removeCallbacks(nextStudy)
+        if (redraw) (screen as? Screen.Exploring)?.let(::show)
+    }
+
+    private fun continueStudy() {
+        val series = studySeries ?: return
+        val current = screen as? Screen.Exploring
+        if (current == null || observers.isEmpty() || !series.isOpen() || series.finished(current.game)) {
+            stopStudySeries(redraw = true)
+            return
+        }
+        play(series.action)
+    }
 
     fun play(action: GameAction): Boolean {
         val previous = screen
@@ -172,16 +235,23 @@ internal class GameSession(private val application: Application) {
             is Screen.Sparring -> previous.game
             else -> return false
         }
+        if (action != studySeries?.action) stopStudySeries()
         val state = game.state
+        val currentPosture = (previous as? Screen.Exploring)?.posture ?: ExplorationPosture.STANDING
+        val postureAfterMove = if (action is GameAction.Move) ExplorationPosture.STANDING else currentPosture
         return when (val result = engine.dispatch(state, action, game.sparring)) {
             is ActionResult.Changed -> {
                 val notice = when (action) {
                     is GameAction.TalkToNpc -> result.exploration.quests.firstOrNull {
                         it.quest.giverNpcId == action.npcId && it.round != state.questRounds[it.quest.id]
                     }?.objective?.assignmentText
-                    is GameAction.AcceptQuest -> application.getString(
-                        R.string.quest_accepted, result.exploration.quests.first { it.quest.id == action.questId }.quest.name,
-                    )
+                    is GameAction.AcceptQuest -> {
+                        val quest = result.exploration.quests.first { it.quest.id == action.questId }.quest
+                        application.getString(
+                            if (quest.deliverySceneId == null) R.string.quest_accepted else R.string.delivery_loaded,
+                            quest.name,
+                        )
+                    }
                     is GameAction.CompleteQuestObjective -> {
                         val quest = result.exploration.quests.first { it.quest.id == action.questId }
                         val text = checkNotNull(quest.objective).completionText
@@ -192,8 +262,13 @@ internal class GameSession(private val application: Application) {
                     }
                     is GameAction.TurnInQuest -> {
                         val view = result.exploration.quests.first { it.quest.id == action.questId }
-                        when {
+                        val rewardNotice = when {
                             view.quest.itemCommission -> checkNotNull(view.objective).completionText
+                            view.quest.dialogueItemDelivery -> application.getString(
+                                R.string.quest_objective_paid, checkNotNull(view.objective).completionText,
+                                result.state.coins - state.coins, result.state.potential - state.potential,
+                                result.state.experience - state.experience,
+                            )
                             result.exploration.sectPreparation?.questId == action.questId ->
                                 application.getString(R.string.sect_preparation_unlocked, result.state.coins - state.coins)
                             else -> application.getString(
@@ -202,6 +277,7 @@ internal class GameSession(private val application: Application) {
                                 result.state.potential - state.potential, result.state.experience - state.experience,
                             )
                         }
+                        view.quest.turnInAffinity?.let { "${it.reply}\n$rewardNotice" } ?: rewardNotice
                     }
                     is GameAction.JoinSect -> application.getString(
                         R.string.sect_joined, checkNotNull(result.exploration.martialTraining.sect).name,
@@ -220,6 +296,17 @@ internal class GameSession(private val application: Application) {
                         R.string.shop_sold, result.exploration.items.first { it.id == action.itemId }.name,
                         result.state.coins - state.coins,
                     )
+                    is GameAction.Gather -> {
+                        val item = checkNotNull(result.exploration.gathering).reward
+                        val quantity = (result.state.inventory[item.id] ?: 0) - (state.inventory[item.id] ?: 0)
+                        if (quantity == 0) application.getString(R.string.fishing_empty)
+                        else application.getString(R.string.gathering_received, item.name, quantity)
+                    }
+                    is GameAction.ExchangeItems -> checkNotNull(result.exploration.exchange).reward.let {
+                        application.getString(R.string.exchange_received, it.item.name, it.quantity)
+                    }
+                    is GameAction.TakeHiddenBook -> application.getString(R.string.study_book_received,
+                        result.exploration.items.first { it.id == action.itemId }.name)
                     is GameAction.Eat -> application.getString(R.string.food_eaten, state.hunger - result.state.hunger)
                     is GameAction.UseMedicine -> {
                         val woundRecovered = result.state.character.effectiveMaxHealth - state.character.effectiveMaxHealth
@@ -244,55 +331,109 @@ internal class GameSession(private val application: Application) {
                             result.state.character.innerPower - state.character.innerPower,
                         )
                     }
-                    is GameAction.ClaimSparringLoot -> result.exploration.quests.firstOrNull {
-                        state.questRounds[it.quest.id]?.pendingBoutId == action.boutId && it.awaitsTurnIn
-                    }?.objective?.completionText
+                    is GameAction.ClaimSparringLoot -> if (!state.trialTurnedIn && result.state.trialTurnedIn) {
+                        application.getString(R.string.public_trial_confirmed)
+                    } else {
+                        result.exploration.quests.firstOrNull {
+                            state.questRounds[it.quest.id]?.pendingBoutId == action.boutId && it.awaitsTurnIn
+                        }?.objective?.completionText
+                    }
                     is GameAction.AttackSparring -> result.state.lastSparring
                         ?.takeIf { it.boutId == action.boutId }?.notice
                     is GameAction.ActInBattle -> result.state.lastSparring
                         ?.takeIf { it.boutId == action.boutId }?.notice
+                    is GameAction.ResolveDisposition -> {
+                        val notice = result.state.lastSparring?.notice
+                        if (result.state.story.herbDispute == com.baijin.game.core.HerbDisputeStage.HUNT_DONE &&
+                            state.story.herbDispute == com.baijin.game.core.HerbDisputeStage.HUNT) {
+                            val reward = checkNotNull(result.exploration.herbDispute).reward
+                            val names = result.exploration.items.associate { it.id to it.name }
+                            val items = reward.items.joinToString("、") { "${names.getValue(it.itemId)} ×${it.quantity}" }
+                            application.getString(R.string.herb_dispute_paid, reward.experience, reward.potential, items)
+                        } else notice
+                    }
+                    is GameAction.PayRestitution -> application.getString(R.string.restitution_paid)
+                    GameAction.OpenSealTrials -> application.getString(R.string.seal_trials_opened)
+                    GameAction.EnrollPublicTrial -> application.getString(R.string.public_trial_enrolled)
+                    is GameAction.ReceiveInnerInstruction -> application.getString(R.string.cultivation_instruction_received)
+                    is GameAction.ChooseAtGate -> application.getString(R.string.finale_choice_recorded, application.gateChoiceText(action.choice))
+                    is GameAction.ActAtSealSite -> application.getString(
+                        if (action.activity == com.baijin.game.core.SealActivity.VERIFY) R.string.seal_verified else R.string.seal_clue_recorded,
+                    )
                     else -> null
                 }
-                commit(previous, result, notice)
+                val posture = when {
+                    result.state.position != state.position -> ExplorationPosture.STANDING
+                    action == GameAction.Meditate -> ExplorationPosture.CROSS_LEGGED
+                    else -> postureAfterMove
+                }
+                commit(previous, result, notice, posture)
                 true
             }
             is ActionResult.Blocked -> {
-                show(activeScreen(game, application.requirementText(result.requirement)))
+                stopStudySeries()
+                show(activeScreen(game, application.requirementText(result.requirement), postureAfterMove))
                 false
             }
-            is ActionResult.Display -> false
+            is ActionResult.Display -> {
+                if (action is GameAction.TalkToNpc) {
+                    show(activeScreen(game.copy(exploration = result.exploration), null, postureAfterMove))
+                }
+                false
+            }
+            is ActionResult.PendingDisposition -> {
+                val previousBattle = previous as Screen.Sparring
+                val next = Screen.Sparring(SaveSlot.ReadResult.Available(result.state, result.exploration, result.battle))
+                if (observers.isEmpty()) show(next) else show(Screen.PlayingSparring(previousBattle, result.round, next))
+                true
+            }
         }
     }
 
     fun retrySave() {
         val failure = screen as? Screen.SaveFailed ?: return
-        commit(failure.previous, failure.pending, failure.noticeAfterSave)
+        commit(failure.previous, failure.pending, failure.noticeAfterSave, failure.postureAfterSave)
     }
 
     fun finishSparringPlayback(playback: Screen.PlayingSparring) {
         if (screen === playback) show(playback.next)
     }
 
-    private fun commit(previous: Screen.Active, change: ActionResult.Changed, notice: String? = null) {
+    private fun commit(
+        previous: Screen.Active,
+        change: ActionResult.Changed,
+        notice: String? = null,
+        posture: ExplorationPosture = ExplorationPosture.STANDING,
+    ) {
         show(Screen.Saving(previous))
         worker.execute {
             val next = try {
                 saveSlot.write(change.state, change.sparring)
-                val saved = activeScreen(SaveSlot.ReadResult.Available(change.state, change.exploration, change.sparring), notice)
+                val saved = activeScreen(
+                    SaveSlot.ReadResult.Available(change.state, change.exploration, change.sparring), notice, posture,
+                )
                 val round = change.completedSparringRound
                 if (previous is Screen.Sparring && round != null) Screen.PlayingSparring(previous, round, saved) else saved
             } catch (error: IOException) {
                 Log.w(TAG, "Could not commit the save slot", error)
-                Screen.SaveFailed(previous, change, notice)
+                Screen.SaveFailed(previous, change, notice, posture)
             }
             main.post {
+                val series = studySeries
+                if (next is Screen.Exploring && series != null && !series.finished(next.game)) {
+                    main.postDelayed(nextStudy, 600)
+                } else stopStudySeries()
                 if (observers.isEmpty() && next is Screen.PlayingSparring) show(next.next) else show(next)
             }
         }
     }
 
-    private fun activeScreen(game: SaveSlot.ReadResult.Available, notice: String?): Screen.Active =
-        if (game.sparring == null) Screen.Exploring(game, notice) else Screen.Sparring(game, notice)
+    private fun activeScreen(
+        game: SaveSlot.ReadResult.Available,
+        notice: String?,
+        posture: ExplorationPosture = ExplorationPosture.STANDING,
+    ): Screen.Active =
+        if (game.sparring == null) Screen.Exploring(game, notice, posture) else Screen.Sparring(game, notice)
 
     private fun show(next: Screen) {
         screen = next
@@ -326,6 +467,28 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.AttributeBudgetMismatch -> getString(R.string.attribute_budget_mismatch)
     ActionRequirement.PathBlocked -> getString(R.string.path_blocked)
     ActionRequirement.ExitUnavailable -> getString(R.string.exit_unavailable)
+    ActionRequirement.RoadIntroductionRequired -> getString(R.string.road_introduction_required)
+    is ActionRequirement.ExplorationQuestRequired -> getString(R.string.exploration_quest_required, requirement.questName)
+    ActionRequirement.ExplorationTrialRequired -> getString(R.string.exploration_trial_required)
+    is ActionRequirement.ExplorationTokensRequired -> getString(R.string.exploration_tokens_required, requirement.current, requirement.needed)
+    ActionRequirement.GatheringUnavailable -> getString(R.string.gathering_unavailable)
+    is ActionRequirement.GatheringRest -> getString(R.string.gathering_rest, requirement.remaining)
+    is ActionRequirement.GatheringToolsMissing -> getString(R.string.gathering_tools_missing, requirement.names.joinToString("、"))
+    ActionRequirement.ExchangeUnavailable -> getString(R.string.service_unavailable)
+    ActionRequirement.RestitutionUnavailable -> getString(R.string.restitution_unavailable)
+    ActionRequirement.HerbDisputeUnavailable -> getString(R.string.herb_dispute_unavailable)
+    ActionRequirement.HerbReportSuspended -> getString(R.string.herb_dispute_report_suspended)
+    ActionRequirement.SealTrialUnavailable -> getString(R.string.seal_trials_unavailable)
+    ActionRequirement.SealTrialAlreadyRecorded -> getString(R.string.seal_trial_already_recorded)
+    is ActionRequirement.SealTokensMissing -> getString(R.string.seal_tokens_missing, requirement.names.joinToString("、"))
+    is ActionRequirement.FinaleGateRequired -> getString(when {
+        requirement.missingSeal && requirement.missingChoice -> R.string.finale_both_required
+        requirement.missingSeal -> R.string.finale_seal_required
+        else -> R.string.finale_choice_required
+    })
+    ActionRequirement.FinaleAlreadyChosen -> getString(R.string.finale_choice_locked)
+    is ActionRequirement.NpcServicesClosed -> getString(R.string.npc_services_closed, requirement.name)
+    is ActionRequirement.ExchangeItemsMissing -> getString(R.string.exchange_cost, requirement.name, requirement.required, requirement.available)
     ActionRequirement.TimeLimitReached -> getString(R.string.time_limit_reached)
     ActionRequirement.InvalidInventory -> getString(R.string.inventory_invalid)
     ActionRequirement.EquipmentLocked -> getString(R.string.equipment_locked)
@@ -364,6 +527,8 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.QuestUnavailable -> getString(R.string.quest_unavailable)
     ActionRequirement.TrialIntroductionRequired -> getString(R.string.trial_introduction_required)
     ActionRequirement.CommissionIntroductionRequired -> getString(R.string.commission_introduction_required)
+    is ActionRequirement.DeliveryLoadMismatch -> getString(R.string.delivery_load_mismatch, requirement.name)
+    is ActionRequirement.QuestMaterialMissing -> getString(R.string.find_material_missing, requirement.name)
     is ActionRequirement.QuestItemMissing -> getString(
         if (requirement.worn) R.string.commission_worn else R.string.commission_missing, requirement.name,
     )
@@ -375,29 +540,41 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.RewardLimit -> getString(R.string.quest_reward_limit)
     ActionRequirement.InvalidMartialTraining -> getString(R.string.invalid_martial_training)
     ActionRequirement.TrainingUnavailable -> getString(R.string.training_unavailable)
+    ActionRequirement.StudyNeedsSupplies -> getString(R.string.study_needs_supplies)
+    ActionRequirement.CultivationAlreadyInstructed -> getString(R.string.cultivation_instruction_received)
+    ActionRequirement.StudyWounded -> getString(R.string.study_wounded)
+    is ActionRequirement.StudyInnerPowerMissing -> getString(R.string.study_inner_cost, requirement.needed)
+    is ActionRequirement.StudyExperienceRequired -> getString(R.string.study_experience_required, requirement.needed)
+    is ActionRequirement.StudyLimitReached -> getString(R.string.study_limit_reached, requirement.level)
+    is ActionRequirement.BookEquipmentRequired -> getString(R.string.study_book_equipment, requirement.name)
+    ActionRequirement.BookAlreadyTaken -> getString(R.string.study_book_already_taken)
+    ActionRequirement.BookMoveAlreadyMastered -> getString(R.string.study_book_move_mastered)
+    ActionRequirement.StudyExamPreviousRequired -> getString(R.string.study_exam_previous_required)
+    ActionRequirement.IndependentBookArtRequired -> getString(R.string.study_book_independent_required)
+    ActionRequirement.PublicTrialAlreadyEnrolled -> getString(R.string.public_trial_enrolled)
+    ActionRequirement.PublicTrialEnrollmentRequired -> getString(R.string.public_trial_enrollment_required)
     ActionRequirement.TrainingLocation -> getString(R.string.training_location)
     is ActionRequirement.AlreadyInSect -> getString(R.string.already_in_sect, requirement.name)
+    is ActionRequirement.SectEnrollmentGender -> getString(R.string.sect_enrollment_gender, getString(requirement.gender.label()))
+    is ActionRequirement.SectStudyInsightRequired -> getString(R.string.sect_study_insight, requirement.minimum)
     ActionRequirement.SectRequired -> getString(R.string.sect_required)
     is ActionRequirement.MartialLevelRequired ->
         getString(R.string.martial_level_required, requirement.name, requirement.level)
     is ActionRequirement.PotentialMissing -> getString(R.string.potential_missing, requirement.amount)
     ActionRequirement.MartialLevelChanged -> getString(R.string.martial_level_changed)
     ActionRequirement.OpeningTrainingComplete -> getString(R.string.opening_training_complete)
+    ActionRequirement.ArtApplicationUnavailable -> getString(R.string.art_application_unavailable)
     ActionRequirement.SparringUnavailable -> getString(R.string.sparring_unavailable)
     ActionRequirement.SparringChanged -> getString(R.string.sparring_changed)
     ActionRequirement.InvalidSparring -> getString(R.string.sparring_invalid)
     ActionRequirement.InnerPowerActionsLocked -> getString(R.string.combat_inner_locked)
     ActionRequirement.MoveUnavailable -> getString(R.string.combat_move_unavailable)
+    ActionRequirement.SwordOrSaberRequired -> getString(R.string.combat_sword_or_saber_required)
     ActionRequirement.FleeUnavailable -> getString(R.string.combat_flee_unavailable)
     ActionRequirement.CombatHealthFull -> getString(R.string.inventory_full_health)
     is ActionRequirement.CombatWeaponRequired -> when (val weapon = requirement.weapon) {
         null -> getString(R.string.combat_unarmed)
-        else -> getString(R.string.combat_weapon_required, getString(when (weapon) {
-            WeaponType.SWORD -> R.string.combat_sword
-            WeaponType.SABER -> R.string.combat_saber
-            WeaponType.STAFF -> R.string.combat_staff
-            WeaponType.WHIP -> R.string.combat_whip
-        }))
+        else -> getString(R.string.combat_weapon_required, getString(weapon.label()))
     }
     is ActionRequirement.CombatArtNotApplied -> getString(R.string.combat_art_not_applied, requirement.name)
     is ActionRequirement.CombatEffectActive -> getString(R.string.combat_effect_active, requirement.name, requirement.remaining)
