@@ -17,6 +17,42 @@ class ContentLoaderTest {
     private val sample = loadBundledSample()
 
     @Test
+    fun itemCommissionRequiresItsOwnServiceAndExplicitDeliveryToTheGiver() {
+        val index = sample.quests.indexOfFirst { it.id == "spare_wristguard" }
+        val invalid = sample.copy(
+            npcs = sample.npcs.map { it.copy(services = it.services - NpcService.COMMISSION) },
+            quests = sample.quests.mapIndexed { i, quest ->
+                if (i != index) quest else quest.copy(
+                    settleOnObjective = true,
+                    objectives = listOf(quest.objectives.single().copy(npcId = "town_sparring_partner")),
+                )
+            },
+        )
+        assertEquals(setOf("$.quests[$index].giverNpcId", "$.quests[$index].objectives", "$.quests[$index].itemCommission"),
+            paths(invalid))
+    }
+
+    @Test
+    fun drillRequiresManualRepeatableSparringAndReturnToTheMaster() {
+        val index = sample.quests.indexOfFirst { it.sectDrill }
+        val quest = sample.quests[index]
+        val objective = quest.objectives.single()
+        fun invalid(changed: QuestDefinition) = paths(sample.copy(
+            quests = sample.quests.map { if (it == quest) changed else it },
+        ))
+        for (encounter in listOf(null, "town_sparring_partner_challenge", "training_yard_trial")) {
+            assertEquals(setOf("$.quests[$index].objectives"),
+                invalid(quest.copy(objectives = listOf(objective.copy(encounterId = encounter)))))
+        }
+        assertEquals(setOf("$.quests[$index].giverNpcId"), invalid(quest.copy(turnInNpcId = objective.npcId!!)))
+        for (changed in listOf(quest.copy(repeatable = false), quest.copy(requiresIntroduction = true),
+            quest.copy(settleOnObjective = true), quest.copy(turnInItems = listOf(ItemAmount("trial_token", 1))))) {
+            assertEquals(setOf("$.quests[$index].sectDrill"), invalid(changed))
+        }
+        assertEquals(setOf("$.quests[$index].objectives"), paths(sample.copy(openingSparring = null)))
+    }
+
+    @Test
     fun validatesTrialEncounterReferencesDeliveryQuantitiesAndFirstVictoryExperience() {
         val questIndex = sample.quests.indexOfFirst { it.id == "training_yard_trial" }
         val encounterIndex = sample.formalBattles.indexOfFirst { it.id == "training_yard_trial" }
@@ -111,19 +147,20 @@ class ContentLoaderTest {
                 defense = sparring.opponent.defense.copy(protection = -1, evasionBonus = 101),
             ),
         )
+        val drillTarget = "$.quests[${sample.quests.indexOfFirst { it.sectDrill }}].objectives"
         assertEquals(setOf(
             "id", "npcId", "damageVariance", "playerDefense.baseParryPercent",
             "opponent.strength", "opponent.agility", "opponent.maxHealth", "opponent.maxInnerPower",
             "opponent.defense.protection", "opponent.defense.evasionBonus",
-        ).map { "$.openingSparring.$it" }.toSet(), paths(sample.copy(openingSparring = invalid)))
-        assertEquals(setOf("$.openingSparring.npcId"), paths(sample.copy(
+        ).map { "$.openingSparring.$it" }.toSet() + drillTarget, paths(sample.copy(openingSparring = invalid)))
+        assertEquals(setOf("$.openingSparring.npcId", drillTarget), paths(sample.copy(
             openingSparring = sparring.copy(npcId = sample.supplies.sellerNpcId),
         )))
     }
 
     @Test
     fun validatesOpeningAttackLinesAndAcceptsContentWithoutSparring() {
-        val previous = sample.copy(openingSparring = null,
+        val previous = sample.copy(openingSparring = null, quests = sample.quests.filterNot { it.sectDrill },
             martialArts = sample.martialArts.map { it.copy(openingAttackLines = emptyList()) })
         assertEquals(ContentLoadResult.Loaded(previous), ContentLoader.load(Json.encodeToString(previous)))
         val changed = sample.copy(martialArts = sample.martialArts.mapIndexed { index, art ->

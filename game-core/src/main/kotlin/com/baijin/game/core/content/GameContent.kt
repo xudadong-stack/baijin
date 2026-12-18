@@ -74,7 +74,7 @@ data class NpcDefinition(
 enum class AffinityBand { WARY, NORMAL, CLOSE }
 
 @Serializable
-enum class NpcService { HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL }
+enum class NpcService { HOUSEWORK, FOOD, MESSAGE, MESSAGE_HINT, SECT, TRAINING, SPAR, FIND, HERBS, SHOP, TRIAL, COMMISSION }
 
 @Serializable
 data class DialogueTopic(
@@ -98,7 +98,12 @@ data class QuestDefinition(
     val settleOnObjective: Boolean = false,
     val requiresIntroduction: Boolean = false,
     val turnInItems: List<ItemAmount> = emptyList(),
-) : ContentEntry
+    val repeatable: Boolean = false,
+    val itemCommission: Boolean = false,
+    val sectDrill: Boolean = false,
+) : ContentEntry {
+    val repeats: Boolean get() = repeatable || repeatBelowExperience != null
+}
 
 @Serializable
 data class QuestObjective(

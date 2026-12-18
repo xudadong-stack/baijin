@@ -3918,6 +3918,7 @@
       "services": [
         "SHOP",
         "MESSAGE",
+        "COMMISSION",
         "TRAINING",
         "SECT"
       ]
@@ -4337,6 +4338,60 @@
         "potential": 8,
         "experience": 3,
         "items": [],
+        "martialArts": []
+      }
+    },
+    {
+      "id": "sect_drill",
+      "name": "师门演练",
+      "giverNpcId": "sample_master",
+      "turnInNpcId": "sample_master",
+      "sectDrill": true,
+      "repeatable": true,
+      "objectives": [
+        {
+          "id": "win_sparring",
+          "name": "到校场东侧找陪练切磋，赢一场后确认战利品。",
+          "actionLabel": "切磋",
+          "npcId": "town_sparring_partner",
+          "encounterId": "opening_sparring",
+          "completionText": "切磋已胜，回校场西侧找师父，在「师门安排」中复命。"
+        }
+      ],
+      "reward": {
+        "coins": 8,
+        "potential": 4,
+        "experience": 3,
+        "items": [],
+        "martialArts": []
+      }
+    },
+    {
+      "id": "spare_wristguard",
+      "name": "备副护腕",
+      "giverNpcId": "sample_master",
+      "turnInNpcId": "sample_master",
+      "requiresIntroduction": true,
+      "itemCommission": true,
+      "turnInItems": [
+        { "itemId": "cloth_wristguard", "quantity": 1 }
+      ],
+      "objectives": [
+        {
+          "id": "deliver_wristguard",
+          "name": "交给师父一件未穿戴的布护腕，可得厚布护腕一件。",
+          "actionLabel": "交付布护腕 ×1",
+          "npcId": "sample_master",
+          "completionText": "已交付布护腕 ×1，获得厚布护腕 ×1。"
+        }
+      ],
+      "reward": {
+        "coins": 0,
+        "potential": 0,
+        "experience": 0,
+        "items": [
+          { "itemId": "thick_cloth_wristguard", "quantity": 1 }
+        ],
         "martialArts": []
       }
     }
