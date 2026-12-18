@@ -1,0 +1,40 @@
+[
+  {
+    "id": "river_shrimp",
+    "name": "河虾",
+    "kind": "MATERIAL",
+    "foodGain": 60
+  },
+  {
+    "id": "river_mussel",
+    "name": "河蚌",
+    "kind": "MATERIAL"
+  },
+  {
+    "id": "mussel_meat",
+    "name": "蚌肉",
+    "kind": "MATERIAL",
+    "foodGain": 80
+  },
+  {
+    "id": "oilpaper_parcel",
+    "name": "油纸包",
+    "kind": "MATERIAL"
+  },
+  {
+    "id": "drift_bottle",
+    "name": "漂流瓶",
+    "kind": "MATERIAL"
+  },
+  {
+    "id": "sunken_wooden_box",
+    "name": "沉底木匣",
+    "kind": "MATERIAL"
+  },
+  {
+    "id": "river_pearl",
+    "name": "珍珠",
+    "faceValue": 286,
+    "kind": "MATERIAL"
+  }
+]

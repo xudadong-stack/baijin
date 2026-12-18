@@ -1,28 +1,22 @@
 package com.baijin.game
 
+import com.baijin.game.core.PlatinumContent
+
 import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
-import android.graphics.drawable.StateListDrawable
-import android.text.TextUtils
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.Window
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.LinearLayout.LayoutParams
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -34,14 +28,15 @@ import com.baijin.game.core.EquipmentStats
 import com.baijin.game.core.GameAction
 import com.baijin.game.core.Gender
 import com.baijin.game.core.InventoryEffect
+import com.baijin.game.core.InventoryReading
 import com.baijin.game.core.InventoryStack
 import com.baijin.game.core.InventoryUse
 import com.baijin.game.core.EquipmentSlot.*
 import com.baijin.game.core.content.ItemDefinition
 import com.baijin.game.core.content.ItemKind
-import com.baijin.game.core.WeaponType
 
-internal class InventoryDialog(private val context: Context, private val session: GameSession) {
+internal class InventoryDialog(context: Context, private val session: GameSession,
+                               private val panels: PlatinumPanels) : JadeLayout(context) {
     private enum class Category(@get:StringRes val label: Int) {
         ALL(R.string.inventory_filter_all), GEAR(R.string.equipment),
         SUPPLY(R.string.inventory_filter_supplies), OTHER(R.string.inventory_filter_other);
@@ -69,19 +64,16 @@ internal class InventoryDialog(private val context: Context, private val session
     private var dialog: Dialog? = null
     private var root: LinearLayout? = null
     private var bagScroll: ScrollView? = null
-    private var width = 0
-    private var compact = false
+    private val bagTab = JadeTab(R.string.inventory, R.drawable.jade_bag, R.drawable.jade_bag_on)
+    private val gearTab = JadeTab(R.string.equipment, R.drawable.jade_gear, R.drawable.jade_gear_on)
+    private var columns = 4
     private var equipmentPage = false
     private var category = Category.ALL
     private var bagItem: String? = null
+    private var bookIds = emptySet<String>()
     private var slot = WEAPON
     private var candidate: String? = null
     private val portraitArtwork by lazy { TravellerArtwork(context) }
-    private val paper get() = context.getColor(R.color.paper)
-    private val recess get() = context.getColor(R.color.paper_shade)
-    private val line get() = context.getColor(R.color.paper_line)
-    private val teal get() = context.getColor(R.color.action_ink)
-
     fun show(game: SaveSlot.ReadResult.Available, viewport: View) {
         dismiss()
         equipmentPage = false
@@ -89,22 +81,26 @@ internal class InventoryDialog(private val context: Context, private val session
         bagItem = null
         slot = WEAPON
         candidate = null
-        width = minOf(context.dp(864), viewport.width - context.dp(20))
-        val height = minOf(context.dp(400), viewport.height - context.dp(16))
-        compact = height < context.dp(345)
-        val content = context.column().apply {
-            background = surface(paper, line, 9)
-            clipToOutline = true
+        val (width, height) = menuSize(viewport)
+        columns = ((width / 2 - u(75)) / (target(148) + u(14))).coerceIn(2, 4)
+        val content = column().apply {
+            setBackgroundResource(R.drawable.jade_frame)
+            setPadding(u(42), u(11), u(42), u(47))
         }
         root = content
         dialog = Dialog(context).apply {
             requestWindowFeature(Window.FEATURE_NO_TITLE)
             setContentView(content)
             setCanceledOnTouchOutside(true)
+            setOnKeyListener { _, key, event ->
+                if (key != KeyEvent.KEYCODE_ESCAPE) return@setOnKeyListener false
+                if (event.action == KeyEvent.ACTION_UP) this@InventoryDialog.dismiss()
+                true
+            }
             setOnDismissListener { if (dialog === this) clear() }
             window?.apply {
                 setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-                setDimAmount(0.46f)
+                setDimAmount(.6f)
             }
             show()
             window?.setLayout(width, height)
@@ -119,6 +115,7 @@ internal class InventoryDialog(private val context: Context, private val session
     }
 
     private fun clear() {
+        if (dialog != null) session.stopStudySeries()
         dialog = null
         root = null
         bagScroll = null
@@ -129,41 +126,23 @@ internal class InventoryDialog(private val context: Context, private val session
         val scrollY = if (resetScroll) 0 else bagScroll?.scrollY ?: 0
         bagScroll = null
         content.removeAllViews()
-        content.addView(header(game, locked, notice), LayoutParams(MATCH_PARENT, context.dp(if (compact) 46 else 52)))
-        content.addView(divider(), LayoutParams(MATCH_PARENT, context.dp(1)))
-        content.addView(
-            if (equipmentPage) equipment(game, locked, notice) else bag(game, locked, notice),
-            LayoutParams(MATCH_PARENT, 0, 1f),
-        )
+        content.apply {
+            put(menuHeader(game, listOf(bagTab, gearTab), if (equipmentPage) gearTab else bagTab,
+                ::dismiss) { tab ->
+                session.stopStudySeries()
+                equipmentPage = tab == gearTab
+                render(game, locked, notice, resetScroll = true)
+            }, height = target(144))
+            put(if (equipmentPage) equipment(game, locked, notice) else bag(game, locked, notice), height = 0, weight = 1f)
+        }
         bagScroll?.let { scroll -> scroll.post { scroll.scrollTo(0, scrollY) } }
     }
 
-    private fun header(game: SaveSlot.ReadResult.Available, locked: Boolean, notice: String?) = row().apply {
-        setBackgroundColor(0xFFF6EBD6.toInt())
-        setPadding(context.dp(16), 0, context.dp(6), 0)
-        fun showPage(gear: Boolean) {
-            if (equipmentPage != gear) {
-                equipmentPage = gear
-                render(game, locked, notice)
-            }
-        }
-        addView(tab(R.string.inventory, !equipmentPage, true) { showPage(false) },
-            LayoutParams(context.dp(70), MATCH_PARENT))
-        addView(tab(R.string.equipment, equipmentPage, true) { showPage(true) },
-            LayoutParams(context.dp(70), MATCH_PARENT).apply { marginStart = context.dp(8) })
-        addView(View(context), LayoutParams(0, 1, 1f))
-        if (!equipmentPage) addView(context.gameText(13f).apply {
-            text = context.getString(R.string.coins, game.state.coins)
-        }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        addView(context.gameText(26f, R.color.muted_ink).apply {
-            text = "×"
-            gravity = Gravity.CENTER
-            contentDescription = context.getString(R.string.close)
-            interactive { dismiss() }
-        }, LayoutParams(context.dp(48), MATCH_PARENT))
-    }
-
     private fun bag(game: SaveSlot.ReadResult.Available, locked: Boolean, notice: String?): View {
+        bookIds = if (game.state.contentVersion == PlatinumContent.VERSION) {
+            val study = session.content.study
+            study?.books.orEmpty().map { it.itemId }.toSet() + study?.platinum?.originalBooks.orEmpty().map { it.itemId }
+        } else game.exploration.bookStudy.mapNotNull { it.bookId }.toSet()
         val all = game.exploration.inventory.stacks
         val items = all.filter(category::includes).sortedBy {
             when {
@@ -174,42 +153,53 @@ internal class InventoryDialog(private val context: Context, private val session
         }
         val selected = items.firstOrNull { it.item.id == bagItem } ?: items.firstOrNull()
         bagItem = selected?.item?.id
-        val columns = ((width * BAG_FRACTION - context.dp(28)) / context.dp(68)).toInt().coerceAtLeast(2)
-        val sidebar = context.column().apply {
-            setPadding(context.dp(14), context.dp(4), context.dp(12), context.dp(6))
-            val filters = row().apply {
+        val sidebar = column().apply {
+            put(row().apply {
                 Category.entries.forEach { entry ->
-                    addView(tab(entry.label, entry == category) {
-                        if (category != entry) {
-                            category = entry
-                            render(game, locked, notice, resetScroll = true)
+                    val chosen = category == entry
+                    share(column().apply {
+                        isSelected = chosen
+                        contentDescription = str(entry.label)
+                        interactive {
+                            if (!chosen) {
+                                session.stopStudySeries()
+                                category = entry
+                                render(game, locked, null, resetScroll = true)
+                            }
                         }
-                    }, LayoutParams(WRAP_CONTENT, MATCH_PARENT))
+                        put(label(str(entry.label), 36, if (chosen) GOLD else MUTED, Gravity.CENTER).apply {
+                            minimumHeight = target(116)
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                        })
+                        rule(if (chosen) GOLD else 0xFF59726B.toInt())
+                    })
                 }
-            }
-            addView(hscroll(filters), LayoutParams(MATCH_PARENT, context.dp(44)))
-            addView(divider(), LayoutParams(MATCH_PARENT, context.dp(1)))
-            val grid = context.column().apply {
-                items.chunked(columns).forEach { group ->
-                    addView(row().apply {
-                        group.forEach { stack ->
-                            addView(itemButton(stack, stack == selected, showQuantity = true) {
-                                bagItem = stack.item.id
-                                render(game, locked, null)
-                            }, LayoutParams(0, WRAP_CONTENT, 1f))
-                        }
-                        repeat(columns - group.size) { addView(View(context), LayoutParams(0, 1, 1f)) }
-                    }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = context.dp(3) })
+            })
+            val grid = column().apply {
+                cells(items, columns, selected, true) { stack ->
+                    if (bagItem != stack.item.id) session.stopStudySeries()
+                    bagItem = stack.item.id
+                    render(game, locked, null)
                 }
-                if (items.isEmpty()) line(context.getString(
+                if (items.isEmpty()) put(label(str(
                     if (all.isEmpty()) R.string.inventory_empty else R.string.inventory_empty_category,
-                ), 13f, R.color.muted_ink, 10)
+                ), 35, MUTED), top = 36)
             }
-            addView(scroll(grid).also { bagScroll = it }, LayoutParams(MATCH_PARENT, 0, 1f))
+            put(scroll(grid).also { bagScroll = it }, height = 0, weight = 1f, top = 10)
         }
         val button = selected?.let { stack ->
             val equipment = stack.item.equipment
+            val platinum = game.state.contentVersion == PlatinumContent.VERSION
+            val use = if (platinum) panels.itemAction(stack.item.id) else null
             when {
+                platinum && stack.item.id in bookIds -> action("研读", !locked, true) {
+                    dismiss()
+                    panels.lessons.book(stack.item.id)
+                }
+                use != null -> action(use, !locked, true) {
+                    dismiss()
+                    panels.town.useItem(stack.item.id)
+                }
                 equipment != null -> footerAction(R.string.inventory_view_slot, locked) {
                     slot = equipment.slot
                     candidate = stack.item.id.takeUnless { stack.worn }
@@ -219,20 +209,48 @@ internal class InventoryDialog(private val context: Context, private val session
                 else -> stack.use?.let { use -> supplyAction(stack.item.id, use, locked) }
             }
         }
-        val detail = detail(notice, button) {
-            selected?.let { showBagItem(it) }
+        val detail = detail(notice, button, selected?.use) {
+            selected?.let { stack ->
+                showBagItem(stack)
+                game.exploration.bookStudy.filter { it.bookId == stack.item.id }.forEach { option ->
+                    val progress = game.state.martialTraining.studyProgress[option.artId] ?: 0
+                    put(studyPreview(option, progress, session))
+                    val host = dialog
+                    put(studyActions(option, locked, session) {
+                        dialog === host && host?.isShowing == true && !equipmentPage && bagItem == stack.item.id
+                    }, top = 18)
+                }
+                game.exploration.bookMoveOptions.firstOrNull { it.bookId == stack.item.id }?.let { move ->
+                    rule(top = 23)
+                    val block = move.requirement
+                    val detail = block?.let(context::requirementText)
+                        ?: str(R.string.study_book_move_cost, move.potential, move.duration)
+                    put(row().apply {
+                        share(column().apply {
+                            put(label(move.name, 39))
+                            put(label(detail, 33, if (block == null) MUTED else CORAL), top = 11)
+                        })
+                        if (block != ActionRequirement.BookMoveAlreadyMastered) {
+                            put(action(str(R.string.study_master_move), !locked && block == null && session.runningStudy == null) {
+                                session.play(GameAction.MasterBookMove(move.bookId))
+                            }, u(271), start = 14)
+                        }
+                    }, top = 15)
+                }
+            }
         }
-        return split(sidebar, detail, BAG_FRACTION)
+        return split(sidebar, detail, .53f)
     }
 
     private fun supplyAction(itemId: String, use: InventoryUse, locked: Boolean): View {
         val food = use.effect == InventoryEffect.FOOD
-        val blocked = use.current == use.after
+        val blocked = !use.canUse
         val label = when {
+            use.water != null -> if (blocked) R.string.inventory_supplies_full else R.string.drink_one
             !blocked -> if (food) R.string.eat_one else R.string.inventory_use_one
-            food -> R.string.inventory_not_hungry
-            use.effect == InventoryEffect.REPAIR_WOUND && use.current == use.maximum -> R.string.inventory_no_wound
-            use.current == use.maximum -> R.string.inventory_full_health
+            food -> R.string.inventory_food_full
+            use.effect == InventoryEffect.REPAIR_WOUND && use.primary.current == use.primary.maximum -> R.string.inventory_no_wound
+            use.primary.current == use.primary.maximum -> R.string.inventory_full_health
             else -> R.string.inventory_unavailable
         }
         return footerAction(label, locked || blocked, if (food) R.id.eat_food else View.NO_ID) {
@@ -243,21 +261,37 @@ internal class InventoryDialog(private val context: Context, private val session
     private fun LinearLayout.showBagItem(stack: InventoryStack) {
         val item = stack.item
         val equipment = item.equipment
-        heading(item.name, descriptionLabel(stack), tile(icon(item)))
-        val quantity = if (stack.worn) context.getString(R.string.inventory_worn_count, stack.quantity, stack.available)
-            else context.getString(R.string.inventory_owned, stack.quantity)
-        line(quantity, 13f, R.color.muted_ink, gap = 10)
-        val description = when (stack.use?.effect) {
-            InventoryEffect.FOOD -> context.getString(R.string.inventory_food_description, checkNotNull(stack.use).amount)
-            InventoryEffect.HEAL -> context.getString(R.string.inventory_heal_description, checkNotNull(stack.use).amount)
-            InventoryEffect.REPAIR_WOUND ->
-                context.getString(R.string.inventory_wound_description, checkNotNull(stack.use).amount)
+        val quantity = if (stack.worn) str(R.string.inventory_worn_count, stack.quantity, stack.available)
+            else str(R.string.inventory_owned, stack.quantity)
+        if (item.id in bookIds) {
+            put(row(161).apply {
+                share(column().apply {
+                    put(label(item.name, 47))
+                    put(row().apply {
+                        put(stamp(descriptionLabel(stack)), WRAP_CONTENT)
+                        share(label(quantity, 34, MUTED), start = 22)
+                    }, top = 9)
+                })
+                put(icon(R.drawable.jade_book, GOLD), u(107), u(107), start = 15)
+            })
+            rule(GOLD)
+            item.description?.let { put(label(it, 32, IVORY, display = false), top = 15) }
+            return
+        }
+        summary(item.name, descriptionLabel(stack), quantity, item, null)
+        rule(GOLD, top = 10)
+        val use = stack.use
+        if (use != null && use.water == null) sectionTitle(str(R.string.jade_use_effect), 25)
+        val description = when (use?.effect) {
+            InventoryEffect.FOOD -> foodDescription(use.primary.amount, use.water?.amount)
+            InventoryEffect.HEAL -> str(R.string.inventory_heal_description, use.primary.amount)
+            InventoryEffect.REPAIR_WOUND -> str(R.string.inventory_wound_description, use.primary.amount)
             null -> item.description
         }
-        description?.let { line(it, 13f, gap = 8) }
-        stack.use?.let { readings(it) }
+        description?.let { put(label(it, 35, IVORY, display = false), top = 20) }
+        use?.let { readings(it) }
         if (equipment != null) {
-            section(R.string.equipment_attributes)
+            sectionTitle(str(R.string.equipment_attributes))
             stats(equipment.stats)
             stack.equipBlock?.let { requirement(it) }
         }
@@ -271,112 +305,99 @@ internal class InventoryDialog(private val context: Context, private val session
         val selected = options.firstOrNull { it.item.id == candidate }
         candidate = selected?.item?.id
         val shown = selected ?: current
-        val action = when {
-            selected != null -> footerAction(
-                when {
+        val buttons = row().apply {
+            if (current != null) share(action(str(R.string.equipment_remove) + current.item.name, !locked) {
+                session.play(GameAction.Unequip(slot, current.item.id))
+            })
+            if (selected != null) {
+                val title = when {
                     selected.equipBlock != null -> R.string.equipment_conditions_missing
                     current == null -> R.string.equipment
                     else -> R.string.equipment_replace
-                }, locked || selected.equipBlock != null,
-            ) { session.play(GameAction.Equip(selected.item.id)) }
-            current != null -> footerAction(R.string.equipment_remove, locked, primary = false) {
-                session.play(GameAction.Unequip(slot, current.item.id))
+                }
+                share(footerAction(title, locked || selected.equipBlock != null) {
+                    session.play(GameAction.Equip(selected.item.id))
+                }, start = if (current == null) 0 else 18)
             }
-            else -> null
         }
-        val detail = detail(notice, action) {
-            val label = context.getString(slot.label())
+        val detail = detail(notice, buttons.takeIf { it.childCount > 0 }) {
             val status = when {
-                selected != null && current != null -> context.getString(R.string.equipment_current, current.item.name)
-                selected != null && selected.equipBlock == null -> context.getString(R.string.equipment_can_equip)
-                current != null -> context.getString(R.string.equipment_worn)
-                else -> context.getString(R.string.equipment_not_worn)
+                selected != null && current != null -> str(R.string.equipment_current, current.item.name)
+                selected != null && selected.equipBlock == null -> str(R.string.equipment_can_equip)
+                current != null -> str(R.string.equipment_worn)
+                else -> str(R.string.equipment_not_worn)
             }
-            val subtitle = if (shown == null) status else context.getString(R.string.equipment_slot_title, label, status)
-            heading(shown?.item?.name ?: label, subtitle,
-                tile(shown?.item?.let(::icon) ?: slot.emptyIcon(), empty = shown == null))
+            summary(shown?.item?.name ?: str(slot.label()), shown?.let { str(slot.label()) }, status, shown?.item, slot)
+            rule(GOLD)
             shown?.item?.equipment?.let { stats(it.stats, current?.item?.equipment?.stats?.takeIf { selected != null }) }
             val block = if (!inventory.equipmentUnlocked) ActionRequirement.EquipmentLocked else selected?.equipBlock
             block?.let { requirement(it) }
-            section(R.string.equipment_candidates)
+            sectionTitle(str(R.string.equipment_candidates), 7)
             if (options.isEmpty()) {
-                line(context.getString(R.string.equipment_no_candidates), 12f, R.color.muted_ink, 6)
-            } else addView(hscroll(row().apply {
-                options.forEach { option ->
-                    addView(itemButton(option, option == selected, showQuantity = false) {
-                        candidate = option.item.id
-                        render(game, locked, null)
-                    }, LayoutParams(context.dp(66), WRAP_CONTENT))
-                }
-            }), LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                put(label(str(R.string.equipment_no_candidates), 34, MUTED), top = 8)
+            } else cells(options, minOf(columns, 3), selected, false) {
+                candidate = it.item.id
+                render(game, locked, null)
+            }
         }
-        val rack = rack(game) { chosen ->
+        return split(rack(game) { chosen ->
             slot = chosen
             candidate = null
             render(game, locked, null)
-        }
-        return split(rack, detail, 0.515f)
+        }, detail, .50f)
     }
 
-    private fun rack(game: SaveSlot.ReadResult.Available, onSelect: (EquipmentSlot) -> Unit) =
-        context.column().apply {
-            setPadding(context.dp(12), context.dp(4), context.dp(12), 0)
-            val inventory = game.exploration.inventory
-            fun control(key: EquipmentSlot): View {
+    private fun rack(game: SaveSlot.ReadResult.Available, onSelect: (EquipmentSlot) -> Unit): View {
+        val inventory = game.exploration.inventory
+        val compact = context.dp(48) > u(132)
+        fun side(keys: List<EquipmentSlot>) = column().apply {
+            keys.forEachIndexed { i, key ->
                 val item = inventory.stacks.firstOrNull { it.item.id == inventory.equipped[key] }?.item
-                val name = item?.name ?: context.getString(R.string.equipment_empty_slot)
-                val label = context.getString(key.label())
-                return context.column().apply {
+                val name = item?.name ?: str(R.string.equipment_empty_slot)
+                put(column().apply {
                     gravity = Gravity.CENTER
                     isSelected = slot == key
-                    contentDescription = context.getString(R.string.equipment_slot_title, label, name)
-                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                    contentDescription = str(R.string.equipment_slot_title, str(key.label()), name)
+                    border(if (isSelected) R.drawable.jade_cell_on else R.drawable.jade_cell)
                     interactive { onSelect(key) }
-                    addView(context.gameText(12f, if (isSelected) R.color.action_ink else R.color.muted_ink).apply {
-                        text = label
-                        gravity = Gravity.CENTER
-                        setTypeface(typeface, Typeface.BOLD)
-                        includeFontPadding = false
-                        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-                    })
-                    val size = context.dp(if (compact) 40 else 48)
-                    addView(tile(item?.let(::icon) ?: key.emptyIcon(), isSelected, item == null),
-                        LayoutParams(size, size).apply { topMargin = context.dp(2) })
-                    addView(itemName(name, isSelected))
-                }
+                    val pad = u(if (compact) 4 else 8)
+                    setPadding(u(8), pad, u(8), pad)
+                    minimumHeight = target(if (compact) 144 else 158)
+                    val tint = if (isSelected) GOLD else MUTED
+                    put(label(str(key.label()), 29, tint, Gravity.CENTER))
+                    put(itemImage(item, key), u(80), u(if (compact) 50 else 67))
+                    put(label(name, 31, if (item == null || isSelected) tint else IVORY, Gravity.CENTER))
+                }, top = if (i == 0) 0 else 12)
             }
-            val left = context.column().apply {
-                listOf(HEAD, BODY, FEET).forEach { addView(control(it), LayoutParams(MATCH_PARENT, 0, 1f)) }
-            }
-            val right = context.column().apply {
-                addView(View(context), LayoutParams(MATCH_PARENT, 0, 0.48f))
-                listOf(WEAPON, HANDS).forEach { addView(control(it), LayoutParams(MATCH_PARENT, 0, 1f)) }
-                addView(View(context), LayoutParams(MATCH_PARENT, 0, 0.52f))
-            }
-            addView(row().apply {
-                addView(left, LayoutParams(0, MATCH_PARENT, 1f))
-                addView(portrait(game.state.character.gender, inventory.equipped), LayoutParams(0, MATCH_PARENT, 1.45f).apply {
-                    topMargin = context.dp(12)
-                    bottomMargin = context.dp(10)
-                })
-                addView(right, LayoutParams(0, MATCH_PARENT, 1f))
-            }, LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(divider(), LayoutParams(MATCH_PARENT, context.dp(1)))
-            val totals = row().apply {
-                gravity = Gravity.CENTER
-                Metric.entries.filter { it.value(inventory.stats) != 0 || it == Metric.ATTACK || it == Metric.PROTECTION }
-                    .forEach { metric ->
-                        addView(context.gameText(11f, R.color.action_ink).apply {
-                            text = metricText(metric, metric.value(inventory.stats))
-                            setTypeface(typeface, Typeface.BOLD)
-                            setSingleLine()
-                            setPadding(context.dp(5), 0, context.dp(5), 0)
-                        }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-                    }
-            }
-            addView(hscroll(totals).apply { isFillViewport = true },
-                LayoutParams(MATCH_PARENT, context.dp(if (compact) 32 else 39)))
         }
+        val body = column().apply {
+            val scenery = FrameLayout(context).apply {
+                border(R.drawable.jade_mountains)
+                addView(row().apply {
+                    share(side(listOf(HEAD, BODY, FEET)))
+                    put(portrait(game.state.character.gender, inventory.equipped), 0, u(if (compact) 446 else 489), 1.78f)
+                    share(side(listOf(WEAPON, HANDS)))
+                }, MATCH_PARENT, WRAP_CONTENT)
+            }
+            put(scenery, top = 18)
+            sectionTitle(str(R.string.equipment_totals), 9)
+            val totals = Metric.entries.filter { it.value(inventory.stats) != 0 }
+                .ifEmpty { listOf(Metric.ATTACK, Metric.PROTECTION) }
+            totals.chunked(3).forEach { group ->
+                put(row(74).apply {
+                    group.forEach { metric ->
+                        share(row().apply {
+                            gravity = Gravity.CENTER
+                            metric.symbol()?.let { symbol(it, GOLD, 38) }
+                            put(label(str(metric.label), 34), WRAP_CONTENT, start = 12)
+                            put(label(metric.format(metric.value(inventory.stats)), 37, JADE), WRAP_CONTENT, start = 18)
+                        })
+                    }
+                })
+            }
+        }
+        return scroll(body)
+    }
 
     private fun portrait(gender: Gender, equipped: Map<EquipmentSlot, String>) = object : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -393,15 +414,12 @@ internal class InventoryDialog(private val context: Context, private val session
         }
     }.apply {
         contentDescription = context.getString(R.string.equipment_portrait)
-        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x36BCAA85, 0x00BCAA85)).apply { cornerRadius = context.dp(60).toFloat() }
     }
 
     private fun descriptionLabel(stack: InventoryStack): String {
         val item = stack.item
         item.equipment?.let {
-            return context.getString(R.string.equipment_slot_title, context.getString(R.string.equipment),
-                context.getString(it.slot.label()))
+            return str(it.slot.label())
         }
         return context.getString(when {
             stack.use != null || item.kind == ItemKind.MEDICINE -> R.string.inventory_filter_supplies
@@ -411,246 +429,193 @@ internal class InventoryDialog(private val context: Context, private val session
         })
     }
 
-    private fun LinearLayout.heading(name: String, subtitle: String, picture: View) {
-        addView(row().apply {
-            addView(picture, LayoutParams(context.dp(49), context.dp(49)))
-            addView(context.column().apply {
-                addView(context.gameText(23f).apply {
-                    useDisplayTypeface()
-                    text = name
-                    ViewCompat.setAccessibilityHeading(this, true)
+    private fun LinearLayout.summary(title: String, tag: String?, info: String, item: ItemDefinition?, key: EquipmentSlot?) {
+        val large = key == null && item?.waterGain == null
+        val artSize = if (large) 237 else 186
+        val band = FrameLayout(context)
+        band.addView(icon(R.drawable.jade_halo), FrameLayout.LayoutParams(u(artSize * 4 / 3), u(artSize), Gravity.END))
+        band.addView(itemImage(item, key), FrameLayout.LayoutParams(u(artSize * 3 / 4), u(artSize * 3 / 4),
+            Gravity.END or Gravity.CENTER_VERTICAL).apply { marginEnd = u(artSize / 5) })
+        val content = column().apply {
+            setPadding(0, u(if (large) 38 else 21), u(artSize), u(20))
+            val name = label(title, if (title.length > 4) 48 else 59)
+            ViewCompat.setAccessibilityHeading(name, true)
+            if (tag != null && title.length <= 4 && tag.length <= 3 && context.resources.configuration.fontScale <= 1.1f && columns == 4) {
+                put(row().apply {
+                    put(name, WRAP_CONTENT)
+                    put(stamp(tag), WRAP_CONTENT, start = 16)
                 })
-                line(subtitle, 12f, R.color.muted_ink)
-            }, LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = context.dp(10) })
-        }, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    }
-
-    private fun LinearLayout.section(@StringRes title: Int) {
-        addView(divider(), LayoutParams(MATCH_PARENT, context.dp(1)).apply { topMargin = context.dp(12) })
-        line(context.getString(title), 13f, R.color.muted_ink, gap = 7, bold = true)
+            } else {
+                put(name)
+                if (tag != null) put(stamp(tag), WRAP_CONTENT, top = 10)
+            }
+            put(label(info, 35, MUTED), top = if (large) 32 else 15)
+        }
+        band.addView(content, MATCH_PARENT, WRAP_CONTENT)
+        put(band, top = if (large) 12 else 5)
     }
 
     private fun LinearLayout.readings(use: InventoryUse) {
-        val food = use.effect == InventoryEffect.FOOD
-        section(when (use.effect) {
-            InventoryEffect.FOOD -> R.string.hunger
+        val name = when (use.effect) {
+            InventoryEffect.FOOD -> R.string.food
             InventoryEffect.HEAL -> R.string.health
             InventoryEffect.REPAIR_WOUND -> R.string.inventory_effective_health
-        })
-        addView(row().apply {
-            addView(context.gameText(14f).apply {
-                text = context.getString(R.string.inventory_effect_before, use.current, use.maximum)
-                setTypeface(typeface, Typeface.BOLD)
-            })
-            if (use.after != use.current) addView(context.gameText(14f, R.color.action_ink).apply {
-                text = context.getString(R.string.inventory_effect_after, use.after, use.maximum)
-                setPadding(context.dp(10), 0, 0, 0)
-            })
-        }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(5) })
-        addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = use.maximum
-            progress = use.current
-            progressTintList = ColorStateList.valueOf(context.getColor(if (food) R.color.hunger_ink else R.color.health_ink))
-            progressBackgroundTintList = ColorStateList.valueOf(recess)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }, LayoutParams(MATCH_PARENT, context.dp(6)).apply { topMargin = context.dp(6) })
+        }
+        val food = use.effect == InventoryEffect.FOOD
+        reading(use.primary, name, if (food) R.drawable.jade_bowl else R.drawable.jade_heart,
+            if (food) 0xFFD7AC61.toInt() else 0xFFE5856C.toInt())
+        use.water?.let { reading(it, R.string.water, R.drawable.jade_drop, 0xFF7EBBD6.toInt()) }
     }
 
-    private fun LinearLayout.requirement(requirement: ActionRequirement) =
-        line(context.requirementText(requirement), 12f, R.color.health_ink, gap = 6)
+    private fun LinearLayout.reading(value: InventoryReading, @StringRes name: Int, @DrawableRes icon: Int, color: Int) {
+        put(row().apply {
+            symbol(icon, color, 40)
+            share(label(str(name), 36), start = 14)
+            put(label(str(R.string.inventory_effect_before, value.current, value.maximum), 36, color), WRAP_CONTENT)
+            if (value.gain > 0) put(label(str(R.string.inventory_effect_after, value.after, value.maximum),
+                36, JADE), WRAP_CONTENT, start = 22)
+        }, top = 25)
+        put(gauge(color, value.current, value.maximum, value.gain), height = u(22), top = 16)
+    }
+
+    private fun LinearLayout.requirement(block: ActionRequirement) {
+        put(label(context.requirementText(block), 33, CORAL).apply { mark(R.drawable.jade_lock, 38, CORAL) }, top = 17)
+    }
+
+    private fun Metric.symbol() = when (this) {
+        Metric.PROTECTION -> R.drawable.jade_shield
+        Metric.EVASION -> R.drawable.jade_wave
+        else -> null
+    }
 
     private fun LinearLayout.stats(values: EquipmentStats, comparedTo: EquipmentStats? = null) {
-        val chips = row()
         Metric.entries.forEach { metric ->
             val value = metric.value(values)
             val previous = comparedTo?.let(metric.value) ?: 0
             if (value == 0 && previous == 0) return@forEach
             val delta = value - previous
-            val display = metricText(metric, value)
-            chips.addView(context.gameText(12f, if (comparedTo != null && delta < 0) R.color.health_ink else R.color.ink).apply {
-                text = if (comparedTo != null && delta != 0)
-                    context.getString(R.string.equipment_stat_delta, display, metric.format(delta)) else display
-                setPadding(context.dp(6), context.dp(3), context.dp(6), context.dp(3))
-                background = surface(recess, line, 4)
-                setSingleLine()
-            }, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = context.dp(4) })
+            put(row(73).apply {
+                metric.symbol()?.let { symbol(it, GOLD, 39) }
+                share(label(str(metric.label), 36), 1.35f, start = 14)
+                if (comparedTo != null) {
+                    share(label(metric.format(previous), 36, MUTED, Gravity.CENTER))
+                    put(label("→", 39, MUTED), WRAP_CONTENT)
+                }
+                share(label(metric.format(value), 39, IVORY, Gravity.CENTER))
+                if (comparedTo != null) {
+                    share(label(if (delta != 0) metric.format(delta) else "—", 38,
+                        when { delta < 0 -> CORAL; delta > 0 -> JADE; else -> MUTED }, Gravity.END))
+                }
+            })
         }
-        if (chips.childCount > 0) addView(hscroll(chips), LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply {
-            topMargin = context.dp(8)
-        })
     }
-
-    private fun metricText(metric: Metric, value: Int) =
-        context.getString(R.string.equipment_stat_value, context.getString(metric.label), metric.format(value))
 
     private fun split(left: View, right: View, fraction: Float) = row().apply {
-        addView(left, LayoutParams(0, MATCH_PARENT, fraction))
-        addView(divider(), LayoutParams(context.dp(1), MATCH_PARENT))
-        addView(right, LayoutParams(0, MATCH_PARENT, 1f - fraction))
+        setPadding(u(28), u(8), u(39), 0)
+        put(left, 0, MATCH_PARENT, fraction)
+        put(icon(R.drawable.jade_divider), u(24), MATCH_PARENT, start = 32)
+        put(right, 0, MATCH_PARENT, 1f - fraction, start = 42)
     }
 
-    private fun detail(notice: String?, button: View?, draw: LinearLayout.() -> Unit) = context.column().apply {
-        setBackgroundColor(0xFFF5E9D2.toInt())
-        setPadding(context.dp(16), context.dp(if (compact) 10 else 15), context.dp(16), context.dp(9))
-        addView(scroll(context.column().apply(draw)), LayoutParams(MATCH_PARENT, 0, 1f))
-        if (button != null || notice != null) addView(row().apply {
-            addView(context.gameText(12f, R.color.action_ink).apply {
-                text = notice.orEmpty()
-                accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
-            }, LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = context.dp(8) })
-            button?.let { addView(it, LayoutParams(WRAP_CONTENT, WRAP_CONTENT)) }
-        }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(4) })
-    }
-
-    private fun footerAction(
-        @StringRes label: Int, locked: Boolean, viewId: Int = View.NO_ID, primary: Boolean = true, onClick: () -> Unit,
-    ) = context.gameButton(label, primary).apply {
-        id = viewId
-        minWidth = context.dp(90)
-        isEnabled = !locked
-        setOnClickListener { onClick() }
-    }
-
-    private fun tab(@StringRes label: Int, selected: Boolean, heading: Boolean = false, onClick: () -> Unit) =
-        context.column().apply {
-            isSelected = selected
-            minimumWidth = context.dp(44)
-            contentDescription = context.getString(label)
-            interactive(onClick)
-            addView(context.gameText(if (heading) 20f else 13f, if (selected) R.color.action_ink else R.color.muted_ink).apply {
-                setText(label)
-                setSingleLine()
-                gravity = Gravity.CENTER
-                setPadding(context.dp(7), 0, context.dp(7), 0)
-                if (heading) useDisplayTypeface()
-                if (selected) setTypeface(typeface, Typeface.BOLD)
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            }, LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(View(context).apply { setBackgroundColor(if (selected) teal else Color.TRANSPARENT) },
-                LayoutParams(MATCH_PARENT, context.dp(2)))
-        }
-
-    private fun itemButton(stack: InventoryStack, selected: Boolean, showQuantity: Boolean, onClick: () -> Unit) =
-        context.column().apply {
-            gravity = Gravity.CENTER
-            val item = stack.item
-            isSelected = selected
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            contentDescription = if (showQuantity) context.getString(
-                if (stack.worn) R.string.inventory_worn_accessibility else R.string.inventory_item_accessibility,
-                item.name, stack.quantity,
-            ) else item.name
-            interactive(onClick)
-            val size = context.dp(if (showQuantity && !compact) 52 else 46)
-            val picture = tile(icon(item), selected, quantity = stack.quantity.takeIf { showQuantity },
-                worn = showQuantity && stack.worn, blocked = stack.equipBlock != null &&
-                    stack.equipBlock != ActionRequirement.EquipmentLocked)
-            addView(picture, LayoutParams(size, size).apply { topMargin = context.dp(4) })
-            addView(itemName(item.name, selected), LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
-
-    private fun itemName(name: String, selected: Boolean) =
-        context.gameText(11f, if (selected) R.color.action_ink else R.color.ink).apply {
-            text = name
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            if (selected) setTypeface(typeface, Typeface.BOLD)
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-
-    private fun tile(
-        @DrawableRes drawable: Int, selected: Boolean = false, empty: Boolean = false,
-        quantity: Int? = null, worn: Boolean = false, blocked: Boolean = false,
-    ) = FrameLayout(context).apply {
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-        background = when {
-            empty -> GradientDrawable().apply {
-                setColor(if (selected) 0xFFD6DFD0.toInt() else 0xFFDCCCA9.toInt())
-                val color = if (selected) teal else 0xFF9C8B6D.toInt()
-                setStroke(context.dp(if (selected) 2 else 1), color, context.dp(3).toFloat(), context.dp(2).toFloat())
-                cornerRadius = context.dp(5).toFloat()
+    private fun detail(notice: String?, button: View?, use: InventoryUse? = null,
+                       draw: LinearLayout.() -> Unit) = column().apply {
+        val content = column().apply(draw)
+        if (notice != null) put(label(notice, 33, JADE).apply {
+            accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        }, top = 6)
+        put(scroll(content), height = 0, weight = 1f)
+        if (button != null) put(row().apply {
+            if (use != null && use.canUse) {
+                val water = use.water
+                if (water != null) {
+                    share(column().apply {
+                        put(label(if (use.primary.gain > 0) str(R.string.inventory_food_gain, use.primary.gain)
+                            else str(R.string.inventory_food_full), 33, JADE))
+                        put(label(if (water.gain > 0) str(R.string.inventory_water_gain, water.gain)
+                            else str(R.string.jade_quenched), 33, JADE))
+                    })
+                } else {
+                    val title = if (use.effect == InventoryEffect.FOOD) R.string.jade_food_gain else R.string.jade_recovery
+                    share(label(str(title, use.primary.gain), 35, JADE))
+                }
             }
-            selected -> surface(0xFFD6DFD0.toInt(), teal, 5, 2)
-            else -> GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFFF8ECD2.toInt(), recess)).apply {
-                setStroke(context.dp(1), 0xFFA28D68.toInt())
-                cornerRadius = context.dp(5).toFloat()
-            }
-        }
-        addView(ImageView(context).apply { setImageResource(drawable) },
-            FrameLayout.LayoutParams(context.dp(34), context.dp(34), Gravity.CENTER).apply {
-                if (quantity != null) bottomMargin = context.dp(4)
-            })
-        if (quantity != null) addView(context.gameText(10f).apply {
-            text = context.getString(R.string.inventory_stack_count, quantity)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTypeface(typeface, Typeface.BOLD)
-            setSingleLine()
-            background = surface(0xFFF9EFD9.toInt(), radius = 2)
-            setPadding(context.dp(2), 0, context.dp(2), 0)
-        }, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.END or Gravity.BOTTOM).apply {
-            marginEnd = context.dp(2)
-            marginStart = context.dp(2)
-            bottomMargin = context.dp(2)
-        })
-        if (worn) addView(View(context).apply { background = surface(teal, radius = 6) },
-            FrameLayout.LayoutParams(context.dp(6), context.dp(6), Gravity.BOTTOM or Gravity.START).apply {
-                bottomMargin = context.dp(4)
-                marginStart = context.dp(4)
-            })
-        if (blocked) addView(ImageView(context).apply {
-            setImageResource(android.R.drawable.ic_lock_lock)
-            imageTintList = ColorStateList.valueOf(context.getColor(R.color.muted_ink))
-        }, FrameLayout.LayoutParams(context.dp(13), context.dp(13), Gravity.TOP or Gravity.END).apply {
-            topMargin = context.dp(3)
-            marginEnd = context.dp(3)
-        })
+            share(button, 1.2f)
+        }, top = 12)
     }
 
-    private fun row() = LinearLayout(context).apply { gravity = Gravity.CENTER_VERTICAL }
-    private fun divider() = View(context).apply { setBackgroundColor(line) }
+    private fun footerAction(@StringRes title: Int, locked: Boolean, viewId: Int = View.NO_ID, onClick: () -> Unit) =
+        action(str(title), !locked, true, onClick).apply { id = viewId }
+
     private fun scroll(body: View) = ScrollView(context).apply {
-        isFillViewport = true
-        addView(body, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    }
-    private fun hscroll(body: View) = HorizontalScrollView(context).apply {
-        isHorizontalScrollBarEnabled = false
-        addView(body)
+        isVerticalScrollBarEnabled = false
+        addView(body, MATCH_PARENT, WRAP_CONTENT)
     }
 
-    private fun LinearLayout.line(value: String, size: Float, color: Int = R.color.ink, gap: Int = 0, bold: Boolean = false) {
-        addView(context.gameText(size, color).apply {
-            text = value
-            if (bold) setTypeface(typeface, Typeface.BOLD)
-        }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(gap) })
+    private fun LinearLayout.cells(items: List<InventoryStack>, count: Int, selected: InventoryStack?,
+                                   bag: Boolean, choose: (InventoryStack) -> Unit) {
+        items.chunked(count).forEach { group ->
+            put(row().apply {
+                repeat(count) { i ->
+                    val stack = group.getOrNull(i)
+                    val cell = if (stack == null) View(context) else itemButton(stack, stack == selected, bag) { choose(stack) }
+                    put(cell, 0, WRAP_CONTENT, 1f, start = if (i == 0) 0 else 10)
+                }
+            }, top = 10)
+        }
     }
 
-    private fun View.interactive(onClick: () -> Unit) {
-        isFocusable = true
-        foreground = RippleDrawable(
-            ColorStateList.valueOf(0x25345354),
-            StateListDrawable().apply {
-                addState(intArrayOf(android.R.attr.state_focused), surface(Color.TRANSPARENT, teal, 4))
-                addState(intArrayOf(), ColorDrawable(Color.TRANSPARENT))
-            }, surface(Color.WHITE, radius = 4),
-        )
-        setOnClickListener { onClick() }
+    private fun itemButton(stack: InventoryStack, selected: Boolean, bag: Boolean, click: () -> Unit) = column().apply {
+        gravity = Gravity.CENTER
+        val item = stack.item
+        isSelected = selected
+        contentDescription = if (bag) str(
+            if (stack.worn) R.string.inventory_worn_accessibility else R.string.inventory_item_accessibility,
+            item.name, stack.quantity,
+        ) else item.name
+        border(if (selected) R.drawable.jade_cell_on else R.drawable.jade_cell)
+        minimumHeight = target(if (bag) 180 else 128)
+        setPadding(u(8), u(6), u(8), u(9))
+        interactive(onClick = click)
+        val size = if (bag) 106 else 70
+        put(FrameLayout(context).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            val book = item.id in bookIds
+            val artwork = if (book) icon(R.drawable.jade_book, GOLD) else itemImage(item)
+            val edge = u(if (book) size * 3 / 4 else size)
+            addView(artwork, FrameLayout.LayoutParams(edge, edge, Gravity.CENTER))
+            if (bag && stack.quantity > 1) addView(label(str(R.string.inventory_stack_count, stack.quantity), 28,
+                if (selected) GOLD else MUTED), FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.END))
+            if (stack.worn) addView(icon(R.drawable.jade_tick, JADE),
+                FrameLayout.LayoutParams(u(35), u(35), Gravity.START))
+            if (stack.equipBlock != null && stack.equipBlock != ActionRequirement.EquipmentLocked) {
+                addView(icon(R.drawable.jade_lock, CORAL),
+                    FrameLayout.LayoutParams(u(34), u(34), Gravity.START or Gravity.BOTTOM))
+            }
+        }, height = u(size))
+        put(label(item.name, 32, if (selected) GOLD else IVORY, Gravity.CENTER).apply {
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        })
     }
+}
 
-    private fun surface(fill: Int, border: Int? = null, radius: Int, stroke: Int = 1) = GradientDrawable().apply {
-        setColor(fill)
-        border?.let { setStroke(context.dp(stroke), it) }
-        cornerRadius = context.dp(radius).toFloat()
-    }
+private fun JadeLayout.foodDescription(food: Int, water: Int?): String =
+    if (water == null) str(R.string.inventory_food_description, food)
+    else str(R.string.inventory_drink_description, food, water)
 
-    companion object {
-        private const val BAG_FRACTION = 0.55f
+internal fun JadeLayout.itemImage(item: ItemDefinition?, empty: EquipmentSlot? = null) = ImageView(context).apply {
+    if (item == null) {
+        setImageResource(checkNotNull(empty).emptyIcon())
+        setColorFilter(MUTED)
+    } else if (item.equipment != null) {
+        setImageBitmap(EquipmentArtwork.bitmap(context, EquipmentArtwork.iconPath(item.id)))
+    } else {
+        setImageResource(itemIcon(item))
+        if (item.waterGain != null) setColorFilter(GOLD)
     }
 }
 
 @StringRes
-private fun EquipmentSlot.label(): Int = when (this) {
+internal fun EquipmentSlot.label(): Int = when (this) {
     WEAPON -> R.string.equipment_weapon
     HEAD -> R.string.equipment_head
     BODY -> R.string.equipment_body
@@ -668,24 +633,14 @@ private fun EquipmentSlot.emptyIcon(): Int = when (this) {
 }
 
 @DrawableRes
-private fun icon(item: ItemDefinition): Int {
-    val gear = item.equipment
-    return when (gear?.slot) {
-        WEAPON -> when {
-            gear.weaponType == WeaponType.STAFF -> R.drawable.item_staff
-            item.id == "willow_sword" -> R.drawable.item_willow
-            else -> R.drawable.item_sword
-        }
-        HEAD -> R.drawable.item_cap
-        BODY -> R.drawable.item_coat
-        HANDS -> R.drawable.item_bracers
-        FEET -> R.drawable.item_shoes
-        null -> when {
-            item.healthRecovery != null || item.kind == ItemKind.MEDICINE -> R.drawable.item_medicine
-            item.id == "ration" -> R.drawable.item_ration
-            item.id == "crucian_carp" -> R.drawable.item_fish
-            item.kind == ItemKind.MATERIAL -> R.drawable.item_cloth
-            else -> R.drawable.item_token
-        }
+private fun itemIcon(item: ItemDefinition): Int {
+    return when {
+        item.id == "trauma_powder" -> R.drawable.jade_powder
+        item.healthRecovery != null || item.kind == ItemKind.MEDICINE -> R.drawable.item_medicine
+        item.waterGain != null -> R.drawable.jade_cup
+        item.id == "crucian_carp" -> R.drawable.item_fish
+        item.id == "ration" || item.foodGain != null -> R.drawable.item_ration
+        item.kind == ItemKind.MATERIAL -> R.drawable.item_cloth
+        else -> R.drawable.item_token
     }
 }

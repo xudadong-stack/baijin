@@ -36,13 +36,22 @@ data class EquipmentStats(
 
 enum class InventoryEffect { FOOD, HEAL, REPAIR_WOUND }
 
-data class InventoryUse(
-    val effect: InventoryEffect,
+data class InventoryReading(
     val amount: Int,
     val current: Int,
     val maximum: Int,
-    val after: Int,
-)
+    val after: Int = current + minOf(amount, maximum - current),
+) {
+    val gain: Int get() = after - current
+}
+
+data class InventoryUse(
+    val effect: InventoryEffect,
+    val primary: InventoryReading,
+    val water: InventoryReading? = null,
+) {
+    val canUse: Boolean get() = primary.gain > 0 || (water?.gain ?: 0) > 0
+}
 
 data class InventoryStack(
     val item: ItemDefinition,
@@ -62,12 +71,13 @@ data class InventoryView(
 )
 
 internal class Inventory(private val content: GameContent) {
+    private val growth = PermanentGrowth(content)
     private val items = content.items.associateBy(ItemDefinition::id)
     private val arts = content.martialArts.associateBy { it.id }
     private val staff = content.openingTraining?.staff
 
     fun equipmentUnlocked(state: GameState) =
-        staff?.preparation(state)?.unlocked ?: true
+        content.contentVersion == PLATINUM_CONTENT_VERSION || state.publicTrialPrepared || (staff?.preparation(state)?.unlocked ?: true)
 
     fun validState(state: GameState): Boolean =
         state.inventory.all { (id, count) -> id in items && count > 0 } &&
@@ -112,8 +122,8 @@ internal class Inventory(private val content: GameContent) {
         medicineBlock(state, itemId)?.let { return ActionResult.Blocked(it) }
         val use = checkNotNull(medicineUse(state, itemId))
         val character = when (use.effect) {
-            InventoryEffect.HEAL -> state.character.copy(health = use.after)
-            InventoryEffect.REPAIR_WOUND -> state.character.copy(effectiveMaxHealth = use.after)
+            InventoryEffect.HEAL -> state.character.copy(health = use.primary.after)
+            InventoryEffect.REPAIR_WOUND -> state.character.copy(effectiveMaxHealth = use.primary.after)
             InventoryEffect.FOOD -> error("Food is handled separately")
         }
         return changed(state.consumeOne(itemId).copy(character = character))
@@ -122,7 +132,7 @@ internal class Inventory(private val content: GameContent) {
     fun medicineBlock(state: GameState, itemId: String, inCombat: Boolean = false): ActionRequirement? {
         val use = medicineUse(state, itemId, inCombat) ?: return ActionRequirement.ItemNotHealing
         if (itemId !in state.inventory) return ActionRequirement.ItemMissing
-        if (state.character.health == 0 || use.after == use.current) {
+        if (state.character.health == 0 || !use.canUse) {
             return if (use.effect == InventoryEffect.REPAIR_WOUND) ActionRequirement.NoWound
                 else ActionRequirement.HealingUnavailable
         }
@@ -136,29 +146,34 @@ internal class Inventory(private val content: GameContent) {
 
     private fun gear(itemId: String) = checkNotNull(items.getValue(itemId).equipment)
 
+    fun foodUse(state: GameState, item: ItemDefinition): InventoryUse? {
+        val amount = content.supplies.foodGainFor(item) ?: return null
+        return InventoryUse(
+            InventoryEffect.FOOD,
+            InventoryReading(amount, state.food, state.maxFood),
+            item.waterGain?.let { InventoryReading(it, state.water, state.maxWater) },
+        )
+    }
+
     private fun use(state: GameState, item: ItemDefinition): InventoryUse? {
-        if (item.id == content.supplies.foodItemId) {
-            val amount = content.supplies.hungerReduction
-            return InventoryUse(InventoryEffect.FOOD, amount, state.hunger, content.time.maxHunger,
-                (state.hunger - amount).coerceAtLeast(0))
-        }
+        foodUse(state, item)?.let { return it }
         val character = state.character
         item.healthRecovery?.let { recover ->
             val health = character.health
             val limit = character.effectiveMaxHealth
             val after = if (health > 0) health + recover.coerceAtMost(limit - health) else health
-            return InventoryUse(InventoryEffect.HEAL, recover, health, limit, after)
+            return InventoryUse(InventoryEffect.HEAL, InventoryReading(recover, health, limit, after))
         }
         val repair = item.woundRecovery ?: return null
         val limit = character.effectiveMaxHealth
         val after = if (character.health > 0) limit + minOf(repair, character.maxHealth - limit) else limit
-        return InventoryUse(InventoryEffect.REPAIR_WOUND, repair, limit, character.maxHealth, after)
+        return InventoryUse(InventoryEffect.REPAIR_WOUND, InventoryReading(repair, limit, character.maxHealth, after))
     }
 
     private fun equipBlock(state: GameState, gear: EquipmentDefinition): ActionRequirement? {
         if (!equipmentUnlocked(state)) return ActionRequirement.EquipmentLocked
-        gear.requiredAttributes.entries.firstOrNull { state.character.attributes[it.key] < it.value }?.let {
-            return ActionRequirement.EquipmentAttributeRequired(it.key, it.value, state.character.attributes[it.key])
+        gear.requiredAttributes.entries.firstOrNull { growth.value(state, it.key) < it.value }?.let {
+            return ActionRequirement.EquipmentAttributeRequired(it.key, it.value, growth.value(state, it.key))
         }
         gear.requiredArt?.let { required ->
             val current = state.martialTraining.levelOf(required.martialArtId)

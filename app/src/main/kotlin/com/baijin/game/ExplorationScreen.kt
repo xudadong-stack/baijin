@@ -1,26 +1,56 @@
 package com.baijin.game
 
-import android.app.AlertDialog
+import com.baijin.game.core.ExplorationPosture
+
+import com.baijin.game.core.PlatinumContent
+import com.baijin.game.core.PlatinumChore
+
+import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.LinearLayout.LayoutParams
-import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.TextView
-import com.baijin.game.core.Attribute
+import com.baijin.game.core.ActionRequirement
 import com.baijin.game.core.Direction
+import com.baijin.game.core.Ending
+import com.baijin.game.core.FinaleProgress
+import com.baijin.game.core.FinaleSite
+import com.baijin.game.core.FinaleView
+import com.baijin.game.core.FishingCatch
 import com.baijin.game.core.GameAction
+import com.baijin.game.core.GateChoice
+import com.baijin.game.core.HouseworkRun
+import com.baijin.game.core.QuestStage
+import com.baijin.game.core.SealActivity
+import com.baijin.game.core.content.LandmarkKind
 
-internal class ExplorationScreen(private val context: Context, private val session: GameSession) {
+internal fun Context.gateChoiceText(choice: GateChoice): String = getString(when (choice) {
+    GateChoice.PUBLISH_RECORD -> R.string.finale_publish
+    GateChoice.SEAL_NAMES -> R.string.finale_seal_names
+})
+
+private fun Ending.texts() = when (this) {
+    Ending.PUBLIC_RECORD -> R.string.finale_ending_public_name to R.string.finale_ending_public
+    Ending.RESTITUTION -> R.string.finale_ending_restitution_name to R.string.finale_ending_restitution
+    Ending.GATE_ARCHIVE -> R.string.finale_ending_archive_name to R.string.finale_ending_archive
+}
+
+internal fun Context.endingText(progress: FinaleProgress): String? {
+    val (name, story) = progress.ending?.texts() ?: return null
+    val text = getString(name) + " · " + getString(R.string.finale_completed) + "\n" + getString(story)
+    val time = progress.firstWinGameTime ?: return text
+    return "$text\n${getString(R.string.finale_first_win_time, time)}"
+}
+
+internal class ExplorationScreen(context: Context, private val session: GameSession, root: View) : JadeLayout(context) {
+    private val size = fitScreen(root)
+    private val wide = size.first > size.second * 2
     val view = FrameLayout(context)
     private val map = TownMapView(context).apply { id = R.id.town_map }
     private val movementHandler = Handler(Looper.getMainLooper())
@@ -29,9 +59,10 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         override fun run() {
             val direction = heldDirection ?: return
             val delay = when (session.screen) {
-                is GameSession.Screen.Exploring -> {
-                    if (!session.move(direction)) return
-                    STEP_INTERVAL_MS
+                is GameSession.Screen.Exploring -> when {
+                    map.isWalking -> ANIMATION_POLL_MS
+                    !moveOrInteract(direction) -> return
+                    else -> WalkCycle.STEP_INTERVAL_MS
                 }
                 is GameSession.Screen.Saving -> SAVE_POLL_MS
                 else -> return
@@ -41,186 +72,507 @@ internal class ExplorationScreen(private val context: Context, private val sessi
     }
     private val joystick = VirtualJoystickView(context).apply {
         onDirectionChanged = ::holdDirection
-        onStep = { session.move(it) }
+        onStep = { if (!map.isWalking) moveOrInteract(it) }
     }
-    private val location = context.gameText(23f).apply {
-        id = R.id.location_name
-        useDisplayTypeface()
+    private val sceneName = label("", 38)
+    private val navigationHint = label("", 33, MUTED, display = false)
+    private val homeBag = shortcut(R.string.inventory, R.drawable.jade_pack).apply { id = R.id.open_inventory }
+    private val homeQuests = shortcut(R.string.quests, R.drawable.jade_scroll).apply { id = R.id.open_quests }
+    private val homeMartialArts = shortcut(R.string.martial_arts, R.drawable.jade_book)
+    private val homeCharacter = shortcut(R.string.character, R.drawable.jade_man).apply { id = R.id.open_character }
+    private val homeMenu = shortcut(R.string.menu, R.drawable.jade_menu).apply {
+        id = R.id.return_to_menu
+        setOnClickListener { releaseMovement(); session.returnToMenu() }
     }
-    private val health = meter(R.string.health, R.color.health_ink)
-    private val innerPower = meter(R.string.inner_power, R.color.action_ink)
-    private val hunger = meter(R.string.hunger, R.color.hunger_ink)
-    private val thirst = meter(R.string.thirst, R.color.thirst_ink)
-    private val time = context.gameText(14f).apply { id = R.id.game_time }
-    private val coins = context.gameText(14f)
-    private val notice = context.gameText(14f, R.color.paper).apply {
+    private val shortcuts = listOf(homeBag, homeQuests, homeMartialArts, homeCharacter, homeMenu)
+    private val homeActions = row().apply {
+        border(R.drawable.jade_toolbar)
+        shortcuts.forEachIndexed { index, item ->
+            if (index > 0) put(View(context).apply { setBackgroundColor(0xA0BFA771.toInt()) }, maxOf(1, u(2)), u(50))
+            share(item, if (item === homeMenu) 1.28f else 1f)
+        }
+    }
+    private var shownBattleId: String? = null
+    private var battleReport: Dialog? = null
+    private val notice = label("", 35, display = false).apply {
         id = R.id.action_notice
+        maxWidth = u(780)
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
-    private val retry = context.gameButton(R.string.retry_save).apply {
-        id = R.id.retry_save
-        setOnClickListener { session.retrySave() }
+    private val retry = action(str(R.string.retry_save), true, true) { session.retrySave() }.apply { id = R.id.retry_save }
+    private val feedback = row(112).apply {
+        border(R.drawable.jade_toolbar)
+        setPadding(u(32), u(14), u(32), u(14))
+        put(notice, WRAP_CONTENT, weight = 1f)
+        put(retry, u(234), start = 20)
     }
-    private val feedback = feedback()
-    private val questDialogs = QuestDialogs(context, session)
-    private val talk = context.gameButton(R.string.talk, primary = true).apply { id = R.id.talk_to_npc }
-    private val work = context.gameButton(R.string.housework, primary = true).apply { id = R.id.do_housework }
-    private val drawWater = context.gameButton(R.string.housework, primary = true).apply { id = R.id.draw_water }
-    private val interaction = context.column().apply {
-        addView(talk, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        addView(work, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+    private val work = action("", true, true) {}.apply {
+        id = R.id.do_housework
+        minimumWidth = u(340)
+        setPadding(u(65), u(12), u(65), u(12))
     }
-    private val drink = context.gameButton(R.string.drink_water, primary = true).apply {
-        id = R.id.drink_water
-        setOnClickListener { releaseMovement(); session.drink() }
+    private val bottomActions = column().apply {
+        gravity = Gravity.END
+        put(feedback, WRAP_CONTENT)
+        put(work, WRAP_CONTENT, top = 20)
     }
-    private val homeTitle = context.gameText(19f).apply { useDisplayTypeface() }
-    private val navigationHint = context.gameText(12f)
-    private val homeHeader = context.column().apply {
-        background = GradientDrawable().apply { setColor(0xEAF1E4CD.toInt()); cornerRadius = context.dp(5).toFloat() }
-        setPadding(context.dp(10), context.dp(6), context.dp(10), context.dp(6))
-        addView(homeTitle)
-        addView(navigationHint)
+    private val labor = row().apply {
+        border(R.drawable.jade_toolbar)
+        setPadding(u(42), u(20), u(26), u(20))
+        isClickable = true
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     }
-    private val homeCharacter = context.gameButton(R.string.character).apply { id = R.id.open_character }
-    private val homeBag = context.gameButton(R.string.inventory).apply { id = R.id.open_inventory }
-    private val homeQuests = context.gameButton(R.string.quests).apply { id = R.id.open_quests }
-    private val homeMartialArts = context.gameButton(R.string.martial_arts)
-    private val homeMenu = context.gameButton(R.string.menu).apply {
-        id = R.id.return_to_menu
-        setOnClickListener { session.returnToMenu() }
-    }
-    private val homeActions = LinearLayout(context).apply {
-        addView(homeBag, LayoutParams(context.dp(56), WRAP_CONTENT).apply { marginEnd = context.dp(8) })
-        addView(homeQuests, LayoutParams(context.dp(56), WRAP_CONTENT).apply { marginEnd = context.dp(8) })
-        addView(homeMartialArts, LayoutParams(context.dp(56), WRAP_CONTENT).apply { marginEnd = context.dp(8) })
-        addView(homeCharacter, LayoutParams(context.dp(56), WRAP_CONTENT))
-        addView(homeMenu, LayoutParams(context.dp(72), WRAP_CONTENT).apply { marginStart = context.dp(8) })
-    }
-    private val townPanel = sidePanel()
+    private val well = JadeWell(context, scale) { releaseMovement(); session.drink() }
+    private val panels = PlatinumPanels(context, session)
+    private val questDialogs = QuestDialogs(context, session, map, joystick, panels)
     private var sceneId: String? = null
-    private var characterDialog: AlertDialog? = null
-    private val inventoryDialog = InventoryDialog(context, session)
+    private val menu = JadeMenu(context, session, map, questDialogs, panels)
+    private val inventoryDialog = InventoryDialog(context, session, panels)
+    private var playingFishing: GameSession.Screen.PlayingFishing? = null
+    private var fishingResult: Dialog? = null
 
     init {
-        val mapPane = FrameLayout(context).apply {
-            addView(map, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(homeHeader, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
-                marginStart = context.dp(16)
-                topMargin = context.dp(10)
-            })
-            addView(homeActions, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
-                marginEnd = context.dp(12)
-                topMargin = context.dp(10)
-            })
-            val diameter = context.dp(112)
-            addView(joystick, FrameLayout.LayoutParams(diameter, diameter, Gravity.BOTTOM or Gravity.START).apply {
-                marginStart = context.dp(12)
-                bottomMargin = context.dp(12)
-            })
-            addView(interaction, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
-                marginEnd = context.dp(12)
-                bottomMargin = context.dp(68)
-            })
-            addView(feedback, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
-                marginStart = context.dp(132)
-                marginEnd = context.dp(12)
-                bottomMargin = context.dp(12)
-            })
+        map.onNpcTap = ::openNpcInteraction
+        view.addView(map, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        val font = context.resources.configuration.fontScale
+        val toolbarWidth = minOf((size.first * .61f).toInt(), (u(if (wide) 949 else 886) * maxOf(1f, font)).toInt())
+        val hintWidth = size.first - toolbarWidth - u(112)
+        val hint = row().apply {
+            border(R.drawable.jade_hint)
+            minimumWidth = minOf(hintWidth, u(363))
+            minimumHeight = target(112)
+            setPadding(u(30), u(8), u(30), u(8))
+            symbol(R.drawable.jade_pin, GOLD, 48)
+            put(column().apply {
+                sceneName.maxWidth = hintWidth - u(132)
+                navigationHint.maxWidth = sceneName.maxWidth
+                put(sceneName, WRAP_CONTENT)
+                put(navigationHint, WRAP_CONTENT, top = 5)
+            }, WRAP_CONTENT, start = 22)
         }
-        view.addView(mapPane, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        view.addView(townPanel, FrameLayout.LayoutParams(context.dp(WELL_PANEL_WIDTH), MATCH_PARENT, Gravity.END).apply {
-            topMargin = context.dp(72)
-            bottomMargin = context.dp(12)
-            marginEnd = context.dp(12)
+        view.addView(hint, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.START).apply {
+            marginStart = u(33)
+            topMargin = u(26)
         })
+        view.addView(homeActions, FrameLayout.LayoutParams(toolbarWidth, WRAP_CONTENT, Gravity.END).apply {
+            marginEnd = u(33)
+            topMargin = u(26)
+        })
+        val diameter = context.dp(112)
+        view.addView(joystick, FrameLayout.LayoutParams(diameter, diameter, Gravity.BOTTOM or Gravity.START).apply {
+            marginStart = context.dp(12)
+            bottomMargin = context.dp(12)
+        })
+        joystick.addOnLayoutChangeListener { _, _, _, right, _, _, _, _, _ ->
+            map.stickRight = right
+        }
+        view.addView(bottomActions, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.END).apply {
+            marginStart = context.dp(132)
+            marginEnd = u(34)
+            bottomMargin = u(35)
+        })
+        view.addView(well.view, FrameLayout.LayoutParams(well.width, MATCH_PARENT, Gravity.END).apply {
+            topMargin = u(167)
+            bottomMargin = u(29)
+            marginEnd = u(34)
+        })
+        view.addView(labor, FrameLayout.LayoutParams(minOf(size.first - u(80), u(1220)), WRAP_CONTENT,
+            Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = u(33) })
+        homeActions.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
+            map.topControlsBottom = bottom
+            val params = well.view.layoutParams as FrameLayout.LayoutParams
+            val below = maxOf(u(167), bottom + u(16))
+            if (params.topMargin != below) {
+                params.topMargin = below
+                well.view.layoutParams = params
+            }
+        }
     }
 
-    fun render(game: SaveSlot.ReadResult.Available, locked: Boolean, message: String?, canRetry: Boolean) {
+    private fun shortcut(title: Int, image: Int) = label(str(title), 37, align = Gravity.CENTER).apply {
+        minimumHeight = target(112)
+        minimumWidth = context.dp(48)
+        setPadding(u(18), u(4), u(13), u(4))
+        mark(image, 42, gap = 9)
+        interactive {}
+    }
+
+    private fun showWork(run: HouseworkRun?, health: Int) {
+        labor.visibility = if (run == null) View.GONE else View.VISIBLE
+        if (run == null) return
+        releaseMovement()
+        map.finishStep()
+        labor.removeAllViews()
+        val number = run.index + 1
+        val total = run.task.steps.size
+        with(labor) {
+            share(column().apply {
+                put(row().apply {
+                    share(label(str(R.string.housework_title, run.objective.actionLabel, number, total), 39, GOLD).apply {
+                        mark(when (run.objective.id) {
+                            "sweep" -> R.drawable.jade_broom
+                            "fetch_water" -> R.drawable.jade_pail
+                            else -> R.drawable.jade_scroll
+                        }, 40)
+                    })
+                    put(label(str(R.string.housework_health, health, health - run.task.healthCost), 34, MUTED), WRAP_CONTENT)
+                })
+                put(label(run.cue, 37, display = false), top = 8)
+                put(gauge(JADE, number, total), height = u(12), top = 15)
+            })
+            put(action(str(R.string.housework_stop), true) { session.stopHousework() }.apply {
+                id = R.id.stop_housework
+            }, u(228), start = 40)
+        }
+    }
+
+    fun render(game: SaveSlot.ReadResult.Available, posture: ExplorationPosture, locked: Boolean,
+               message: String?, canRetry: Boolean) {
         val scene = game.exploration.scene
         if (sceneId != scene.id) {
-            releaseMovement()
+            if (!BlenderTownArtwork.sharesStreetMap(sceneId, scene.id)) releaseMovement()
             sceneId = scene.id
-            val atHome = scene.indoors
-            val joystickSize = context.dp(if (atHome) 96 else 112)
-            joystick.layoutParams = joystick.layoutParams.apply {
-                width = joystickSize
-                height = joystickSize
-            }
-
+            sceneName.text = scene.name
         }
-        homeTitle.text = game.exploration.locationName
-        navigationHint.setText(if (scene.indoors) R.string.room_exit_hint else R.string.town_explore_hint)
-        townPanel.visibility = if (game.exploration.wellHere) View.VISIBLE else View.GONE
-        val feedbackMargin = context.dp(if (game.exploration.wellHere) WELL_PANEL_WIDTH + 24 else 12)
-        (feedback.layoutParams as FrameLayout.LayoutParams).let {
-            if (it.marginEnd != feedbackMargin) {
-                it.marginEnd = feedbackMargin
-                feedback.layoutParams = it
-            }
+        val platinum = game.state.contentVersion == PlatinumContent.VERSION
+        val working = platinum && game.state.platinum.housework.working != null
+        val run = session.housework
+        val nearby = game.exploration.quests.firstOrNull { quest ->
+            quest.round?.stage == QuestStage.IN_PROGRESS && quest.objective?.housework != null &&
+                game.exploration.locations.any { it.id == quest.objective?.locationId &&
+                    it.objectTile?.isAdjacentTo(game.state.position.tile) == true }
+        }?.objective
+        navigationHint.text = when {
+            run != null -> str(R.string.housework_busy, run.objective.actionLabel)
+            nearby != null -> str(R.string.housework_contact, nearby.actionLabel, checkNotNull(nearby.housework).healthCost)
+            game.exploration.dialogue != null || game.exploration.finale?.site == FinaleSite.ARENA -> str(R.string.npc_touch_hint)
+            scene.indoors -> str(R.string.room_exit_hint)
+            else -> str(R.string.town_explore_hint)
         }
-        map.show(game.state, game.exploration)
-        location.text = game.exploration.locationName
-        val state = game.state
-        val player = state.character
-        val healthText = if (player.effectiveMaxHealth < player.maxHealth) {
-            context.getString(R.string.injured_health, player.health, player.effectiveMaxHealth, player.maxHealth)
-        } else null
-        health.show(player.health, player.effectiveMaxHealth, healthText)
-        innerPower.show(player.innerPower, player.maxInnerPower)
-        hunger.show(state.hunger, game.exploration.timeRules.maxHunger)
-        thirst.show(state.thirst, game.exploration.timeRules.maxThirst)
-        time.text = context.getString(R.string.game_time, state.gameTime)
-        coins.text = context.getString(R.string.coins, state.coins)
-        notice.text = message.orEmpty()
-        feedback.visibility = if (message == null) View.GONE else View.VISIBLE
+        val overlay = if (game.exploration.wellHere && run == null) well.width + u(68) else 0
+        val params = bottomActions.layoutParams as FrameLayout.LayoutParams
+        if (params.marginEnd != overlay + u(34)) {
+            params.marginEnd = overlay + u(34)
+            bottomActions.layoutParams = params
+        }
+        map.show(game.state, game.exploration, posture, run?.direction)
+        showWork(run, game.state.character.health)
+        // Display the complete saved response and item list once, including items that did not fit.
+        val receipt = game.state.lastSparring
+        val report = message != null && message == game.state.platinum.lastResult &&
+            receipt?.sparedNotice == message && !canRetry
+        if (report && !locked && shownBattleId != receipt.boutId) {
+            shownBattleId = receipt.boutId
+            releaseMovement()
+            battleReport?.dismiss()
+            battleReport = JadePrompt(context).show("战果", message, mark = R.drawable.jade_challenge)
+        }
+        notice.text = if (canRetry && overlay > 0) str(R.string.jade_retry_message) else message.orEmpty()
+        notice.setTextColor(if (canRetry) CORAL else IVORY)
+        if (message != null) notice.mark(if (canRetry) R.drawable.jade_alert else R.drawable.jade_scroll,
+            44, if (canRetry) CORAL else GOLD)
+        feedback.visibility = if (message == null || report) View.GONE else View.VISIBLE
         retry.visibility = if (canRetry) View.VISIBLE else View.GONE
-        if (canRetry) releaseMovement()
-        joystick.isEnabled = !canRetry
-        homeCharacter.isEnabled = !locked
-        homeMenu.isEnabled = !locked
-        listOf(homeBag, homeQuests, homeMartialArts, talk, work, drink, drawWater).forEach { it.isEnabled = !locked }
-        val npc = game.exploration.dialogue?.npc
-        talk.visibility = if (npc != null) View.VISIBLE else View.GONE
-        if (npc != null) talk.text = context.getString(R.string.talk_to_npc, npc.name)
+        if (canRetry || working) releaseMovement()
+        if (canRetry) panels.town.suspendWork() else if (working && !locked) resumeWork()
+        joystick.visibility = if (run == null && !working) View.VISIBLE else View.INVISIBLE
+        joystick.available(!canRetry && !working && run == null)
+        shortcuts.forEach {
+            it.isEnabled = !locked && !working && run == null
+            it.alpha = if (canRetry || working || run != null) .52f else 1f
+        }
+        work.available(!locked)
         work.visibility = View.GONE
-        drawWater.visibility = View.GONE
-        game.exploration.quests.firstOrNull { it.canCompleteHere && it.objective?.locationId != null }
+        var workIcon = R.drawable.jade_scroll
+        var waiting = false
+        game.exploration.gathering?.let { gathering ->
+            waiting = gathering.remainingTime > 0
+            workIcon = when {
+                waiting -> R.drawable.jade_clock
+                gathering.kind == LandmarkKind.FISHING -> R.drawable.jade_fish
+                else -> R.drawable.jade_lotus
+            }
+            work.text = when {
+                gathering.remainingTime > 0 -> context.getString(R.string.gathering_rest, gathering.remainingTime)
+                gathering.kind == LandmarkKind.FISHING -> context.getString(R.string.fishing, gathering.healthCost)
+                else -> context.getString(R.string.gather_herbs)
+            }
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); session.play(GameAction.Gather()) }
+        }
+        game.exploration.sealTrials?.activity?.let { activity ->
+            work.setText(if (activity == SealActivity.VERIFY) R.string.seal_verify else R.string.seal_clue)
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); session.play(GameAction.ActAtSealSite(activity)) }
+        }
+        game.exploration.hiddenBook?.let { book ->
+            if (book.requirement != ActionRequirement.BookAlreadyTaken) {
+                work.setText(R.string.study_take_book)
+                work.visibility = View.VISIBLE
+                work.setOnClickListener {
+                    releaseMovement()
+                    if (platinum) panels.town.claimBook(book.itemId) else session.play(GameAction.TakeHiddenBook(book.itemId))
+                }
+            }
+        }
+        game.exploration.finale?.takeIf { it.site != null }?.let { finale ->
+            work.setText(when (finale.site) {
+                FinaleSite.CHOICE -> R.string.finale_choice
+                else -> if (finale.progress.ending == null) R.string.finale_begin else R.string.finale_ending
+            })
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); showFinale(finale) }
+        }
+        game.exploration.quests.firstOrNull { it.canCompleteHere && it.objective?.locationId != null && it.objective?.housework == null }
             ?.let { quest ->
                 val objective = checkNotNull(quest.objective)
                 val round = checkNotNull(quest.round)
-                val button = if (game.exploration.wellHere) drawWater else work
-                button.text = objective.actionLabel
-                button.visibility = View.VISIBLE
-                button.setOnClickListener {
+                workIcon = R.drawable.jade_scroll
+                work.text = objective.actionLabel
+                work.visibility = View.VISIBLE
+                work.setOnClickListener {
                     releaseMovement()
                     session.play(GameAction.CompleteQuestObjective(quest.quest.id, objective.id, round.number))
                 }
             }
-        drink.visibility = if (game.exploration.wellHere && state.thirst > 0) View.VISIBLE else View.GONE
-        val waterGap = if (drink.visibility == View.VISIBLE) context.dp(8) else 0
-        (drawWater.layoutParams as LayoutParams).let {
-            if (it.marginEnd != waterGap) {
-                it.marginEnd = waterGap
-                drawWater.layoutParams = it
-            }
+        if (platinum) panels.site(game.exploration.currentLocation?.id) { name, icon, perform ->
+            workIcon = icon
+            work.text = name
+            work.visibility = View.VISIBLE
+            work.setOnClickListener { releaseMovement(); perform() }
         }
-        homeCharacter.setOnClickListener { showCharacter(game) }
+        if (work.visibility == View.VISIBLE) {
+            val ink = 0xFF213B35.toInt()
+            work.mark(workIcon, 46, if (waiting) GOLD else ink)
+            work.border(if (waiting) R.drawable.jade_toolbar else R.drawable.jade_primary)
+            work.setTextColor(if (waiting) IVORY else ink)
+        }
+        if (run != null || working) {
+            well.view.visibility = View.GONE
+            bottomActions.visibility = View.GONE
+        } else {
+            bottomActions.visibility = View.VISIBLE
+            well.render(game, locked)
+        }
+        homeCharacter.setOnClickListener { releaseMovement(); menu.show(MenuPage.CHARACTER, game, posture) }
         homeBag.setOnClickListener { releaseMovement(); inventoryDialog.show(game, view) }
-        talk.setOnClickListener { releaseMovement(); questDialogs.talk(game) }
-        homeQuests.setOnClickListener { releaseMovement(); questDialogs.log(game) }
-        homeMartialArts.setOnClickListener { releaseMovement(); questDialogs.martialArts(game) }
+        homeQuests.setOnClickListener { releaseMovement(); menu.show(MenuPage.QUESTS, game, posture) }
+        homeMartialArts.setOnClickListener { releaseMovement(); menu.show(MenuPage.ARTS, game, posture) }
         if (canRetry) {
+            menu.dismiss()
             inventoryDialog.dismiss()
             questDialogs.dismiss()
         }
+        menu.render(game, posture, locked)
         inventoryDialog.render(game, locked, message)
-        questDialogs.render(game, locked, message)
+        questDialogs.render(game, locked, if (!locked || canRetry) message else null)
+    }
+
+    fun handleInteractionKey(event: KeyEvent): Boolean {
+        if (playingFishing != null && (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT ||
+                event.keyCode == KeyEvent.KEYCODE_ENTER || event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                event.keyCode == KeyEvent.KEYCODE_ESCAPE)) return true
+        if (session.housework != null && event.keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (event.action == KeyEvent.ACTION_UP) session.stopHousework()
+            return true
+        }
+        if (session.housework != null && event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return true
+        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) return false
+        if (!view.hasWindowFocus()) return false
+        val game = (session.screen as? GameSession.Screen.Exploring)?.game ?: return false
+        if (game.state.contentVersion == PlatinumContent.VERSION && work.isShown) {
+            if (event.action == KeyEvent.ACTION_UP && !event.isCanceled && work.isEnabled) work.performClick()
+            return true
+        }
+        val sealActivity = game.exploration.sealTrials?.activity
+        val book = game.exploration.hiddenBook?.takeUnless { it.requirement == ActionRequirement.BookAlreadyTaken }
+        val finale = game.exploration.finale?.takeIf { it.site != null }
+        if (game.exploration.dialogue == null && game.exploration.gathering == null && sealActivity == null && book == null && finale == null) return false
+        if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) {
+            val npcId = game.exploration.dialogue?.npc?.id
+            if (npcId != null) {
+                openNpcInteraction(npcId)
+                return true
+            }
+            releaseMovement()
+            map.finishStep()
+            when {
+                finale != null -> showFinale(finale)
+                sealActivity != null -> session.play(GameAction.ActAtSealSite(sealActivity))
+                book != null -> session.play(GameAction.TakeHiddenBook(book.itemId))
+                else -> session.play(GameAction.Gather())
+            }
+        }
+        return true
+    }
+
+    private fun moveOrInteract(direction: Direction): Boolean {
+        if (session.housework != null) return false
+        val game = (session.screen as? GameSession.Screen.Exploring)?.game ?: return false
+        val target = game.state.position.tile.step(direction)
+        if (game.state.contentVersion == PlatinumContent.VERSION) {
+            val work = game.state.platinum.housework
+            if (work.working != null) return false
+            val chore = work.assigned
+            if (chore != null) {
+                val locationId = when (chore) {
+                    PlatinumChore.SWEEP -> "town_granny_yard"
+                    PlatinumChore.WATER -> "town_well"
+                    PlatinumChore.FIREWOOD -> "town_firewood"
+                }
+                if (game.exploration.locations.any { it.objectTile == target && it.id == locationId }) {
+                    releaseMovement()
+                    map.finishStep()
+                    panels.town.chore(chore)
+                    return false
+                }
+            }
+        }
+        val contact = game.exploration.npcMarkers.firstOrNull { it.tile == target }
+        if (contact != null) {
+            openNpcInteraction(contact.id)
+            return false
+        }
+        return session.move(direction)
+    }
+
+    private fun openNpcInteraction(npcId: String) {
+        val game = session.inspectNpc(npcId) ?: return
+        releaseMovement()
+        map.finishStep()
+        val finale = game.exploration.finale
+        if (finale?.site == FinaleSite.ARENA) showFinale(finale) else questDialogs.interact(game)
+    }
+
+    private fun showFinale(finale: FinaleView) {
+        when (finale.site) {
+            FinaleSite.CHOICE -> with(JadePrompt(context)) {
+                val recorded = finale.progress.choice
+                val title = str(R.string.finale_choice_title)
+                if (recorded != null) {
+                    show(title, width = 1210, content = {
+                        put(label(str(R.string.jade_recorded), 42, JADE, Gravity.CENTER).apply {
+                            centerMark(R.drawable.jade_tick, 44, JADE)
+                        }, top = 21)
+                        put(label(context.gateChoiceText(recorded), 41, IVORY, Gravity.CENTER), top = 46)
+                    })
+                } else {
+                    var selected: GateChoice? = null
+                    show(title, positive = str(R.string.jade_choice_save), width = 1210, content = {
+                        put(label(str(R.string.finale_choice_prompt), 40))
+                        put(label(str(R.string.finale_choice_tip), 34, CORAL), top = 15)
+                        val buttons = mutableMapOf<GateChoice, android.widget.TextView>()
+                        fun select(choice: GateChoice) {
+                            selected = choice
+                            buttons.forEach { (key, view) ->
+                                view.isSelected = key == selected
+                                view.border(if (view.isSelected) R.drawable.jade_cell_on else R.drawable.jade_cell)
+                                view.setTextColor(if (view.isSelected) GOLD else IVORY)
+                                view.mark(if (view.isSelected) R.drawable.jade_tick else R.drawable.jade_radio, 49,
+                                    if (view.isSelected) GOLD else MUTED, gap = 23)
+                            }
+                            enableSubmit(true)
+                        }
+                        GateChoice.entries.forEach { choice ->
+                            buttons[choice] = put(action(context.gateChoiceText(choice), true) { select(choice) }.apply {
+                                gravity = Gravity.START or Gravity.CENTER_VERTICAL
+                                setPadding(u(65), u(18), u(30), u(18))
+                                mark(R.drawable.jade_radio, 49, MUTED, gap = 23)
+                                border(R.drawable.jade_cell)
+                            }, top = 19)
+                        }
+                    }) { selected?.let { session.play(GameAction.ChooseAtGate(it)) } }
+                    enableSubmit(false)
+                }
+            }
+            FinaleSite.ARENA -> {
+                val ending = finale.progress.ending
+                if (ending == null) {
+                    context.jadeConfirm(context.getString(R.string.finale_begin), context.getString(R.string.finale_monk_challenge)) {
+                        session.play(GameAction.BeginFormalBattle(finale.encounterId))
+                    }
+                } else with(JadePrompt(context)) {
+                    val (name, story) = ending.texts()
+                    show(str(R.string.finale_ending), mark = R.drawable.jade_flag, width = 1292, content = {
+                        put(row(128).apply {
+                            gravity = Gravity.CENTER
+                            put(label(str(name), 71, GOLD), WRAP_CONTENT)
+                            put(stamp(str(R.string.finale_completed)), WRAP_CONTENT, start = 21)
+                        })
+                        rule(GOLD)
+                        put(label(str(story), 39, IVORY, Gravity.CENTER, display = false).apply {
+                            setLineSpacing(u(15).toFloat(), 1f)
+                        }, top = 37)
+                        finale.progress.firstWinGameTime?.let { elapsed ->
+                            put(label(str(R.string.finale_first_win_time, elapsed), 34, MUTED, Gravity.CENTER).apply {
+                                centerMark(R.drawable.jade_clock, 41)
+                            }, top = 34)
+                        }
+                    })
+                }
+            }
+            null -> Unit
+        }
+    }
+
+    fun resumeWork() {
+        if (session.state?.platinum?.housework?.working != null) panels.town.resumeWork()
+    }
+
+    fun playFishing(playback: GameSession.Screen.PlayingFishing) {
+        if (playingFishing === playback) return
+        abandonFishing()
+        playingFishing = playback
+        render(playback.next.game, ExplorationPosture.STANDING, locked = true, message = null, canRetry = false)
+        releaseMovement()
+        joystick.available(false)
+        joystick.visibility = View.INVISIBLE
+        work.visibility = View.GONE
+        feedback.visibility = View.GONE
+
+        fun finish() {
+            if (playingFishing !== playback) return
+            playingFishing = null
+            if (session.finishFishingPlayback(playback)) {
+                fishingResult?.dismiss()
+                fishingResult = JadePrompt(context).show("渔获", playback.next.notice, mark = R.drawable.jade_fish)
+            }
+        }
+        val target = playback.next.game.exploration.currentLocation?.objectTile
+        val started = target != null && map.startFishing(target, playback.catch, { phase ->
+            navigationHint.setText(when (phase) {
+                FishingMotion.Phase.CAST -> R.string.fishing_casting
+                FishingMotion.Phase.WAIT -> R.string.fishing_waiting
+                FishingMotion.Phase.BITE -> if (playback.catch in setOf(FishingCatch.CARP, FishingCatch.ESCAPED))
+                    R.string.fishing_bite else R.string.fishing_tug
+                FishingMotion.Phase.REEL, FishingMotion.Phase.FINISHED -> if (playback.catch == FishingCatch.EMPTY)
+                    R.string.fishing_reeling_empty else R.string.fishing_reeling
+            })
+        }, ::finish)
+        if (!started) finish()
+    }
+
+    fun resumeFishing() = map.resumeFishing()
+
+    fun abandonFishing() {
+        playingFishing = null
+        map.cancelFishing()
+    }
+
+    fun pause() {
+        releaseMovement()
+        map.pauseFishing()
+        panels.pause()
     }
 
     fun dismissDialog() {
-        characterDialog?.dismiss()
-        characterDialog = null
+        abandonFishing()
+        fishingResult?.dismiss()
+        fishingResult = null
+        battleReport?.dismiss()
+        battleReport = null
+        panels.pause()
+        menu.dismiss()
         inventoryDialog.dismiss()
         questDialogs.dismiss()
     }
@@ -236,124 +588,8 @@ internal class ExplorationScreen(private val context: Context, private val sessi
         if (direction != null) stepWhileHeld.run()
     }
 
-    private fun feedback(): View = context.column().apply {
-        background = GradientDrawable().apply {
-            setColor(0xE43B4B46.toInt())
-            cornerRadius = context.dp(5).toFloat()
-        }
-        setPadding(context.dp(10), context.dp(6), context.dp(10), context.dp(6))
-        addView(notice, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        addView(retry, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = context.dp(4) })
-    }
-
-    private fun sidePanel(): View {
-        val readings = context.column().apply {
-            addView(location, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(View(context).apply { setBackgroundColor(context.getColor(R.color.paper_line)) },
-                LayoutParams(MATCH_PARENT, context.dp(1)).apply { topMargin = context.dp(8) })
-            listOf(health, innerPower, hunger, thirst).forEach {
-                addView(it.layout, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(8) })
-            }
-            addView(time, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
-            addView(coins, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(2) })
-        }
-        val scroller = ScrollView(context).apply { addView(readings) }
-        return context.column().apply {
-            background = GradientDrawable().apply {
-                setColor(0xF3F1E4CD.toInt())
-                setStroke(context.dp(1), context.getColor(R.color.paper_line))
-                cornerRadius = context.dp(6).toFloat()
-            }
-            setPadding(context.dp(16), context.dp(12), context.dp(16), context.dp(12))
-            addView(scroller, LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(LinearLayout(context).apply {
-                addView(drawWater, LayoutParams(0, WRAP_CONTENT, 1f))
-                addView(drink, LayoutParams(0, WRAP_CONTENT, 1f))
-            }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(8) })
-        }
-    }
-
-    private fun meter(label: Int, color: Int): Meter {
-        val value = context.gameText(14f).apply { gravity = Gravity.END }
-        val line = LinearLayout(context).apply {
-            addView(context.gameText(15f).apply { setText(label) }, LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(value, LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        }
-        val progress = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressTintList = ColorStateList.valueOf(context.getColor(color))
-            progressBackgroundTintList = ColorStateList.valueOf(context.getColor(R.color.paper_line))
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        val section = context.column().apply {
-            addView(line, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(progress, LayoutParams(MATCH_PARENT, context.dp(6)))
-        }
-        return Meter(section, value, progress)
-    }
-
-    private fun showCharacter(game: SaveSlot.ReadResult.Available) {
-        if (characterDialog?.isShowing == true) return
-        releaseMovement()
-        val player = game.state.character
-        val page = context.column().apply {
-            setPadding(context.dp(24), context.dp(8), context.dp(24), context.dp(12))
-            addView(context.gameText(15f).apply {
-                text = context.getString(R.string.sex_value, context.getString(player.gender.label()))
-            })
-            Attribute.entries.chunked(2).forEach { attributes ->
-                val row = LinearLayout(context)
-                attributes.forEach { attribute ->
-                    row.addView(context.gameText(16f).apply {
-                        text = context.getString(R.string.attribute_value, context.getString(attribute.label()), player.attributes[attribute])
-                    }, LayoutParams(0, WRAP_CONTENT, 1f))
-                }
-                addView(row, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(5) })
-            }
-            addView(context.gameText(16f).apply { setText(R.string.appearance) },
-                LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
-            addView(context.gameText(16f).apply { text = game.exploration.appearanceDescription })
-            run {
-                val state = game.state
-                val rules = game.exploration.timeRules
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.home_character_vitals,
-                        player.health, player.effectiveMaxHealth, player.innerPower, player.maxInnerPower)
-                }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.home_character_needs,
-                        state.hunger, rules.maxHunger, state.thirst, rules.maxThirst)
-                })
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.home_character_progress, state.gameTime, state.coins)
-                })
-                addView(context.gameText(14f).apply {
-                    text = context.getString(R.string.character_training_progress, state.potential, state.experience)
-                })
-            }
-            addView(context.gameText(14f, R.color.muted_ink).apply {
-                text = context.getString(R.string.meditation_cost, game.exploration.timeRules.meditationDuration)
-            }, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = context.dp(12) })
-        }
-        val scroll = ScrollView(context).apply { addView(page) }
-        characterDialog = AlertDialog.Builder(context)
-            .setTitle(R.string.character)
-            .setView(scroll)
-            .setNegativeButton(R.string.close, null)
-            .setPositiveButton(R.string.meditate) { _, _ -> session.meditate() }
-            .show()
-    }
-
-    private class Meter(val layout: View, private val value: TextView, private val progress: ProgressBar) {
-        fun show(current: Int, limit: Int, label: String? = null) {
-            value.text = label ?: value.context.getString(R.string.meter_value, current, limit)
-            progress.max = limit
-            progress.progress = current
-        }
-    }
-
     private companion object {
-        const val WELL_PANEL_WIDTH = 260
-        const val STEP_INTERVAL_MS = 165L
+        const val ANIMATION_POLL_MS = 16L
         const val SAVE_POLL_MS = 45L
     }
 }

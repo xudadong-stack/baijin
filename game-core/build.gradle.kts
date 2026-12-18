@@ -25,11 +25,12 @@ tasks.test {
 
 tasks.register<Test>("validateContent") {
     group = "verification"
-    description = "Validates the sample JSON packaged by app."
+    description = "Validates the archived sample and the production platinum content."
     testClassesDirs = testSourceSet.output.classesDirs
     classpath = testSourceSet.runtimeClasspath
     useJUnit()
     filter.includeTestsMatching("com.baijin.game.core.content.BundledContentTest")
+    filter.includeTestsMatching("com.baijin.game.core.PlatinumContentTest")
     testLogging {
         showStandardStreams = true
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

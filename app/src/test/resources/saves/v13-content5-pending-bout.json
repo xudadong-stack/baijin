@@ -1,0 +1,251 @@
+{
+    "schemaVersion": 13,
+    "state": {
+        "contentVersion": 5,
+        "position": {
+            "sceneId": "training_yard",
+            "tile": {
+                "x": 7,
+                "y": 5
+            }
+        },
+        "facing": "SOUTH",
+        "character": {
+            "gender": "FEMALE",
+            "attributes": {
+                "strength": 20,
+                "agility": 20,
+                "insight": 20,
+                "constitution": 20
+            },
+            "luck": 60,
+            "appearanceTier": 4,
+            "health": 58,
+            "maxHealth": 105,
+            "effectiveMaxHealth": 101,
+            "innerPower": 7,
+            "maxInnerPower": 22
+        },
+        "gameTime": 23,
+        "food": 63,
+        "water": 0,
+        "coins": 100,
+        "inventory": {
+            "ration": 2
+        },
+        "potential": 17,
+        "experience": 8,
+        "questRounds": {
+            "training_message": {
+                "number": 1,
+                "objectiveId": "confirm_arrangement",
+                "stage": "READY"
+            }
+        },
+        "playedMillis": 0
+    },
+    "sparring": {
+        "boutId": "b023e230-f50e-49ef-8132-50fd8dbc2297",
+        "fight": {
+            "encounterId": "opening_sparring",
+            "opponentId": "town_sparring_partner",
+            "opponentName": "校场陪练",
+            "player": {
+                "strength": 7,
+                "agility": 7,
+                "luck": 60,
+                "health": 58,
+                "maxHealth": 105,
+                "effectiveMaxHealth": 101,
+                "innerPower": 7,
+                "maxInnerPower": 22,
+                "attack": {
+                    "power": 11,
+                    "hitBonus": 0,
+                    "criticalBonusBasisPoints": 0
+                },
+                "defense": {
+                    "baseParryPercent": 5
+                }
+            },
+            "opponent": {
+                "strength": 7,
+                "agility": 7,
+                "luck": 50,
+                "health": 0,
+                "maxHealth": 45,
+                "effectiveMaxHealth": 45,
+                "innerPower": 18,
+                "maxInnerPower": 18,
+                "attack": {
+                    "power": 11,
+                    "hitBonus": 0,
+                    "criticalBonusBasisPoints": 0
+                },
+                "defense": {
+                    "baseParryPercent": 8
+                }
+            },
+            "damageVariance": 1,
+            "nextRoundSeed": 3614623414001880843,
+            "rounds": [
+                {
+                    "number": 1,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "HIT",
+                            "damage": 12,
+                            "defenderHealth": 33,
+                            "text": "你踏前半步，递出一拳。校场陪练中招，受到 12 点伤害。"
+                        },
+                        {
+                            "attacker": "OPPONENT",
+                            "outcome": "HIT",
+                            "damage": 12,
+                            "defenderHealth": 89,
+                            "text": "校场陪练踏前半步，递出一拳。你中招，受到 12 点伤害。"
+                        }
+                    ]
+                },
+                {
+                    "number": 2,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "DODGED",
+                            "damage": 0,
+                            "defenderHealth": 33,
+                            "text": "你收肘护身，挥拳打出。校场陪练侧身避过，未受伤（0 点伤害）。"
+                        },
+                        {
+                            "attacker": "OPPONENT",
+                            "outcome": "HIT",
+                            "damage": 10,
+                            "defenderHealth": 79,
+                            "text": "校场陪练收肘护身，挥拳打出。你中招，受到 10 点伤害。"
+                        }
+                    ]
+                },
+                {
+                    "number": 3,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "DODGED",
+                            "damage": 0,
+                            "defenderHealth": 33,
+                            "text": "你脚下站稳，转身出拳。校场陪练侧身避过，未受伤（0 点伤害）。"
+                        },
+                        {
+                            "attacker": "OPPONENT",
+                            "outcome": "PARRIED",
+                            "damage": 0,
+                            "defenderHealth": 79,
+                            "text": "校场陪练脚下站稳，转身出拳。你抬手招架，挡住来招（0 点伤害）。"
+                        }
+                    ]
+                },
+                {
+                    "number": 4,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "HIT",
+                            "damage": 11,
+                            "defenderHealth": 22,
+                            "text": "你踏前半步，递出一拳。校场陪练中招，受到 11 点伤害。"
+                        },
+                        {
+                            "attacker": "OPPONENT",
+                            "outcome": "HIT",
+                            "damage": 10,
+                            "defenderHealth": 69,
+                            "text": "校场陪练踏前半步，递出一拳。你中招，受到 10 点伤害。"
+                        }
+                    ]
+                },
+                {
+                    "number": 5,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "HIT",
+                            "damage": 11,
+                            "defenderHealth": 11,
+                            "text": "你收肘护身，挥拳打出。校场陪练中招，受到 11 点伤害。"
+                        },
+                        {
+                            "attacker": "OPPONENT",
+                            "outcome": "HIT",
+                            "damage": 11,
+                            "defenderHealth": 58,
+                            "text": "校场陪练收肘护身，挥拳打出。你中招，受到 11 点伤害。"
+                        }
+                    ]
+                },
+                {
+                    "number": 6,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "HIT",
+                            "damage": 10,
+                            "defenderHealth": 1,
+                            "text": "你脚下站稳，转身出拳。校场陪练中招，受到 10 点伤害。"
+                        },
+                        {
+                            "attacker": "OPPONENT",
+                            "outcome": "DODGED",
+                            "damage": 0,
+                            "defenderHealth": 58,
+                            "text": "校场陪练脚下站稳，转身出拳。你侧身避过，未受伤（0 点伤害）。"
+                        }
+                    ]
+                },
+                {
+                    "number": 7,
+                    "strikes": [
+                        {
+                            "attacker": "PLAYER",
+                            "outcome": "HIT",
+                            "damage": 12,
+                            "defenderHealth": 0,
+                            "text": "你踏前半步，递出一拳。校场陪练中招，受到 12 点伤害。"
+                        }
+                    ],
+                    "resultText": "校场陪练气血耗尽，你赢下这场切磋。"
+                }
+            ],
+            "attackRotations": [
+                {
+                    "side": "PLAYER",
+                    "weaponType": null,
+                    "lines": [
+                        "踏前半步，递出一拳",
+                        "收肘护身，挥拳打出",
+                        "脚下站稳，转身出拳"
+                    ],
+                    "nextIndex": 1
+                },
+                {
+                    "side": "OPPONENT",
+                    "weaponType": null,
+                    "lines": [
+                        "踏前半步，递出一拳",
+                        "收肘护身，挥拳打出",
+                        "脚下站稳，转身出拳"
+                    ],
+                    "nextIndex": 0
+                }
+            ]
+        },
+        "result": {
+            "type": "com.baijin.game.core.SparringResult.Victory",
+            "loot": {
+                "sample_light_wood_staff": 1,
+                "cloth_cap": 1
+            }
+        }
+    }
+}

@@ -8,7 +8,6 @@ import com.baijin.game.core.Exploration
 import com.baijin.game.core.GameEngine
 import com.baijin.game.core.GameState
 import com.baijin.game.core.SavedSparring
-import kotlinx.serialization.SerializationException
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -26,6 +25,7 @@ internal class SaveSlot(file: File) {
         data object Corrupt : ReadResult
         data class UnsupportedVersion(val version: Int) : ReadResult
         data class IncompatibleContent(val requirement: ActionRequirement) : ReadResult
+        class HistoricalRecovery(internal val originalBytes: ByteArray, val restored: Available) : ReadResult
     }
 
     private val atomicFile = AtomicFile(file)
@@ -33,7 +33,7 @@ internal class SaveSlot(file: File) {
     private val stagingPath = File(file.path + ".new").toPath()
     private val backupPath = File(file.path + ".bak").toPath()
 
-    fun read(engine: GameEngine): ReadResult {
+    fun read(engine: GameEngine, legacy: GameEngine? = null): ReadResult {
         val bytes = try {
             atomicFile.readFully()
         } catch (error: IOException) {
@@ -44,23 +44,42 @@ internal class SaveSlot(file: File) {
             return ReadResult.Unreadable
         }
 
-        val result = try {
-            SaveSnapshot.restore(bytes.toString(Charsets.UTF_8), engine)
+        val inspection = try {
+            SaveSnapshot.inspect(bytes.toString(Charsets.UTF_8), engine, legacy)
         } catch (error: UnsupportedSaveVersion) {
             return ReadResult.UnsupportedVersion(error.version)
-        } catch (_: SerializationException) {
+        } catch (_: IllegalArgumentException) {
+            // Also reject invalid values caught by a serialized progress constructor.
             return ReadResult.Corrupt
         }
 
-        return when (result) {
+        return when (val result = inspection.result) {
             is ActionResult.Display -> ReadResult.Available(result.state, result.exploration, result.sparring)
-            is ActionResult.Blocked -> ReadResult.IncompatibleContent(result.requirement)
-            is ActionResult.Changed -> error("InspectLocation changed the saved state")
+            is ActionResult.Blocked -> inspection.historicalRecovery?.let {
+                ReadResult.HistoricalRecovery(bytes, ReadResult.Available(it.state, it.exploration))
+            } ?: ReadResult.IncompatibleContent(result.requirement)
+            is ActionResult.Changed, is ActionResult.PendingDisposition -> error("InspectLocation changed the saved state")
         }
     }
 
-    fun write(state: GameState, sparring: SavedSparring?) {
-        val bytes = SaveSnapshot.encode(state, sparring).toByteArray(Charsets.UTF_8)
+    fun restoreHistorical(candidate: ReadResult.HistoricalRecovery): Boolean {
+        val current = try {
+            atomicFile.readFully()
+        } catch (error: FileNotFoundException) {
+            if (Files.notExists(savePath) && Files.notExists(backupPath)) return false
+            throw error
+        }
+        val target = SaveSnapshot.encode(candidate.restored.state).toByteArray(Charsets.UTF_8)
+        if (Files.notExists(stagingPath) && current.contentEquals(target)) return true
+        if (!current.contentEquals(candidate.originalBytes)) return false
+        write(target)
+        return true
+    }
+
+    fun write(state: GameState, sparring: SavedSparring?) =
+        write(SaveSnapshot.encode(state, sparring).toByteArray(Charsets.UTF_8))
+
+    private fun write(bytes: ByteArray) {
         val output = atomicFile.startWrite()
         try {
             output.write(bytes)

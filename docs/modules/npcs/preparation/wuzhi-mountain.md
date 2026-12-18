@@ -1,0 +1,17 @@
+# 五指山人物接入档案
+
+本页 9 名已按下表坐标接入。人物原名链接到本地白金名单证据。
+
+互动栏记录内容版本 5 和当时拟案。正式交谈、战斗及原有事务按[逐人处置](local-topics.md)接入。原站位、人物素材及旧入口措辞可在下表核对。
+
+| 人物与拟用 ID | 职位 | 地点与拟站位 | 人物造型 | 版本 5 互动及旧版拟案 | 首装与原版持物 | 视觉稿 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [王璁儿](../../../reference/npcs/wuzhi-mountain.md#王璁儿) `wuzhi_wang_conger` | 山门内轮值总领 | 五指山 · 赤石台地 · 中腰行廊坪 · 中腰轮值案 `world_wuzhi (18,13) → (18,14)` | 壮年女性，挺拔长辫，赤褐长衣配象牙领，袖下握短令杖 | 查山门轮值和用水时段，处理轮值分歧。问教中各色衣装分工 | 交领护衣 `crossed_collar_coat`、包铁齐眉棍 `ironbound_staff`。钢杖以现有包铁棍试装。原版物品记有钢杖（490）。 | [第 3 页第 5 格](../../../art/images/npc-preparation/wuzhi_wang_conger.webp) |
+| [白衣教众](../../../reference/npcs/wuzhi-mountain.md#白衣教众) `wuzhi_white_member` | 山门访客引路员 | 五指山 · 赤石台地 · 东岭山门 · 东岭山门访客位 `world_wuzhi (27,17) → (27,18)` | 青年男性，清瘦、白直襟、浅灰树叶形佩箓，举木路签 | 登记来意，指向客院和外台，普通访客开门即可 | 宽袖轻衫 `wide_sleeve_coat`、包铁齐眉棍 `ironbound_staff`。精钢杖按现有棍杖类别试装。原版物品记有精钢杖（3500）。 | [第 3 页第 6 格](../../../art/images/npc-preparation/wuzhi_white_member.webp) |
+| [黑衣教众](../../../reference/npcs/wuzhi-mountain.md#黑衣教众) `wuzhi_black_member` | 行廊夜间点灯值守 | 五指山 · 赤石台地 · 中腰行廊坪 · 内侧灯架 `world_wuzhi (19,15) → (18,15)` | 青年女性，乌灰罩背、卷袖、灰发带，双手扶铜罩灯 | 问亮灯后安全路线，查看山路夜间标识。报破灯只记线索 | 贴身行衣 `fitted_coat`、包铁齐眉棍 `ironbound_staff`。铁拐列原持物。原版物品记有铁拐（700）。 | [第 3 页第 7 格](../../../art/images/npc-preparation/wuzhi_black_member.webp) |
+| [红衣教众](../../../reference/npcs/wuzhi-mountain.md#红衣教众) `wuzhi_red_member` | 西翼客院公灶帮厨 | 五指山 · 赤石台地 · 西翼客院 · 客院公灶边 `world_wuzhi (8,17) → (7,17)` | 中年圆脸女性，砂红布裙、浅褐围腰，持木饭勺，袖口熨折 | 解释公灶排队及补给时间。货单齐备再开放补给 | 行脚衣 `traveler_coat`、包铁齐眉棍 `ironbound_staff`。木勺作为职业道具。原版物品记有铁拐（700）。 | [第 3 页第 8 格](../../../art/images/npc-preparation/wuzhi_red_member.webp) |
+| [蓝衣教众](../../../reference/npcs/wuzhi-mountain.md#蓝衣教众) `wuzhi_blue_member` | 东岭山路报信员 | 五指山 · 赤石台地 · 东岭山门 · 外侧路标亭 `world_wuzhi (26,18) → (26,19)` | 青年健腿男性，灰蓝绑腿、靛青斜襟，折起短蓝旗，铜哨系胸 | 读山门路标、提示近况和可通路线，查风口绕行 | 短袖练衣 `short_training_coat`、包铁齐眉棍 `ironbound_staff`。旗与哨仅用于外观。原版物品记有铁拐（700）。 | [第 4 页第 1 格](../../../art/images/npc-preparation/wuzhi_blue_member.webp) |
+| [韩长老](../../../reference/npcs/wuzhi-mountain.md#韩长老) `wuzhi_elder_han` | 客院议事调停长老 | 五指山 · 赤石台地 · 西翼客院 · 客院廊下议事席 `world_wuzhi (7,16) → (6,16)` | 年长男性，灰眉白发，细长灰白袍，拈素木念珠，盘腿或在矮凳边 | 问议事顺序、听客争执和教内礼节。查看公开分工 | 宽袖轻衫 `wide_sleeve_coat`。木珠作手持，徒手。原版物品记有白罗袍（280）。 | [第 4 页第 2 格](../../../art/images/npc-preparation/wuzhi_elder_han.webp) |
+| [唐思儿](../../../reference/npcs/wuzhi-mountain.md#唐思儿) `wuzhi_tang_sier` | 行廊脚程向导 | 五指山 · 赤石台地 · 中腰行廊坪 · 中腰集合点 `world_wuzhi (21,14) → (21,15)` | 年轻女性，微俯的前倾站姿、青绿罗衣、黑色短马尾，杖上系短绳 | 指最短路线、集合点及慢队回程。迷路选择给桥路指引 | 贴身行衣 `fitted_coat`、包铁齐眉棍 `ironbound_staff`。细节参照渌水罗衣。原版物品记有钢杖（490）、渌水罗衣（1050）。 | [第 4 页第 3 格](../../../art/images/npc-preparation/wuzhi_tang_sier.webp) |
+| [余鸿儒](../../../reference/npcs/wuzhi-mountain.md#余鸿儒) `wuzhi_yu_hongru` | 红莲教核心授艺人与内坛见证 | 五指山 · 赤石台地 · 北崖内坛 · 北崖内坛主位 `world_wuzhi (15,4) → (15,5)` | 中老年男性，白鬓平髻、米白内衣罩深朱前襟，手执深枣色铁杖 | 保留交谈、查看、普通挑战、「红莲传承」和[个人试艺](../../items.md#六人个人试艺)。入门及进阶找方长老。已确认由余鸿儒[办理核心晋升、续教九门武学及红莲教义至 300 级](../../martial-arts.md#红莲教三级师承与授艺分工)，尚未实现 | 联片战衣 `plated_coat`、包铁齐眉棍 `ironbound_staff`。原版三角石板列史料，共同主线仍走既定试艺。原版物品记有精钢杖（3500）、布衣（5）。 | [第 4 页第 4 格](../../../art/images/npc-preparation/wuzhi_yu_hongru.webp) |
+| [齐林天](../../../reference/npcs/wuzhi-mountain.md#齐林天) `wuzhi_qi_lintian` | 外台练具与衣库登记人 | 五指山 · 赤石台地 · 外台演武坪 · 外台兵衣架背面 `world_wuzhi (25,6) → (25,7)` | 成年短髯，白罗袍外扣土蓝罩肩，卷起布样，持短木尺 | 查领还、展示两类袍服备料。物资换领待正式货单 | 宽袖轻衫 `wide_sleeve_coat`。白罗袍异价原表并列。原版物品记有白罗袍（490）。 | [第 4 页第 5 格](../../../art/images/npc-preparation/wuzhi_qi_lintian.webp) |

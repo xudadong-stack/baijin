@@ -1,0 +1,160 @@
+待落位 NPC 的十二组立绘提示词
+
+生成使用内置 imagegen。画风参考 ../images/baijin-opening-travelers.png。每张八人，
+先左后右、先上后下，按对应档案页码切分。每格是一位独立人物。
+
+第 01 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 武馆记名书童。早年学徒，圆脸小髻，青灰短衣，双手捧竹笔筒，鼻尖点墨
+Top row, column 2: 歇脚行旅与旧路向导。中年高壮、短须乱髻，棕绿旧袍挽袖，马鞍色捆包搭肩
+Top row, column 3: 街面巡灯轮值。青年瘦高，灰绿短襟，系轮值布标，提矮提灯；另一手按腰绳
+Top row, column 4: 北市花摊经营者。年轻花农，灰绿围裙、深红束袖，抱半篮花枝，园剪挂腰
+Bottom row, column 1: 流动零嘴摊主。矮胖中年，土黄短衣、茶棕腹兜，肩靠细木糖串架
+Bottom row, column 2: 北市杂货店店主。中年女性，宽脸低髻，靛褐布围裙，拨算盘，腰侧布钥匙带
+Bottom row, column 3: 杂货店副柜收货人。青年，稍弯肩、浅褐小辫，青绿袖套，手提扁鱼篓
+Bottom row, column 4: 市街布匹换货经手人。瘦高中年，长眼灰鬓，灰紫薄衫，斜握半掩檀色折扇
+
+第 02 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 兵器铺修造与验货者。成年女性，发束贴头，深青短围裙和皮袖套，手执一把未装刃的弧钩
+Top row, column 2: 当铺账台掌柜。年长偏瘦、短小灰胡，棕黑布夹袄，左手握戥秤右手夹牌
+Top row, column 3: 客栈前厅跑堂。二十出头，短巾、灰杏围衣，偏身托蒸笼，上肩搭手巾
+Top row, column 4: 客栈灶间掌勺。壮年方脸，米色头巾、宽褐围裙，木勺在手，另一手扶布巾
+Bottom row, column 1: 客栈候友的路簿抄录人。成年人，眼眉沉静，烟色短披肩、青灰衣，拢起未署名的纸图
+Bottom row, column 2: 东郊候活挑担人。中年精瘦，褐巾扎额，灰土色小襟，一手扶短担杆，担绳垂腰
+Bottom row, column 3: 北市肉摊屠户。厚肩壮年，浅麻腰裙、褐皮束带、袖口卷高，托木盘提钩
+Bottom row, column 4: 北市盐货换货商。中年女商，深绛短披、灰青头巾，左手举宽口盐袋，右手小铜秤
+
+第 03 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 北郊园物失窃案的外来嫌疑人。成年窄肩，低压草帽、深灰短披衣，背侧束一捆待核园物
+Top row, column 2: 北郊旧物案的中间人。中年高瘦，窄檐笠、墨黑布衫、反背旧木匣，肩头一角褐补丁
+Top row, column 3: 商业街北口的守械官兵。青年厚实，松青布甲、灰蓝护额、棕红窄腰带，腰悬有鞘刀
+Top row, column 4: 镇公所寻人走访员。成年瘦削，短须、浅褐马甲深蓝袖，左手执对折走访簿
+Bottom row, column 1: 山门内轮值总领。壮年女性，挺拔长辫，赤褐长衣配象牙领，袖下握短令杖
+Bottom row, column 2: 山门访客引路员。青年男性，清瘦、白直襟、浅灰树叶形佩箓，举木路签
+Bottom row, column 3: 行廊夜间点灯值守。青年女性，乌灰罩背、卷袖、灰发带，双手扶铜罩灯
+Bottom row, column 4: 西翼客院公灶帮厨。中年圆脸女性，砂红布裙、浅褐围腰，持木饭勺，袖口熨折
+
+第 04 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 东岭山路报信员。青年健腿男性，灰蓝绑腿、靛青斜襟，折起短蓝旗，铜哨系胸
+Top row, column 2: 客院议事调停长老。年长男性，灰眉白发，细长灰白袍，拈素木念珠，盘腿或在矮凳边
+Top row, column 3: 行廊脚程向导。年轻女性，微俯的前倾站姿、青绿罗衣、黑色短马尾，杖上系短绳
+Top row, column 4: 红莲教高阶师承与内坛见证。中老年男性，白鬓平髻、米白内衣罩深朱前襟，手执深枣色铁杖
+Bottom row, column 1: 外台练具与衣库登记人。成年短髯，白罗袍外扣土蓝罩肩，卷起布样，持短木尺
+Bottom row, column 2: 讲艺院的剑舞领排。中年女领排，鬓角灰丝、沉青长袖、铜杏绦带，握拢彩绢的练刀
+Bottom row, column 3: 花径短途信使。轻捷成年女性，窄袖月灰衣、短靴和深梅色信筒袋，披肩斜垂
+Bottom row, column 4: 西岸歇脚台的炭茶照料人。年长微胖，米藕低髻、旧赭围襟，提小炭炉和厚布手套
+
+第 05 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 听泉馆信札校阅人。成年细长眼，深青披帛、绢白内领，捧折札，绳结夹一朵干茶花
+Top row, column 2: 山馆珍材库执事。成年高挑女性，铁锈红对襟短袖、浅麻长巾，执一柄红穗软拂，腰系封签
+Top row, column 3: 花田苗圃园工。年轻结实，草绿围袖、鬓间短辫，手提暖泥花盆和水勺
+Top row, column 4: 听泉馆修笛学徒。年轻女性，朱粉罩肩、青色发束，捧细长笛管和布套
+Bottom row, column 1: 讲艺院诗札校字员。中年端雅女性，泥紫直襟，竹夹夹改稿和小朱印，束发偏低
+Bottom row, column 2: 花间进阶师承与桥边巡视。成年女性，宝蓝短衫双叠袖、浅印花鞋，短鞭盘于外腰易辨
+Bottom row, column 3: 听泉乐馆琴师。年轻女性，灰青绸罩与豆蔻色薄袖，托扁身琴套，手势柔缓
+Bottom row, column 4: 园中棋案值台者。成年女性，瘦肩端坐、暗紫绸衫配黑白束带，执一枚白棋
+
+第 06 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 讲艺厅的演出座次领引。成年女性，暖青长罩、浅花束发、手持长形座签；腰间装饰刀鞘贴身
+Top row, column 2: 讲艺院借阅与抄录管理员。年轻女性，浅灰粉绸衫、函套毡边，抱两卷纸和系带, 袖束紧
+Top row, column 3: 花间分组授艺与练具值守。成年女性，月白长衫配暗松绿腕带，立候审课握带鞘窄刀
+Top row, column 4: 花间高阶师承及木刻档案保管。中年女性，深宝蓝缎衫、古铜书扣，木刻版与垂梨花穗的盘鞭分两侧
+Bottom row, column 1: 花径来访与晒衣帮手。年轻矮个，浅豆绿短褂和紫褐布巾，抱待还布衣
+Bottom row, column 2: 商家堡南门护院武师。中年壮实，石玄练衣、麻灰腰带，粗鞘短刀立在侧腰
+Bottom row, column 3: 商家堡分组操练教头。成年宽肩，土褐练功背心、绑臂布，手持矩形木拍节拍
+Bottom row, column 4: 操练场练具修补学徒。青年松髻，墨蓝挽袖、浅灰短围衣，手拎裂纹木剑和榫锤
+
+第 07 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 货运外院器具预算管事。中年文气，墨青长衫、阔褐钱带和木算盘，鬓边梳整齐
+Top row, column 2: 瓮门传话与杂务庄丁。朴实青年，发束简短、浅黄短褂、米色肩绳，抱一捆长木签
+Top row, column 3: 外院交货押运人。中年肤深，烟色交领夹衣、宽手护腕、腰佩钢灰短刀，手握货扎绳
+Top row, column 4: 西翼客房的驿路掌柜。年长有粗鬓，墨灰旅行斗篷，搭尺长路图袋，握一把旧行杖
+Bottom row, column 1: 后厅的家规长辈。年长稳重女性，灰发绾髻、墨赭罗衣与绛线肩边，手指扶旧刀鞘
+Bottom row, column 2: 后厅旧卷与票据经手人。中年窄脸，深棕袖衣兜着焦黄纸角，腰侧一把宽刀，眉眼少笑
+Bottom row, column 3: 西翼修书与残页换物人。中年瘦小，土青半袖围衣，抱棕纸册与一支装订锥
+Bottom row, column 4: 八卦高层授艺及旧器登记。壮年方肩，灰紫武衣配旧铜边，背短紫金色刀鞘，站姿沉稳
+
+第 08 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 商家堡大厅主持与高阶师承。年长高大、鬓白宽束冠，淡赭长袍配雾青护肩，手握检校木签
+Top row, column 2: 货场与客房联络人。年轻女性，额前短坠发、青杏短衣、粉褐系带，夹一叠货签在臂
+Top row, column 3: 雪山外沿的野生伏行者。成年灰白雪豹，黑灰玫纹、粗长尾，肩背朝东低伏，两前爪清楚落雪
+Top row, column 4: 雪山进阶授艺与备剑管事。成年冷面，灰白厚袍、绷直站姿，横抱带套细剑与剑鞘号牌
+Bottom row, column 1: 迎风门廊入山登记人。中年偏胖，白绒帽、米杏色大领，手举展开的窄访客簿
+Bottom row, column 2: 雪庭木料领班。壮年粗眉，白短袍外罩棕色厚围衣，手托木榫和折尺
+Bottom row, column 3: 雪庭天气告示巡查员。成年高瘦，白袍配朱边风领，握铅灰风向带和薄告示卷
+Bottom row, column 4: 烤火客舍雪装保管员。成年女性，浅玉色外衣搭护耳，远看绿白轮廓，怀抱卷起的衬袄
+
+第 09 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 客舍炭火与取暖照料员。成年女性，绒白袖配雾红围裙，握短火钳，发束裹灰色布带
+Top row, column 2: 山寨外出队装备核验员。成年厚肩，灰银轻甲、灰色护额，提绑带保护的细剑
+Top row, column 3: 西台盔甲扣修补匠。中年短须、积雪灰鬓，哑光银灰罩甲、厚手套，握短钳与甲片
+Top row, column 4: 迎风门廊信号旗整备员。青年紧眉，明白短衫配深蓝绑腿，束柄红白小旗斜举
+Bottom row, column 1: 客舍门前行李寄存员。中年较矮，厚褐圆领、防风围巾、藕色耳套，手持木寄存牌
+Bottom row, column 2: 大雪山寨高阶师承与公开考校主持。年长稳重，灰白长眉，亮白袍配冷银肩边，双手握竖直打磨过的细剑
+Bottom row, column 3: 烤火客舍旧物守护者。银灰发盘起、身姿挺直的长辈，暗红羽纹披衫，手按翠灰剑匣
+Bottom row, column 4: 雪寨门廊归人登记学徒。年轻女性，素白短袍、软青围领、单股短辫，捧归人名牌与浅青剑套
+
+第 10 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 三清观进香并寻茶台的人。年长女性，浅褐小帽、烟绿色绸袍，双手托札好的香包，站姿略弓
+Top row, column 2: 观前石庭登记访客的知客。成年男性，瘦长、正白直领道衣配墨蓝袖边，右持简册，腰剑收好
+Top row, column 3: 三清观门内带路人。中年圆脸男性，灰白长衣、深青头冠，手提短木路灯，肩背笺袋
+Top row, column 4: 山泉边花木看护人。年轻女性，淡白袍围浅桃袖带，发髻挽一小枝芽，手握木桶把
+Bottom row, column 1: 西坡站桩值守道长。中老年清瘦男子，月白道袍、石青腰带，鬓发短灰，双手捧葫芦
+Bottom row, column 2: 观庭张榜和传札学徒。青年道门学徒，深发束短髻、细白劲袖，举一卷青封新札，脚步轻
+Bottom row, column 3: 三清观灶间见习掌勺。孩子，肉圆脸、灰白发带、粗棕半围腰，手持比前臂长的木勺
+Bottom row, column 4: 护松与石阶巡视道长。年长短须男性，灰杏道袍并松叶绿护肩，双手扶直木杖
+
+第 11 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 山泉台的药材采记人。成年中等身材，烟白道衣上罩墨青袖袋，背竹盒，手举带根草叶
+Top row, column 2: 收案和照应访客的道院学徒。青年女性，薄白罗衣外绕紫灰束带、低髻黑发，捧木托盘，姿态沉静
+Top row, column 3: 典礼库与道袍登记长辈。年长方脸男性，灰发长眉、白灰道袍配岩蓝礼肩，握青脊剑和绳系小牌
+Top row, column 4: 冰火岛泊位见习教习兼水手。成年明朗男子，浅靛反襟露米色领，左臂搂双股麻缆，袖口皱紧，腰挂短刀
+Bottom row, column 1: 北侧海面值望者。成年男巡望员，低扎鬓发，遮单眼的深灰布眼罩，蓝黑外衣，持叠起的信号牌
+Bottom row, column 2: 卸货台管重箱的装卸工。粗壮成年男子，棕红短褂搭宽护腰，包皮双手抬小箱，鼻梁晒红
+Bottom row, column 3: 观海坪等短工的行旅人。青年高瘦、偏暗土紫旧短衣、压扁斗笠，袖下夹一块求工板
+Bottom row, column 4: 内台修船用具匠。中年脸宽有灰鬓，靛青拢袖衣，棕色肩帆布，手执短船榫和绳尺
+
+第 12 页
+
+Generate a transparent production sprite atlas for our ORIGINAL Chinese historical martial arts adventure, based on the attached project's two young heroes ONLY for style and camera. Keep their ink-lined, warm hand-painted matte watercolor style and chibi roughly three-head-tall proportions. Give each new figure its own age, hairstyle, face, silhouette, costume color and occupational prop as specified. The atlas must have EXACTLY 8 FULL-BODY figures in a rigid regular grid of 4 columns × 2 rows, read left to right, upper row then lower. Landscape canvas about 3:2. Invisible equal size cells, centered figures, with generous untouched alpha gutters in both directions. Each character independently fits within the middle 70% width and 76% height of its assigned cell, including extremities, weapons, headgear, props. All feet visible. The top row belongs entirely in top 48% and the bottom row entirely in bottom 48%. Shared slight elevated front three-quarter view; character feet centered under torso, torso readable at small in-game size. Actual transparent RGBA background, no tinted matte, ground shadows, scenery, cell lines, frames, words, digits, logo or effects. No existing game/film character silhouettes, visual assets or iconic costumes. Render the descriptions only. Each cell depicts one figure (only the explicitly listed wild snow leopard is an animal). Accurate cell ordering has priority over any other layout choice.
+
+Top row, column 1: 东岬风中扇舞排练者。成年女性，中性灰杏帆布罩、墨蓝裁边、琥珀色双髻细簪，持赭色木格硬扇，普通冷色短靴
+Top row, column 2: 冰火岛东侧干粮备运管事。中年圆胖，棉黄妥帖围腰、青黛帽巾，单手托包布食盒，一手拢席
+Top row, column 3: 仓廊货签与异常货物保管者。成年窄脸，米反襟加深蓝护臂、灰围裙，夹住长条无字木签，发梢贴面
+Top row, column 4: 内台行李失物登记者。成年瘦高男文书，褐青短衫、布质宽头巾，抱一只墨黑登记板，腰无剑
+Bottom row, column 1: 冰火岛高阶师承与凭证见证人。年长高挺男性，厚黛披风包浅赭腰布，头顶结半灰髻，手扶回纹刀匣
+Bottom row, column 2: 仓廊送签的小跑腿。年少孩童，短发一撮前翘，青黛斜襟衣、淡褐布包，捏两根小签条
+Bottom row, column 3: 东岬练衣与披挂管理员。壮年健步，翻开的海灰短披，重复缀两个铜钩，双手拎整理好的短练衣
+Bottom row, column 4: 案卷中的独行赃物经办人。成年男性，深蓝麻质旅衣，单侧木质辅助步具贴地，另一手夹一卷布包旧账

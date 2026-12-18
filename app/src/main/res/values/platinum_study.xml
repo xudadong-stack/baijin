@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platinum_lineage">师承</string>
+    <string name="platinum_apprentice">拜师</string>
+    <string name="platinum_teacher_greeting">你想学什么就说吧！</string>
+    <string name="platinum_teacher_low_experience">去去去，攒够经验再来吧！</string>
+    <string name="platinum_teacher_other_sect">你已另有名师，还想来我这儿偷师学艺吗？</string>
+    <string name="platinum_teacher_xiaoyao">你已自创门派，无需拜师吧？</string>
+    <string name="platinum_teacher_joined">你跪了下来向%1$s恭恭敬敬地磕了四个响头，叫道：「师父！」\n恭喜您成为%1$s弟子！</string>
+    <string name="platinum_promotion_advanced">晋升进阶</string>
+    <string name="platinum_promotion_core">晋升核心</string>
+    <string name="platinum_promotion_confirm">确认接受%1$s的师承安排？</string>
+    <string name="platinum_lesson_upgraded">你的功夫进步了</string>
+    <string name="platinum_lesson_level">已升至 %1$d 级。</string>
+    <string name="platinum_lesson_to_goal">已升至 %1$d 级，目标为 %2$d 级。</string>
+    <string name="platinum_lesson_at_goal">已达到目标 %1$d 级。若仍可学，继续后将修至下一级。</string>
+    <string name="platinum_lesson_continue_question">继续学习吗？</string>
+    <string name="platinum_lesson_continue">继续</string>
+    <string name="platinum_cauliflower_manual">菜花宝典</string>
+    <string name="platinum_cauliflower_first">真的要修练吗？</string>
+    <string name="platinum_cauliflower_second">不后悔吗？</string>
+</resources>
