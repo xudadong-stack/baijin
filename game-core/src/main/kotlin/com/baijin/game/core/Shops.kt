@@ -3,6 +3,7 @@ package com.baijin.game.core
 import com.baijin.game.core.content.GameContent
 import com.baijin.game.core.content.ItemDefinition
 import com.baijin.game.core.content.ItemKind
+import com.baijin.game.core.content.NpcService
 import com.baijin.game.core.content.ShopStock
 import com.baijin.game.core.content.ShopUnlock
 
@@ -18,6 +19,7 @@ data class ShopView(
     val sell: List<ShopOffer>,
     val nextUnlock: ActionRequirement?,
     val sellBlock: ActionRequirement?,
+    val offersPurchases: Boolean,
 )
 
 internal class Shops(content: GameContent, private val inventory: Inventory) {
@@ -25,39 +27,44 @@ internal class Shops(content: GameContent, private val inventory: Inventory) {
     private val arts = content.martialArts.associateBy { it.id }
     private val tokenIds = content.sectTokenItems.values.toSet()
     private val supplies = content.supplies
+    private val earlyBuyback = content.shops.filter { it.earlyBuyback }.map { it.npcId }.toSet()
     private val stockByNpc = content.shops.associate { shop -> shop.npcId to shop.stock.associateBy { it.itemId } }
-    private val foodStock = stockByNpc[supplies.sellerNpcId].orEmpty().toMutableMap().apply {
-        val itemId = supplies.foodItemId
-        this[itemId] = ShopStock(itemId, supplies.foodPrice, get(itemId)?.sellPrice, ShopUnlock.START)
-    }
+    private val foodStockByNpc = content.npcs
+        .filter { it.id == supplies.sellerNpcId || NpcService.FOOD in it.services }
+        .associate { npc ->
+            val stock = stockByNpc[npc.id].orEmpty()
+            val food = supplies.foodItemId
+            npc.id to (stock + (food to ShopStock(food, forSale = true, buysBack = stock[food]?.buysBack == true, unlock = ShopUnlock.START)))
+        }
+
+    fun servesFood(npcId: String): Boolean = npcId in foodStockByNpc
 
     fun view(state: GameState, npcId: String): ShopView? {
         val stock = stock(npcId) ?: return null
         val phase = phase(state)
         val buy = stock.values.mapNotNull { row ->
-            val price = row.buyPrice ?: return@mapNotNull null
-            if (row.unlock > phase) return@mapNotNull null
-            offer(row.itemId, price, buyBlock(state, row, phase))
+            if (!row.forSale || row.unlock > phase) return@mapNotNull null
+            offer(row.itemId, row.price, buyBlock(state, row, phase))
         }
         val sell = stock.values.mapNotNull { row ->
-            val price = row.sellPrice ?: return@mapNotNull null
-            if (row.itemId !in state.inventory) return@mapNotNull null
-            offer(row.itemId, price, sellBlock(state, row))
+            if (!row.buysBack || row.itemId !in state.inventory) return@mapNotNull null
+            offer(row.itemId, row.resale, sellBlock(state, npcId, row))
         }
-        val nextUnlock = stock.values.filter { it.buyPrice != null && it.unlock > phase }.minOfOrNull { it.unlock }
-        val sellBlock = ActionRequirement.EquipmentLocked.takeIf { phase < ShopUnlock.INTRODUCTION }
-        return ShopView(buy, sell, nextUnlock?.let { progressBlock(phase, it) }, sellBlock)
+        val nextUnlock = stock.values.filter { it.forSale && it.unlock > phase }.minOfOrNull { it.unlock }
+        val sellBlock = saleAccess(state, npcId)
+        return ShopView(buy, sell, nextUnlock?.let { progressBlock(phase, it) }, sellBlock,
+            offersPurchases = stock.values.any { it.forSale })
     }
 
     fun buy(
         state: GameState, nearbyNpc: String?, npcId: String, itemId: String, changed: (GameState) -> ActionResult,
     ): ActionResult {
-        val row = stock(npcId)?.get(itemId)?.takeIf { it.buyPrice != null }
+        val row = stock(npcId)?.get(itemId)?.takeIf { it.forSale }
             ?: return ActionResult.Blocked(ActionRequirement.ItemNotSoldHere)
         if (nearbyNpc != npcId) return ActionResult.Blocked(ActionRequirement.SellerTooFar)
         buyBlock(state, row, phase(state))?.let { return ActionResult.Blocked(it) }
         val count = state.inventory[itemId] ?: 0
-        return changed(state.copy(coins = state.coins - checkNotNull(row.buyPrice),
+        return changed(state.copy(coins = state.coins - row.price,
             inventory = state.inventory + (itemId to count + 1)))
     }
 
@@ -67,10 +74,10 @@ internal class Shops(content: GameContent, private val inventory: Inventory) {
         val stock = stock(npcId) ?: return ActionResult.Blocked(ActionRequirement.SellerUnavailable)
         if (nearbyNpc != npcId) return ActionResult.Blocked(ActionRequirement.SellerTooFar)
         if (items[itemId]?.kind == ItemKind.QUEST) return ActionResult.Blocked(ActionRequirement.ItemQuestBound)
-        val row = stock[itemId]?.takeIf { it.sellPrice != null }
+        val row = stock[itemId]?.takeIf { it.buysBack }
             ?: return ActionResult.Blocked(ActionRequirement.ItemNotBoughtHere)
-        sellBlock(state, row)?.let { return ActionResult.Blocked(it) }
-        return changed(state.consumeOne(itemId).copy(coins = state.coins + checkNotNull(row.sellPrice)))
+        sellBlock(state, npcId, row)?.let { return ActionResult.Blocked(it) }
+        return changed(state.consumeOne(itemId).copy(coins = state.coins + row.resale))
     }
 
     private fun offer(itemId: String, price: Int, block: ActionRequirement?): ShopOffer {
@@ -79,7 +86,7 @@ internal class Shops(content: GameContent, private val inventory: Inventory) {
         return ShopOffer(item, price, block, artName)
     }
 
-    private fun stock(npcId: String) = if (npcId == supplies.sellerNpcId) foodStock else stockByNpc[npcId]
+    private fun stock(npcId: String) = foodStockByNpc[npcId] ?: stockByNpc[npcId]
 
     private fun phase(state: GameState): ShopUnlock {
         if (!inventory.equipmentUnlocked(state)) return ShopUnlock.START
@@ -101,7 +108,7 @@ internal class Shops(content: GameContent, private val inventory: Inventory) {
 
     private fun buyBlock(state: GameState, row: ShopStock, phase: ShopUnlock): ActionRequirement? {
         progressBlock(phase, row.unlock)?.let { return it }
-        val price = checkNotNull(row.buyPrice)
+        val price = row.price
         return when {
             state.coins < price -> ActionRequirement.CoinsMissing(price - state.coins)
             state.inventory[row.itemId] == Int.MAX_VALUE -> ActionRequirement.InventoryFull
@@ -109,11 +116,16 @@ internal class Shops(content: GameContent, private val inventory: Inventory) {
         }
     }
 
-    private fun sellBlock(state: GameState, row: ShopStock): ActionRequirement? = when {
-        !inventory.equipmentUnlocked(state) -> ActionRequirement.EquipmentLocked
+    private val ShopStock.price get() = checkNotNull(items.getValue(itemId).faceValue)
+    private val ShopStock.resale get() = checkNotNull(items.getValue(itemId).resaleValue)
+
+    private fun saleAccess(state: GameState, npcId: String) =
+        ActionRequirement.EquipmentLocked.takeIf { npcId !in earlyBuyback && !inventory.equipmentUnlocked(state) }
+
+    private fun sellBlock(state: GameState, npcId: String, row: ShopStock): ActionRequirement? = saleAccess(state, npcId) ?: when {
         row.itemId !in state.inventory -> ActionRequirement.ItemMissing
         state.availableQuantity(row.itemId) < 1 -> ActionRequirement.ItemWorn
-        state.coins > Int.MAX_VALUE - checkNotNull(row.sellPrice) -> ActionRequirement.TradeCoinLimit
+        state.coins > Int.MAX_VALUE - row.resale -> ActionRequirement.TradeCoinLimit
         else -> null
     }
 }

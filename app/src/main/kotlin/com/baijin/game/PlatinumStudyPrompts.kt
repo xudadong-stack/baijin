@@ -1,0 +1,24 @@
+package com.baijin.game
+
+import android.app.Dialog
+import android.content.Context
+
+internal fun Context.askToContinuePlatinumLesson(
+    stillOpen: () -> Boolean, answer: (Boolean) -> Unit,
+): Dialog {
+    var accepted = false
+    return JadePrompt(this).show(
+        title = getString(R.string.platinum_lesson_upgraded),
+        message = getString(R.string.platinum_lesson_continue_question),
+        positive = getString(R.string.platinum_lesson_continue),
+        validate = { stillOpen().also { accepted = it } },
+    ).apply { setOnDismissListener { answer(accepted && stillOpen()) } }
+}
+
+internal fun Context.confirmCauliflowerManual(stillOpen: () -> Boolean, submit: () -> Unit) {
+    val title = getString(R.string.platinum_cauliflower_manual)
+    val confirm = getString(R.string.combat_confirm)
+    JadePrompt(this).show(title, getString(R.string.platinum_cauliflower_first), confirm, validate = stillOpen) {
+        JadePrompt(this).show(title, getString(R.string.platinum_cauliflower_second), confirm, validate = stillOpen, submit = submit)
+    }
+}

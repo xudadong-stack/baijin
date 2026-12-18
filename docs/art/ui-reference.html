@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>白金 · 墨青描金界面样板</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --ink: #0D2222;
+            --ivory: #F8EBCE;
+            --muted: #C5C6B6;
+            --jade: #8CD3BE;
+            --gold: #EDCF93;
+            --coral: #FF9E78;
+            --rule: #59726B;
+            --art: url("../../app/src/main/res/drawable-nodpi/jade_mountains.webp");
+        }
+        * { box-sizing: border-box }
+        body {
+            background: var(--ink);
+            color: var(--ivory);
+            font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+            margin: 0;
+        }
+        main { width: min(1440px, 94%); margin: auto; padding-bottom: 3rem }
+        header, nav, .switch, figcaption, .palette { display: flex; flex-wrap: wrap; align-items: center }
+        header, nav, figcaption { justify-content: space-between; gap: 12px }
+        header {
+            background: linear-gradient(90deg, var(--ink) 35%, transparent), var(--art) right 64% / auto 310px no-repeat;
+            border-bottom: 1px solid var(--rule);
+            padding: 24px 0;
+        }
+        h1, h2 { font-family: "STZhongsong", "Songti SC", serif; letter-spacing: .08em; margin: 0 }
+        h1 { font-size: clamp(24px, 3vw, 36px); text-shadow: 0 1px 4px var(--ink) }
+        h2 { margin-top: 24px; font-size: 21px }
+        small, a { color: var(--gold) }
+        a { text-underline-offset: 4px }
+        nav { margin: 18px 0 }
+        .switch { gap: 5px }
+        button {
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
+            border: 1px solid transparent;
+            border-radius: 3px;
+            min-height: 46px;
+            padding: 5px clamp(10px, 1.5vw, 24px);
+            cursor: pointer;
+        }
+        button:hover { border-color: var(--rule) }
+        button:focus-visible, a:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px }
+        button[aria-pressed="true"] { color: var(--gold); background: #234741; border-color: var(--gold) }
+        #pages button { font: bold 20px "STZhongsong", "Songti SC", serif; letter-spacing: .12em }
+        #pages button[aria-pressed="true"] {
+            background: url("../../app/src/main/res/drawable-nodpi/jade_primary.webp") center/100% 100%;
+            border-color: transparent;
+            color: #213B35;
+        }
+        figure { margin: 0 }
+        #original { display: block; background: #091818; border: 1px solid var(--rule) }
+        #shot { display: block; width: 100%; max-height: 66vh; object-fit: contain }
+        figcaption { padding-top: 12px }
+        #dimensions, footer { color: var(--muted); font-size: 14px }
+        .palette { gap: 20px; padding: 16px 0 24px; border-bottom: 1px solid var(--rule) }
+        .palette span { flex: 1 0 120px; font-weight: 500 }
+        .palette span::before {
+            content: ""; display: block; height: 24px; border: 1px solid #ffffff35;
+            background: var(--tone); margin: 0 0 8px;
+        }
+        code { display: block; color: var(--muted); font-size: 14px }
+        footer { padding: 18px 0 }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <small>白金　／　界面实测样板</small>
+            <h1>墨青描金</h1>
+        </div>
+    </header>
+    <nav aria-label="选择样板">
+        <div id="pages" role="group" aria-label="游戏页面" class="switch">
+            <button data-page="character" aria-pressed="true">人物</button>
+            <button data-page="arts" aria-pressed="false">武学</button>
+            <button data-page="quests" aria-pressed="false">任务</button>
+            <button data-page="bag" aria-pressed="false">背包</button>
+            <button data-page="gear" aria-pressed="false">装备</button>
+            <button data-page="confirm" aria-pressed="false">确认框</button>
+            <button data-page="npc" aria-pressed="false">NPC 互动</button>
+            <button data-page="lessons" aria-pressed="false">授艺课表</button>
+            <button data-page="goal" aria-pressed="false">连续修习</button>
+            <button data-page="trials" aria-pressed="false">六派试艺</button>
+            <button data-page="buy" aria-pressed="false">商店</button>
+            <button data-page="sell" aria-pressed="false">回收</button>
+            <button data-page="fight" aria-pressed="false">战斗</button>
+            <button data-page="items" aria-pressed="false">用药</button>
+            <button data-page="title" aria-pressed="false">主菜单</button>
+            <button data-page="create" aria-pressed="false">创建角色</button>
+            <button data-page="street" aria-pressed="false">地图探索</button>
+            <button data-page="well" aria-pressed="false">井边补给</button>
+        </div>
+        <div id="sizes" role="group" aria-label="屏幕与进度" class="switch">
+            <button data-size="16" aria-pressed="true">16∶9</button>
+            <button data-size="20" aria-pressed="false">20∶9</button>
+            <button data-size="720" aria-pressed="false">720p 小屏</button>
+        </div>
+    </nav>
+    <figure>
+        <a id="original" href="images/ui/jade-character-16.png" title="查看原尺寸截图">
+            <img id="shot" alt="人物 16∶9 游戏截图" src="images/ui/jade-character-16.png">
+        </a>
+        <figcaption aria-live="polite">
+            <span id="focus">核对立绘脚底、状态条、四维与底部操作区。</span>
+            <span id="dimensions">1920 × 1080　·　点击图片查看原图</span>
+        </figcaption>
+    </figure>
+    <section id="entry-more" hidden>
+        <h2>开局与建角的其他画面 · 16∶9</h2>
+        <p><a href="images/ui/jade-first-16.png">首次进入</a>　·　<a href="images/ui/jade-empty-16.png">选择角色</a>　·　<a href="images/ui/jade-retrycreate-16.png">建角保存失败</a></p>
+    </section>
+    <section id="map-more" hidden>
+        <h2>地图操作与家务实测</h2>
+        <p><a href="images/ui/jade-room-16.png">室内扫地</a>　·　<a href="images/ui/jade-wood-20.png">屋外劈柴 · 20∶9</a>　·　<a href="images/ui/jade-fetch-720.png">井边打水 · 720p</a>　·　<a href="images/ui/jade-low-health-720.png">气血不足 · 720p</a>　·　<a href="images/ui/jade-herbaction-16.png">采集冷却</a>　·　<a href="images/ui/jade-drank-16.png">喝水后仍可打水</a>　·　<a href="images/ui/jade-done-16.png">打水完成</a></p>
+    </section>
+    <section id="npc-more" hidden>
+        <h2>NPC 互动的其他画面 · 16∶9</h2>
+        <p><a href="images/ui/jade-bandit-16.png">独脚大盗</a>　·　<a href="images/ui/jade-talk-16.png">交谈</a>　·　<a href="images/ui/jade-look-16.png">查看</a>　·　<a href="images/ui/jade-service-16.png">家务差事</a>　·　<a href="images/ui/jade-exchange-16.png">换物</a>　·　<a href="images/ui/jade-challenge-16.png">交战确认</a></p>
+    </section>
+    <section id="service-more" hidden>
+        <h2>请教、差事与二级弹框</h2>
+        <p><a href="images/ui/jade-goal-invalid-720.png">软键盘与越界提示 · 720p</a>　·　<a href="images/ui/jade-handover-16.png">石料交付</a>　·　<a href="images/ui/jade-commission-16.png">护腕委托</a>　·　<a href="images/ui/jade-gate-16.png">关簿选择</a></p>
+    </section>
+    <section id="shop-more" hidden>
+        <h2>商店的其他画面 · 16∶9</h2>
+        <p><a href="images/ui/jade-poor-16.png">药铺 · 铜钱不足</a></p>
+    </section>
+    <section id="battle-more" hidden>
+        <h2>战斗的其他画面 · 16∶9</h2>
+        <p><a href="images/ui/jade-moves-16.png">招式</a>　·　<a href="images/ui/jade-more-16.png">更多行动</a>　·　<a href="images/ui/jade-force-16.png">加力</a>　·　<a href="images/ui/jade-charged-16.png">已选加力</a>　·　<a href="images/ui/jade-log-16.png">战斗日志</a>　·　<a href="images/ui/jade-win-16.png">获胜</a>　·　<a href="images/ui/jade-loss-16.png">战败</a></p>
+    </section>
+    <h2>常用颜色</h2>
+    <div class="palette">
+        <span style="--tone:var(--ivory)">正文与标题<code>#F8EBCE</code></span>
+        <span style="--tone:var(--muted)">辅助文字<code>#C5C6B6</code></span>
+        <span style="--tone:var(--gold)">选中与强调<code>#EDCF93</code></span>
+        <span style="--tone:var(--jade)">当前值与收益<code>#8CD3BE</code></span>
+        <span style="--tone:var(--coral)">当前步骤与提醒<code>#FF9E78</code></span>
+        <span style="--tone:var(--rule)">模块分隔线<code>#59726B</code></span>
+    </div>
+    <footer>
+        <a href="ui-style.md">界面视觉规范</a>　·　截图来自 Android 模拟器。720p 的人物、武学和任务展示新角色，其他窗口使用对应的示例进度。
+    </footer>
+</main>
+<script>
+    const tips = {
+        title: ["核对上次位置和两个主菜单操作。", "核对窄屏的标题留白和按钮触控范围。"],
+        create: ["核对选中立绘、四维效果、剩余点和增减状态。", "核对四行配点和底部开始条件是否清晰。"],
+        street: ["核对五个快捷入口、摇杆与门口位置。", "核对左下方入口是否露出，操作提示与工具栏是否分开。"],
+        well: ["核对侧栏与人物位置，确认打水和喝水各自可用。", "核对状态条、时间和铜钱，朝井口推摇杆打水，侧栏只提供喝水。"],
+        character: ["核对立绘脚底、状态条、四维与底部操作区。", "核对女主角、未拜师身份、满内力与精简后的操作区。"],
+        arts: ["核对左栏选中行、修习进度与预估增量、消耗及主次操作。", "核对无武学时的立绘与寻师指引。"],
+        quests: ["核对进行步骤、交付地点、相关人物与奖励栏。", "核对长任务名换行、零项当前任务和可接任务的展开状态。"],
+        bag: ["核对物品格、分类筛选、恢复量和固定操作区。", "核对四列物品名、数量和选中标记。"],
+        gear: ["核对五个装备位、当前穿戴、候选装备和属性差值。", "核对部位名称、属性合计与更换按钮。"],
+        confirm: ["核对疗伤前后的有效上限、消耗、用时和取消。", "核对消耗与用时能否完整显示。"],
+        buy: ["核对货架筛选、选中商品、穿戴要求和交易前后余额。", "核对左右分栏与固定确认键。"],
+        sell: ["核对已穿戴标记、可用数量、回收价和禁用原因。", "核对禁用原因和返回操作。"],
+        fight: ["核对双方读数、行动先后、逐击战报和固定操作。", "核对头像、回合、战报与底部四项操作。"],
+        items: ["核对确认用药前的气血变化、持有量和对手应对提示。", "核对用药时的双方状态和确认区域。"],
+        lessons: ["对照当前师承、功夫等级、本次增量与跨级后的剩余进度。", "核对课程选择、右侧消耗和固定操作区。"],
+        goal: ["检查目标下限、有效范围和单次费用。", "检查加减、数字输入、关闭与取消。"],
+        trials: ["区分已领信物、首次挑战、线索和未开放条件。", "核对两栏试艺信息与返回操作能否完整显示。"],
+        npc: ["核对悬浮菜单、人物脚下落点、常用操作与专属入口。", "核对菜单换边后主角、老婆婆和摇杆是否可见。"]
+    }
+    const dimensions = {16: "1920 × 1080", 20: "2400 × 1080", 720: "1280 × 720"};
+    const pages = document.querySelectorAll("[data-page]");
+    const sizes = document.querySelectorAll("[data-size]");
+    const pageFromLink = () => Array.from(pages).find(tab => "#" + tab.dataset.page === location.hash);
+    let current = pageFromLink() || pages[0], screenSize = sizes[0];
+    function render() {
+        const page = current.dataset.page, size = screenSize.dataset.size;
+        for (const tab of pages) tab.setAttribute("aria-pressed", String(tab === current));
+        for (const tab of sizes) tab.setAttribute("aria-pressed", String(tab === screenSize));
+        const file = "images/ui/jade-" + page + "-" + size + ".png";
+        document.getElementById("entry-more").hidden = !["title", "create"].includes(page);
+        document.getElementById("map-more").hidden = !["street", "well"].includes(page);
+        document.getElementById("npc-more").hidden = page !== "npc";
+        document.getElementById("service-more").hidden = !["lessons", "goal", "trials", "npc"].includes(page);
+        document.getElementById("shop-more").hidden = !["buy", "sell"].includes(page);
+        document.getElementById("battle-more").hidden = !["fight", "items"].includes(page);
+        const image = document.getElementById("shot");
+        image.src = file;
+        image.alt = current.textContent + " " + screenSize.textContent + " 游戏截图";
+        document.getElementById("original").href = file;
+        document.getElementById("focus").textContent = tips[page][size === "720" ? 1 : 0];
+        document.getElementById("dimensions").textContent = dimensions[size] + "　·　点击图片查看原图";
+    }
+    window.addEventListener("hashchange", () => { current = pageFromLink() || pages[0]; render(); });
+    for (const tab of pages) tab.onclick = () => { current = tab; location.hash = tab.dataset.page; render(); };
+    render();
+    for (const tab of sizes) tab.onclick = () => { screenSize = tab; render(); };
+</script>
+</body>
+</html>

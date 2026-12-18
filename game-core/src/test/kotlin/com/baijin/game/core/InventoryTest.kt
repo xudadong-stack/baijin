@@ -40,7 +40,7 @@ class InventoryTest {
         assertEquals(ActionResult.Blocked(ActionRequirement.InventoryFull),
             engine.dispatch(state.copy(inventory = state.inventory + (staff to Int.MAX_VALUE)), turnIn))
         val paid = change(state, turnIn)
-        assertEquals(original.coins + 20, paid.coins)
+        assertEquals(original.coins + 50, paid.coins)
         assertEquals(original.inventory + (staff to 1), paid.inventory)
         assertEquals(2, paid.martialTraining.levelOf("sample_basic_staff"))
         assertEquals(1, paid.martialTraining.levelOf("sample_training_staff"))
@@ -84,7 +84,7 @@ class InventoryTest {
         val original = start()
         assertEquals(ActionResult.Blocked(ActionRequirement.SellerTooFar), engine.dispatch(original, buyCoat))
         val before = atNpc(original, seller)
-        val prices = mapOf("cloth_cap" to 4, coat to 8, "cloth_wristguard" to 4, "cloth_shoes" to 4)
+        val prices = mapOf("cloth_cap" to 8, coat to 8, "cloth_wristguard" to 8, "cloth_shoes" to 8)
         val shop = (engine.dispatch(before, GameAction.InspectLocation) as ActionResult.Display).exploration
         assertTrue(checkNotNull(shop.shop).buy.isEmpty())
         assertFalse(shop.inventory.equipmentUnlocked)
@@ -105,8 +105,8 @@ class InventoryTest {
         val offers = checkNotNull((engine.dispatch(paid, GameAction.InspectLocation) as ActionResult.Display).exploration.shop)
         assertEquals(prices, offers.buy.filter { it.item.id in prices }.associate { it.item.id to it.price })
         val shopped = prices.keys.fold(paid) { next, item -> change(next, GameAction.BuyItem(seller, item)) }
-        assertEquals(paid.copy(coins = 0, inventory = paid.inventory + prices.mapValues { 1 }), shopped)
-        assertEquals(ActionResult.Blocked(ActionRequirement.CoinsMissing(8)), engine.dispatch(shopped, buyCoat))
+        assertEquals(paid.copy(coins = 18, inventory = paid.inventory + prices.mapValues { 1 }), shopped)
+        assertEquals(ActionResult.Blocked(ActionRequirement.CoinsMissing(8)), engine.dispatch(shopped.copy(coins = 0), buyCoat))
         val dressed = (prices.keys + staff).fold(shopped) { next, item -> change(next, GameAction.Equip(item)) }
         assertEquals(5, view(dressed).equipped.size)
         val spare = change(dressed.copy(coins = 8), buyCoat)
@@ -121,7 +121,7 @@ class InventoryTest {
             character = original.character.copy(health = 20, effectiveMaxHealth = 26),
             inventory = mapOf("wound_balm" to 2),
         )
-        assertEquals(InventoryUse(InventoryEffect.HEAL, 12, 20, 26, 26), view(state).stacks.single().use)
+        assertEquals(InventoryUse(InventoryEffect.HEAL, InventoryReading(12, 20, 26, 26)), view(state).stacks.single().use)
         val healed = change(state, GameAction.UseMedicine("wound_balm"))
         assertEquals(26, healed.character.health)
         assertEquals(mapOf("wound_balm" to 1), healed.inventory)

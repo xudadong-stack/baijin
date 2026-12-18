@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="platinum_lineage">师承</string>
+    <string name="platinum_apprentice">拜师</string>
+    <string name="platinum_promotion_advanced">晋升进阶</string>
+    <string name="platinum_promotion_core">晋升核心</string>
+    <string name="platinum_promotion_confirm">确认接受%1$s的师承安排？</string>
+    <string name="platinum_lesson_upgraded">你的功夫进步了</string>
+    <string name="platinum_lesson_continue_question">继续学习吗？</string>
+    <string name="platinum_lesson_continue">继续</string>
+    <string name="platinum_cauliflower_manual">菜花宝典</string>
+    <string name="platinum_cauliflower_first">真的要修练吗？</string>
+    <string name="platinum_cauliflower_second">不后悔吗？</string>
+</resources>
