@@ -47,7 +47,7 @@ class TrainingYardTrialTest {
             assertEquals(ActionResult.Blocked(ActionRequirement.SparringChanged), engine.dispatch(claimed.state, claim))
             val atMaster = walk(claimed.state, master)
             val paid = restore(change(atMaster, turnIn))
-            assertEquals(atMaster.coins + 8, paid.state.coins)
+            assertEquals(atMaster.coins + 100, paid.state.coins)
             assertEquals(atMaster.potential + 8, paid.state.potential)
             assertEquals(prepared.state.experience + 8, paid.state.experience)
             assertFalse("trial_token" in paid.state.inventory)
@@ -131,8 +131,14 @@ class TrainingYardTrialTest {
         assertEquals(1, full.inventory["trial_token"])
     }
 
-    @Test fun forceBreathAndEscapeUseTheRealTrialAndKeepItsQuestProgress() {
+    private fun trainedWithInnerPower(): GameState {
         val prepared = prepare(content.openingTraining!!.sects.first()).state
+        return prepared.copy(character = prepared.character.copy(maxInnerPower = 12, innerPower = 12,
+            maxHealth = 103, effectiveMaxHealth = 103))
+    }
+
+    @Test fun forceBreathAndEscapeUseTheRealTrialAndKeepItsQuestProgress() {
+        val prepared = trainedWithInnerPower()
         val start = change(prepared, GameAction.BeginFormalBattle(trial, 853))
         val force = act(start, CombatAction.Attack(Force.STRONG))
         assertEquals(prepared.character.innerPower - 6, force.state.character.innerPower)
@@ -177,14 +183,15 @@ class TrainingYardTrialTest {
     }
 
     @Test fun versionElevenContentFourKeepsTheEntirePreviousBattleAndDefaultsFirstVictoryRecords() {
-        val prepared = prepare(content.openingTraining!!.sects.first()).state
+        val prepared = trainedWithInnerPower()
         val partner = walk(prepared.copy(questRounds = prepared.questRounds - trial), "town_training_east")
+            .copy(food = 375, water = 360)
         val old = act(change(partner, GameAction.BeginFormalBattle("formal_battle_sample", 853)),
             CombatAction.Attack(Force.LIGHT))
         val battle = old.sparring!!
         val json = SaveSnapshot.encode(old.state.copy(contentVersion = 4), battle.copy(fight = battle.fight.copy(
             explorationAtStart = partner.copy(contentVersion = 4))))
-            .replace("\"schemaVersion\":12", "\"schemaVersion\":11")
+            .asLegacySupplies(11)
         val restored = SaveSnapshot.restore(json, engine) as ActionResult.Display
         assertEquals(old.state, restored.state)
         assertEquals(old.sparring, restored.sparring)
@@ -234,7 +241,7 @@ class TrainingYardTrialTest {
                 assertEquals(back, interrupted.state)
                 state = restore(change(interrupted.state, report)).state
                 assertEquals(prepared.state, state)
-                assertEquals(initial.coins + 8 * number, state.coins)
+                assertEquals(initial.coins + 50 * number, state.coins)
                 assertEquals(initial.potential + 4 * number, state.potential)
                 assertEquals(initial.experience + 3 * number, state.experience)
                 assertEquals(QuestRound(number, start.objectiveId, QuestStage.TURNED_IN), state.questRounds[drill])
@@ -280,7 +287,7 @@ class TrainingYardTrialTest {
         assertTrue(end.state.trialTurnedIn)
         assertFalse("trial_token" in end.state.inventory)
         assertEquals((back.inventory["thick_cloth_wristguard"] ?: 0) + 1, end.state.inventory["thick_cloth_wristguard"])
-        assertEquals(prepared.coins + 16, end.state.coins)
+        assertEquals(prepared.coins + 150, end.state.coins)
         assertEquals(prepared.potential + 12, end.state.potential)
         assertEquals(prepared.experience + 11, end.state.experience)
         for (id in listOf(drill, trial, guard)) assertEquals(QuestStage.TURNED_IN, end.state.questRounds[id]?.stage)
@@ -317,7 +324,7 @@ class TrainingYardTrialTest {
             state = change(state, GameAction.BuyItem("town_seamstress", item)).state
             state = change(state, GameAction.Equip(item)).state
         }
-        assertEquals(coins - 16, state.coins)
+        assertEquals(coins - 24, state.coins)
         state = change(state, GameAction.Equip("sample_light_wood_staff")).state
         val atPlatform = walk(state, platform)
         val inspected = engine.dispatch(atPlatform, GameAction.InspectLocation) as ActionResult.Display

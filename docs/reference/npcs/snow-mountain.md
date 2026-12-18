@@ -98,6 +98,8 @@
 
 ## 薜千柔
 
+本节标题保留分区清单旧称。本作已确认沿用原人物 ID，显示名称改为 NC2000 白金版的[薛千柔](https://github.com/mogita/gmud/blob/655fef6b55f3e17d95ce5cf0fbac1672901244b2/src/data/npc_data.gb#L3092-L3120)。[更名范围](../../modules/npcs/platinum-interactions.md#四处更名)
+
 清单记载随身金钱为 **100**。物品记有渌水罗衣。
 
 本次提供的清单将渌水罗衣列为未附售价的随身物。当前帖页另列细剑（490）。[待核对条目](../npc-roster.md#待核对条目)
@@ -171,6 +173,8 @@
 ## 张福来
 
 清单记载随身金钱为 **1000**。随身物品待核。
+
+NC2000 白金版[张福来条目](https://github.com/mogita/gmud/blob/655fef6b55f3e17d95ce5cf0fbac1672901244b2/src/data/npc_data.gb#L2976-L3001)记其为雪山派厨师，交易货单列有酥油茶。该货单用于核对出售来源，随身掉落另行核对。本作在原有「行囊牌号」旁增加「查看商品」。[本作补给规则](../../modules/items.md#饮水工具)
 
 ### 张福来的交互与对白分析
 

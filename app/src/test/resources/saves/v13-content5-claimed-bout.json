@@ -1,0 +1,52 @@
+{
+    "schemaVersion": 13,
+    "state": {
+        "contentVersion": 5,
+        "position": {
+            "sceneId": "training_yard",
+            "tile": {
+                "x": 7,
+                "y": 5
+            }
+        },
+        "facing": "SOUTH",
+        "character": {
+            "gender": "FEMALE",
+            "attributes": {
+                "strength": 20,
+                "agility": 20,
+                "insight": 20,
+                "constitution": 20
+            },
+            "luck": 60,
+            "appearanceTier": 4,
+            "health": 58,
+            "maxHealth": 105,
+            "effectiveMaxHealth": 101,
+            "innerPower": 7,
+            "maxInnerPower": 22
+        },
+        "gameTime": 23,
+        "food": 63,
+        "water": 0,
+        "coins": 100,
+        "inventory": {
+            "ration": 2,
+            "sample_light_wood_staff": 1,
+            "cloth_cap": 1
+        },
+        "potential": 17,
+        "experience": 8,
+        "questRounds": {
+            "training_message": {
+                "number": 1,
+                "objectiveId": "confirm_arrangement",
+                "stage": "READY"
+            }
+        },
+        "lastSparring": {
+            "boutId": "b023e230-f50e-49ef-8132-50fd8dbc2297"
+        },
+        "playedMillis": 0
+    }
+}

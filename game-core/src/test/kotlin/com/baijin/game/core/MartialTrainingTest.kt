@@ -1,6 +1,8 @@
 package com.baijin.game.core
 
 import com.baijin.game.core.content.loadBundledSample
+import com.baijin.game.core.content.CombatArtSlot
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -13,11 +15,16 @@ class MartialTrainingTest {
 
     @Test
     fun eitherSectCanLearnBothArtsOnTheMessageRewardAndApplyItsOwnTechnique() {
-        val started = start(Attributes(7, 8, 4, 9))
+        val started = start(Attributes(20, 23, 10, 27))
         val atMaster = atNpc(started, master)
         val accepted = change(atMaster, GameAction.AcceptQuest("training_message", "confirm_arrangement", 0))
         val confirmed = change(atNpc(accepted, "town_sparring_partner"),
             GameAction.CompleteQuestObjective("training_message", "confirm_arrangement", 1))
+        val journal = (engine.dispatch(confirmed, GameAction.InspectLocation) as ActionResult.Display)
+            .exploration.quests.single { it.quest.id == "training_message" }
+        assertEquals(listOf("武馆西侧", "武馆东侧", "武馆西侧"),
+            listOf(journal.giverSite, journal.objectiveSite, journal.turnInSite))
+        assertEquals("师父", journal.turnInName)
         val paid = change(atNpc(confirmed, master), GameAction.TurnInQuest("training_message", 1))
         assertEquals(26, paid.potential)
         assertEquals(UnarmedAttack(11, 0, 0), view(paid).unarmedAttack)
@@ -84,8 +91,8 @@ class MartialTrainingTest {
 
     @Test
     fun insightDiscountRoundsDownAndLeavesAtLeastOnePointOfCost() {
-        for ((insight, expected) in mapOf(4 to 8, 5 to 8, 6 to 7, 7 to 7, 8 to 6, 10 to 5)) {
-            val state = start(Attributes(7, 7, insight, 14 - insight))
+        for ((insight, expected) in mapOf(10 to 8, 13 to 8, 17 to 7, 20 to 7, 23 to 6, 30 to 5)) {
+            val state = start(Attributes(20, 20, insight, 40 - insight))
             assertEquals(expected, view(state).lessons.single().nextCost)
         }
         val cheapContent = content.copy(martialArts = content.martialArts.map { art ->
@@ -105,11 +112,47 @@ class MartialTrainingTest {
             MartialTrainingState(levels = mapOf(basic to 2)),
             MartialTrainingState("qingheng", mapOf(basic to 1, "huichao_fist" to 1), "huichao_fist"),
             MartialTrainingState("qingheng", mapOf(basic to 1, "shouxian_palm" to 2), "shouxian_palm"),
-            MartialTrainingState("qingheng", mapOf(basic to 1, "shouxian_palm" to 1)),
         )) {
             assertEquals(ActionResult.Blocked(ActionRequirement.InvalidMartialTraining),
                 engine.dispatch(state.copy(martialTraining = training), GameAction.InspectLocation))
         }
+    }
+
+    @Test
+    fun explorationCanSwitchAndClearLearnedArtsUsingIndependentSlots() {
+        val state = atNpc(start(engine.creation.balancedAttributes), master).copy(potential = 26)
+        val intro = "sample_sect_introduction"
+        val trained = listOf(
+            GameAction.JoinSect(master, "duchuan"), learn(basic, 1), learn("huichao_fist", 1),
+            GameAction.AcceptQuest(intro, "confirm_trial", 0), GameAction.CompleteQuestObjective(intro, "confirm_trial", 1),
+            GameAction.TurnInQuest(intro, 1),
+        ).fold(state, ::change)
+        val skilled = trained.copy(martialTraining = trained.martialTraining.copy(
+            levels = trained.martialTraining.levels + mapOf("huiliu_staff" to 1, "hengdu_step" to 1, "xingzhou_inner" to 1),
+        ))
+        val unrelated = GameAction.SetArtApplication(CombatArtSlot.WEAPON, WeaponType.SWORD, "huiliu_staff")
+        assertEquals(ActionResult.Blocked(ActionRequirement.ArtApplicationUnavailable), engine.dispatch(skilled, unrelated))
+        val staff = change(skilled, GameAction.SetArtApplication(CombatArtSlot.WEAPON, WeaponType.STAFF, "huiliu_staff"))
+        val next = listOf(
+            GameAction.SetArtApplication(CombatArtSlot.LIGHTNESS, null, "hengdu_step"),
+            GameAction.SetArtApplication(CombatArtSlot.INNER, null, "xingzhou_inner"),
+            GameAction.SetArtApplication(CombatArtSlot.UNARMED, null, null),
+        ).fold(staff, ::change)
+        val raw = Json.encodeToString(GameState.serializer(), next)
+        val restored = engine.restoreSavedGame(Json.decodeFromString<GameState>(raw)) as ActionResult.Display
+        assertEquals(next, restored.state)
+        assertEquals("huiliu_staff", view(next).appliedStaffArt?.id)
+        assertNull(view(next).appliedUnarmedArt)
+        assertEquals("hengdu_step", next.martialTraining.appliedLightnessArtId)
+        assertEquals("xingzhou_inner", next.martialTraining.appliedInnerArtId)
+        assertEquals(trained.character.maxInnerPower, next.character.maxInnerPower)
+        assertEquals(trained.gameTime, next.gameTime)
+        assertEquals(trained.potential, next.potential)
+        val oldStaff = GameAction.SetArtApplication(CombatArtSlot.WEAPON, WeaponType.STAFF, "sample_training_staff")
+        val reverted = change(next, oldStaff)
+        assertEquals("sample_training_staff", view(reverted).appliedStaffArt?.id)
+        assertEquals(ActionResult.Display(reverted, (engine.restoreSavedGame(reverted) as ActionResult.Display).exploration),
+            engine.dispatch(reverted, oldStaff))
     }
 
     private fun learn(id: String, level: Int) = GameAction.LearnMartialArt(master, id, level)

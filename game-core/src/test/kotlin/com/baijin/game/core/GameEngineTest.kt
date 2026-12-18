@@ -9,7 +9,7 @@ import org.junit.Test
 class GameEngineTest {
     private val content = loadBundledSample()
     private val engine = GameEngine(content) { 44 }
-    private val balanced = Attributes(7, 7, 7, 7)
+    private val balanced = Attributes(20, 20, 20, 20)
 
     @Test
     fun startSetsTheHomeSpawnAndFullResources() {
@@ -18,66 +18,79 @@ class GameEngineTest {
         assertEquals(WorldPosition("player_home", Tile(6, 2)), start.state.position)
         assertEquals("player_home_start", start.exploration.currentLocation?.id)
         assertEquals(
-            CharacterState(Gender.MALE, balanced, 50, 4, 51, 51, 51, 22, 22),
+            CharacterState(Gender.MALE, balanced, 50, 4, 100, 100, 100, 0, 0),
             start.state.character,
         )
-        assertEquals(12, start.state.coins)
+        assertEquals(100, start.state.coins)
         assertEquals(0L, start.state.gameTime)
-        assertEquals(0, start.state.hunger)
-        assertEquals(0, start.state.thirst)
-        assertEquals(16, start(Attributes(10, 10, 4, 4)).state.character.innerPower)
-        assertEquals(28, start(Attributes(4, 4, 10, 10)).state.character.innerPower)
+        assertEquals(100, start.state.food)
+        assertEquals(100, start.state.water)
+        assertEquals(0, start(Attributes(30, 30, 10, 10)).state.character.innerPower)
+        assertEquals(0, start(Attributes(10, 10, 30, 30)).state.character.innerPower)
+        assertEquals(0, start(Attributes(23, 23, 23, 11)).state.character.innerPower)
+        assertEquals(0, start(Attributes(17, 17, 17, 29)).state.character.innerPower)
+    }
+
+    @Test
+    fun restoringLegacyExplorationUpgradesCapacityWithoutRefillingInnerPower() {
+        val initial = start().state
+        val legacy = initial.copy(character = initial.character.copy(attributes = Attributes(7, 7, 7, 7), health = 31, maxHealth = 51, effectiveMaxHealth = 41, innerPower = 7, maxInnerPower = 22))
+        val restored = (engine.restoreSavedGame(legacy) as ActionResult.Display).state
+        assertEquals(initial.copy(character = initial.character.copy(health = 31, maxHealth = 105, effectiveMaxHealth = 95, innerPower = 7, maxInnerPower = 22)), restored)
+        assertEquals(restored, (engine.restoreSavedGame(restored) as ActionResult.Display).state)
+        val invalid = legacy.copy(character = legacy.character.copy(innerPower = 23))
+        assertEquals(ActionResult.Blocked(ActionRequirement.InvalidCharacterState), engine.restoreSavedGame(invalid))
     }
 
     @Test
     fun invalidAllocationIsRejectedBeforeDrawingLuck() {
         val noDraw = GameEngine(content) { error("Invalid creation must not draw luck") }
         fun attempt(attributes: Attributes) = noDraw.dispatch(null, GameAction.Start(Gender.MALE, attributes))
-        assertEquals(ActionResult.Blocked(ActionRequirement.AttributeOutOfRange(4, 10)), attempt(Attributes(11, 5, 6, 6)))
-        assertEquals(ActionResult.Blocked(ActionRequirement.AttributeOutOfRange(4, 10)), attempt(Attributes(3, 7, 9, 9)))
-        assertEquals(ActionResult.Blocked(ActionRequirement.AttributeBudgetMismatch), attempt(Attributes(4, 4, 4, 4)))
+        assertEquals(ActionResult.Blocked(ActionRequirement.AttributeOutOfRange(10, 30)), attempt(Attributes(31, 10, 19, 20)))
+        assertEquals(ActionResult.Blocked(ActionRequirement.AttributeOutOfRange(10, 30)), attempt(Attributes(9, 11, 30, 30)))
         assertEquals(ActionResult.Blocked(ActionRequirement.AttributeBudgetMismatch), attempt(Attributes(10, 10, 10, 10)))
+        assertEquals(ActionResult.Blocked(ActionRequirement.AttributeBudgetMismatch), attempt(Attributes(30, 30, 30, 30)))
     }
 
     @Test
     fun fixedDrawsCoverLuckEndpointsAndBalancedAppearance() {
-        assertEquals(1, start(Attributes(10, 10, 4, 4), draw = 1).state.character.luck)
-        assertEquals(100, start(Attributes(4, 4, 10, 10), draw = 88).state.character.luck)
-        assertEquals(listOf(7, 50, 94), listOf(1, 44, 88).map { start(draw = it).state.character.luck })
-        assertEquals(listOf(2, 4, 6), listOf(1, 44, 88).map { start(draw = it).state.character.appearanceTier })
-        val strengthAndInsight = start(Attributes(10, 4, 10, 4))
-        val agilityAndConstitution = start(Attributes(4, 10, 4, 10))
+        assertEquals(1, start(Attributes(30, 30, 10, 10), draw = 1).state.character.luck)
+        assertEquals(100, start(Attributes(10, 10, 30, 30), draw = 80).state.character.luck)
+        assertEquals(listOf(11, 50, 90), listOf(1, 40, 80).map { start(draw = it).state.character.luck })
+        assertEquals(listOf(2, 4, 6), listOf(1, 40, 80).map { start(draw = it).state.character.appearanceTier })
+        val strengthAndInsight = start(Attributes(30, 10, 30, 10))
+        val agilityAndConstitution = start(Attributes(10, 30, 10, 30))
         assertEquals(listOf(50, 50), listOf(strengthAndInsight, agilityAndConstitution).map { it.state.character.luck })
         assertEquals(listOf(3, 5), listOf(strengthAndInsight, agilityAndConstitution).map { it.state.character.appearanceTier })
     }
 
     @Test
     fun fixedDrawsExerciseBothSidesOfAllSixAppearanceThresholds() {
-        val lowerScoring = Attributes(10, 4, 10, 4)
-        val higherScoring = Attributes(4, 10, 4, 10)
-        // Scores with these builds are 18 + (draw + 6) / 2 and 42 + (draw + 6) / 2.
-        val tiersAt29Through63 = listOf(16, 18, 34, 36, 52, 54, 82, 84).map {
+        val lowerScoring = Attributes(30, 10, 30, 10)
+        val higherScoring = Attributes(10, 30, 10, 30)
+        // Scores with these builds are 18 + (draw + 10) / 2 and 42 + (draw + 10) / 2.
+        val tiersAt30Through62 = listOf(14, 16, 32, 34, 48, 50, 76, 78).map {
             start(lowerScoring, draw = it).state.character.appearanceTier
         }
-        val tiersAt71Through81 = listOf(52, 54, 70, 72).map {
+        val tiersAt69Through79 = listOf(44, 46, 62, 64).map {
             start(higherScoring, draw = it).state.character.appearanceTier
         }
-        assertEquals(listOf(1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7), tiersAt29Through63 + tiersAt71Through81)
+        assertEquals(listOf(1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7), tiersAt30Through62 + tiersAt69Through79)
     }
 
     @Test
     fun inspectUsesTheSavedAppearanceAfterAttributesChange() {
         val male = start()
         val female = start(gender = Gender.FEMALE)
-        assertEquals("五官端正，举止利落。", male.exploration.appearanceDescription)
-        assertEquals("五官匀称，仪态端方。", female.exploration.appearanceDescription)
+        assertNull(male.exploration.appearanceDescription)
+        assertNull(female.exploration.appearanceDescription)
         assertEquals(male.state.character.appearanceTier, female.state.character.appearanceTier)
-        val grown = female.state.copy(character = female.state.character.copy(attributes = Attributes(7, 7, 12, 7)))
+        val grown = female.state.copy(playedMillis = 4 * 43200_000L, character = female.state.character.copy(attributes = Attributes(18, 18, 24, 20)))
         val noDraw = GameEngine(content) { error("Inspecting must not draw luck") }
         val resumed = noDraw.dispatch(grown, GameAction.InspectLocation) as ActionResult.Display
         assertEquals(grown, resumed.state)
         assertEquals(50, resumed.state.character.luck)
-        assertEquals(female.exploration.appearanceDescription, resumed.exploration.appearanceDescription)
+        assertEquals("五官匀称，仪态端方。", resumed.exploration.appearanceDescription)
     }
 
     @Test
@@ -99,54 +112,56 @@ class GameEngineTest {
     }
 
     @Test
-    fun movementTicksHungerAndThirstAndRestoresOnlyToEffectiveLimits() {
+    fun movementOnlyAdvancesActionTime() {
         val initial = start().state
-        var state = initial.copy(character = initial.character.copy(health = 34, effectiveMaxHealth = 35, innerPower = 19))
-        repeat(6) { step ->
+        var state = initial.copy(character = initial.character.copy(health = 34, effectiveMaxHealth = 35, innerPower = 117, maxInnerPower = 120))
+        repeat(120) { step ->
             state = move(state, if (step % 2 == 0) Direction.SOUTH else Direction.NORTH).state
             assertEquals((step + 1).toLong(), state.gameTime)
-            assertEquals((step + 1) / 4, state.hunger)
-            assertEquals((step + 1) / 3, state.thirst)
-            assertEquals(if (step == 0) 34 else 35, state.character.health)
-            assertEquals(listOf(19, 19, 21, 21, 21, 22)[step], state.character.innerPower)
+            assertEquals(100, state.food)
+            assertEquals(100, state.water)
+            assertEquals(34, state.character.health)
+            assertEquals(117, state.character.innerPower)
         }
     }
 
     @Test
-    fun reachingEitherNeedLimitPreventsRecoveryOnThatSameTick() {
+    fun emptyReservesStopRecoveryButDoNotPreventWalking() {
         val initial = start().state
-        val injured = initial.character.copy(health = 20, innerPower = 1)
-        val hungry = initial.copy(gameTime = 47, hunger = 11, character = injured)
-        val thirsty = initial.copy(gameTime = 29, thirst = 9, character = injured)
-        val atHungerLimit = move(hungry, Direction.SOUTH).state
-        val atThirstLimit = move(thirsty, Direction.SOUTH).state
-        assertEquals(injured, atHungerLimit.character)
-        assertEquals(injured, atThirstLimit.character)
-        assertEquals(12, atHungerLimit.hunger)
-        assertEquals(10, atThirstLimit.thirst)
-        val capped = (engine.dispatch(atHungerLimit.copy(thirst = 10), GameAction.Meditate) as ActionResult.Changed).state
-        assertEquals(12, capped.hunger)
-        assertEquals(10, capped.thirst)
-        assertEquals(injured, capped.character)
+        val injured = initial.character.copy(health = 20, innerPower = 1, maxInnerPower = 120)
+        for (low in listOf(initial.copy(food = 0), initial.copy(water = 0))) {
+            val moved = move(low.copy(character = injured), Direction.SOUTH).state
+            assertEquals(injured, engine.elapse(moved, 15_000).character)
+            assertEquals(ActionResult.Blocked(ActionRequirement.StudyNeedsSupplies),
+                engine.dispatch(moved, GameAction.Meditate))
+        }
     }
 
     @Test
-    fun meditationReplacesInnerPowerRecoveryAndChecksNeedsEachTick() {
+    fun meditationStillChecksSuppliesInContentWithoutStudyRules() {
+        val simple = GameEngine(content.copy(study = null)) { 44 }
+        val state = (simple.dispatch(null, GameAction.Start(Gender.FEMALE, balanced)) as ActionResult.Changed).state
+        assertEquals(ActionResult.Blocked(ActionRequirement.StudyNeedsSupplies),
+            simple.dispatch(state.copy(water = 0), GameAction.Meditate))
+    }
+
+    @Test
+    fun meditationRequiresSuppliesButDoesNotConsumeTheLastUnit() {
         val initial = start().state
-        val depleted = initial.character.copy(health = 20, innerPower = 2)
+        val depleted = initial.character.copy(health = 20, innerPower = 2, maxInnerPower = 120)
         val healthyNeeds = initial.copy(character = depleted)
-        val soonThirsty = healthyNeeds.copy(gameTime = 27, hunger = 6, thirst = 9)
+        val lastSupplies = healthyNeeds.copy(gameTime = 27, food = 1, water = 1)
         val fullSession = (engine.dispatch(healthyNeeds, GameAction.Meditate) as ActionResult.Changed).state
-        val partSession = (engine.dispatch(soonThirsty, GameAction.Meditate) as ActionResult.Changed).state
+        val lastSession = (engine.dispatch(lastSupplies, GameAction.Meditate) as ActionResult.Changed).state
         assertEquals(healthyNeeds.position, fullSession.position)
         assertEquals(4L, fullSession.gameTime)
-        assertEquals(24, fullSession.character.health)
-        assertEquals(14, fullSession.character.innerPower)
-        assertEquals(31L, partSession.gameTime)
-        assertEquals(7, partSession.hunger)
-        assertEquals(10, partSession.thirst)
-        assertEquals(22, partSession.character.health)
-        assertEquals(8, partSession.character.innerPower)
+        assertEquals(20, fullSession.character.health)
+        assertEquals(62, fullSession.character.innerPower)
+        assertEquals(31L, lastSession.gameTime)
+        assertEquals(1, lastSession.food)
+        assertEquals(1, lastSession.water)
+        assertEquals(20, lastSession.character.health)
+        assertEquals(62, lastSession.character.innerPower)
         val fullVitals = (engine.dispatch(initial, GameAction.Meditate) as ActionResult.Changed).state
         assertEquals(initial.character, fullVitals.character)
         assertEquals(4L, fullVitals.gameTime)
@@ -155,9 +170,9 @@ class GameEngineTest {
     private fun start(
         attributes: Attributes = balanced,
         gender: Gender = Gender.MALE,
-        draw: Int = 44,
+        draw: Int = 40,
     ) = GameEngine(content) { range ->
-        assertEquals(1..88, range)
+        assertEquals(1..80, range)
         draw
     }.dispatch(null, GameAction.Start(gender, attributes)) as ActionResult.Changed
 
