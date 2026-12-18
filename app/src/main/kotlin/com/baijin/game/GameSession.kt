@@ -17,7 +17,6 @@ import com.baijin.game.core.Gender
 import com.baijin.game.core.QuestStage
 import com.baijin.game.core.SparringRound
 import com.baijin.game.core.Force
-import com.baijin.game.core.WeaponType
 import com.baijin.game.core.content.CharacterCreationDefinition
 import com.baijin.game.core.content.ContentIssue
 import com.baijin.game.core.content.ContentLoadResult
@@ -25,6 +24,9 @@ import com.baijin.game.core.content.ContentLoader
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.Executors
+
+/** An exploration pose. Its presentation is independent of saved time and recovery rules. */
+internal enum class ExplorationPosture { STANDING, CROSS_LEGGED }
 
 internal class GameSession(private val application: Application) {
     sealed interface Screen {
@@ -42,7 +44,11 @@ internal class GameSession(private val application: Application) {
             val notice: String? = null,
         ) : Active
 
-        data class Exploring(val game: SaveSlot.ReadResult.Available, val notice: String? = null) : Active
+        data class Exploring(
+            val game: SaveSlot.ReadResult.Available,
+            val notice: String? = null,
+            val posture: ExplorationPosture = ExplorationPosture.STANDING,
+        ) : Active
         data class Sparring(val game: SaveSlot.ReadResult.Available, val notice: String? = null) : Active
 
         data class PlayingSparring(val previous: Sparring, val round: SparringRound, val next: Active) : Screen
@@ -51,6 +57,7 @@ internal class GameSession(private val application: Application) {
             val previous: Active,
             val pending: ActionResult.Changed,
             val noticeAfterSave: String?,
+            val postureAfterSave: ExplorationPosture,
         ) : Screen
     }
 
@@ -160,6 +167,13 @@ internal class GameSession(private val application: Application) {
 
     fun meditate() = play(GameAction.Meditate)
 
+    fun toggleSitting() {
+        val current = screen as? Screen.Exploring ?: return
+        val posture = if (current.posture == ExplorationPosture.STANDING) ExplorationPosture.CROSS_LEGGED
+        else ExplorationPosture.STANDING
+        show(current.copy(posture = posture, notice = null))
+    }
+
     fun drink() = play(GameAction.Drink)
 
     fun combatOptions(game: SaveSlot.ReadResult.Available, force: Force) =
@@ -173,6 +187,8 @@ internal class GameSession(private val application: Application) {
             else -> return false
         }
         val state = game.state
+        val currentPosture = (previous as? Screen.Exploring)?.posture ?: ExplorationPosture.STANDING
+        val postureAfterMove = if (action is GameAction.Move) ExplorationPosture.STANDING else currentPosture
         return when (val result = engine.dispatch(state, action, game.sparring)) {
             is ActionResult.Changed -> {
                 val notice = when (action) {
@@ -190,12 +206,19 @@ internal class GameSession(private val application: Application) {
                             result.state.potential - state.potential, result.state.experience - state.experience,
                         ) else text
                     }
-                    is GameAction.TurnInQuest -> if (result.exploration.sectPreparation?.questId == action.questId) {
-                        application.getString(R.string.sect_preparation_unlocked, result.state.coins - state.coins)
-                    } else application.getString(
-                        R.string.quest_paid, result.state.coins - state.coins,
-                        result.state.potential - state.potential, result.state.experience - state.experience,
-                    )
+                    is GameAction.TurnInQuest -> {
+                        val view = result.exploration.quests.first { it.quest.id == action.questId }
+                        when {
+                            view.quest.itemCommission -> checkNotNull(view.objective).completionText
+                            result.exploration.sectPreparation?.questId == action.questId ->
+                                application.getString(R.string.sect_preparation_unlocked, result.state.coins - state.coins)
+                            else -> application.getString(
+                                if (view.quest.sectDrill) R.string.drill_paid else R.string.quest_paid,
+                                result.state.coins - state.coins,
+                                result.state.potential - state.potential, result.state.experience - state.experience,
+                            )
+                        }
+                    }
                     is GameAction.JoinSect -> application.getString(
                         R.string.sect_joined, checkNotNull(result.exploration.martialTraining.sect).name,
                     )
@@ -237,43 +260,63 @@ internal class GameSession(private val application: Application) {
                             result.state.character.innerPower - state.character.innerPower,
                         )
                     }
+                    is GameAction.ClaimSparringLoot -> result.exploration.quests.firstOrNull {
+                        state.questRounds[it.quest.id]?.pendingBoutId == action.boutId && it.awaitsTurnIn
+                    }?.objective?.completionText
                     is GameAction.AttackSparring -> result.state.lastSparring
                         ?.takeIf { it.boutId == action.boutId }?.notice
                     is GameAction.ActInBattle -> result.state.lastSparring
                         ?.takeIf { it.boutId == action.boutId }?.notice
                     else -> null
                 }
-                commit(previous, result, notice)
+                val posture = when {
+                    result.state.position != state.position -> ExplorationPosture.STANDING
+                    action == GameAction.Meditate -> ExplorationPosture.CROSS_LEGGED
+                    else -> postureAfterMove
+                }
+                commit(previous, result, notice, posture)
                 true
             }
             is ActionResult.Blocked -> {
-                show(activeScreen(game, application.requirementText(result.requirement)))
+                show(activeScreen(game, application.requirementText(result.requirement), postureAfterMove))
                 false
             }
-            is ActionResult.Display -> false
+            is ActionResult.Display -> {
+                if (action is GameAction.TalkToNpc) {
+                    show(activeScreen(game.copy(exploration = result.exploration), null, postureAfterMove))
+                }
+                false
+            }
         }
     }
 
     fun retrySave() {
         val failure = screen as? Screen.SaveFailed ?: return
-        commit(failure.previous, failure.pending, failure.noticeAfterSave)
+        commit(failure.previous, failure.pending, failure.noticeAfterSave, failure.postureAfterSave)
     }
 
     fun finishSparringPlayback(playback: Screen.PlayingSparring) {
         if (screen === playback) show(playback.next)
     }
 
-    private fun commit(previous: Screen.Active, change: ActionResult.Changed, notice: String? = null) {
+    private fun commit(
+        previous: Screen.Active,
+        change: ActionResult.Changed,
+        notice: String? = null,
+        posture: ExplorationPosture = ExplorationPosture.STANDING,
+    ) {
         show(Screen.Saving(previous))
         worker.execute {
             val next = try {
                 saveSlot.write(change.state, change.sparring)
-                val saved = activeScreen(SaveSlot.ReadResult.Available(change.state, change.exploration, change.sparring), notice)
+                val saved = activeScreen(
+                    SaveSlot.ReadResult.Available(change.state, change.exploration, change.sparring), notice, posture,
+                )
                 val round = change.completedSparringRound
                 if (previous is Screen.Sparring && round != null) Screen.PlayingSparring(previous, round, saved) else saved
             } catch (error: IOException) {
                 Log.w(TAG, "Could not commit the save slot", error)
-                Screen.SaveFailed(previous, change, notice)
+                Screen.SaveFailed(previous, change, notice, posture)
             }
             main.post {
                 if (observers.isEmpty() && next is Screen.PlayingSparring) show(next.next) else show(next)
@@ -281,8 +324,12 @@ internal class GameSession(private val application: Application) {
         }
     }
 
-    private fun activeScreen(game: SaveSlot.ReadResult.Available, notice: String?): Screen.Active =
-        if (game.sparring == null) Screen.Exploring(game, notice) else Screen.Sparring(game, notice)
+    private fun activeScreen(
+        game: SaveSlot.ReadResult.Available,
+        notice: String?,
+        posture: ExplorationPosture = ExplorationPosture.STANDING,
+    ): Screen.Active =
+        if (game.sparring == null) Screen.Exploring(game, notice, posture) else Screen.Sparring(game, notice)
 
     private fun show(next: Screen) {
         screen = next
@@ -353,6 +400,10 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.InvalidQuestState -> getString(R.string.quest_state_invalid)
     ActionRequirement.QuestUnavailable -> getString(R.string.quest_unavailable)
     ActionRequirement.TrialIntroductionRequired -> getString(R.string.trial_introduction_required)
+    ActionRequirement.CommissionIntroductionRequired -> getString(R.string.commission_introduction_required)
+    is ActionRequirement.QuestItemMissing -> getString(
+        if (requirement.worn) R.string.commission_worn else R.string.commission_missing, requirement.name,
+    )
     ActionRequirement.QuestLocation -> getString(R.string.quest_wrong_location)
     ActionRequirement.QuestRoundChanged -> getString(R.string.quest_round_changed)
     ActionRequirement.QuestAlreadyActive -> getString(R.string.quest_already_active)
@@ -378,12 +429,7 @@ internal fun Context.requirementText(requirement: ActionRequirement): String = w
     ActionRequirement.CombatHealthFull -> getString(R.string.inventory_full_health)
     is ActionRequirement.CombatWeaponRequired -> when (val weapon = requirement.weapon) {
         null -> getString(R.string.combat_unarmed)
-        else -> getString(R.string.combat_weapon_required, getString(when (weapon) {
-            WeaponType.SWORD -> R.string.combat_sword
-            WeaponType.SABER -> R.string.combat_saber
-            WeaponType.STAFF -> R.string.combat_staff
-            WeaponType.WHIP -> R.string.combat_whip
-        }))
+        else -> getString(R.string.combat_weapon_required, getString(weapon.label()))
     }
     is ActionRequirement.CombatArtNotApplied -> getString(R.string.combat_art_not_applied, requirement.name)
     is ActionRequirement.CombatEffectActive -> getString(R.string.combat_effect_active, requirement.name, requirement.remaining)

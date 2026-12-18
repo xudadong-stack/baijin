@@ -3327,8 +3327,8 @@
         "#.......#",
         "#######.#",
         "###.....#",
-        "###.....#",
-        "###.....#",
+        "##......#",
+        "##......#",
         "####.####"
       ],
       "exits": [
@@ -3362,10 +3362,10 @@
       ],
       "scenery": [
         {
-          "kind": "TRUNK",
+          "kind": "TABLE",
           "x": 5.5,
-          "y": 1.92,
-          "width": 0.78,
+          "y": 1.73,
+          "width": 0.9,
           "footprint": [
             {
               "x": 5,
@@ -3374,10 +3374,10 @@
           ]
         },
         {
-          "kind": "TRUNK",
+          "kind": "JAR",
           "x": 7.5,
-          "y": 1.92,
-          "width": 0.78,
+          "y": 1.85,
+          "width": 0.72,
           "footprint": [
             {
               "x": 7,
@@ -3386,11 +3386,26 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 1.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
+          "kind": "TABLE",
+          "x": 2.22,
+          "y": 4.76,
+          "width": 1.42,
+          "footprint": [
+            {
+              "x": 1,
+              "y": 4
+            },
+            {
+              "x": 2,
+              "y": 4
+            }
+          ]
+        },
+        {
+          "kind": "STOOL",
+          "x": 1.23,
+          "y": 4.66,
+          "width": 0.45,
           "footprint": [
             {
               "x": 1,
@@ -3399,24 +3414,10 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 2.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
-          "footprint": [
-            {
-              "x": 2,
-              "y": 4
-            }
-          ]
-        },
-        {
-          "kind": "COUNTER",
-          "x": 3.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
+          "kind": "STOOL",
+          "x": 3.21,
+          "y": 4.66,
+          "width": 0.45,
           "footprint": [
             {
               "x": 3,
@@ -3425,24 +3426,10 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 4.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
-          "footprint": [
-            {
-              "x": 4,
-              "y": 4
-            }
-          ]
-        },
-        {
-          "kind": "COUNTER",
+          "kind": "TABLE",
           "x": 5.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
+          "y": 4.79,
+          "width": 0.93,
           "footprint": [
             {
               "x": 5,
@@ -3451,71 +3438,31 @@
           ]
         },
         {
-          "kind": "COUNTER",
-          "x": 6.5,
-          "y": 5,
-          "width": 1,
-          "height": 1.0,
-          "footprint": [
-            {
-              "x": 6,
-              "y": 4
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 1.5,
-          "y": 5.92,
-          "width": 0.55,
+          "kind": "BED",
+          "x": 1.37,
+          "y": 7.3,
+          "width": 0.94,
+          "height": 1.77,
           "footprint": [
             {
               "x": 1,
               "y": 5
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 2.5,
-          "y": 5.92,
-          "width": 0.55,
-          "footprint": [
-            {
-              "x": 2,
-              "y": 5
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 1.5,
-          "y": 6.92,
-          "width": 0.55,
-          "footprint": [
+            },
             {
               "x": 1,
               "y": 6
-            }
-          ]
-        },
-        {
-          "kind": "JAR",
-          "x": 2.5,
-          "y": 6.92,
-          "width": 0.55,
-          "footprint": [
+            },
             {
-              "x": 2,
-              "y": 6
+              "x": 1,
+              "y": 7
             }
           ]
         },
         {
-          "kind": "JAR",
-          "x": 1.5,
-          "y": 7.92,
-          "width": 0.55,
+          "kind": "TRUNK",
+          "x": 1.37,
+          "y": 8.01,
+          "width": 0.76,
           "footprint": [
             {
               "x": 1,
@@ -3525,13 +3472,13 @@
         },
         {
           "kind": "JAR",
-          "x": 2.5,
-          "y": 7.92,
+          "x": 2.36,
+          "y": 5.92,
           "width": 0.55,
           "footprint": [
             {
               "x": 2,
-              "y": 7
+              "y": 5
             }
           ]
         }
@@ -3638,8 +3585,8 @@
     },
     {
       "id": "town_mending_stall",
-      "name": "裁缝店柜台",
-      "sceneId": "tailor_shop",
+      "name": "村长家缝补处",
+      "sceneId": "chief_home",
       "tile": {
         "x": 5,
         "y": 5
@@ -3731,7 +3678,8 @@
       "tile": {
         "x": 10,
         "y": 8
-      }
+      },
+      "objectTile": {"x": 11, "y": 8}
     },
     {
       "id": "town_hall_gate",
@@ -3749,7 +3697,8 @@
       "tile": {
         "x": 3,
         "y": 7
-      }
+      },
+      "objectTile": {"x": 3, "y": 6}
     },
     {
       "id": "town_hall_watch_room",
@@ -3758,7 +3707,8 @@
       "tile": {
         "x": 7,
         "y": 5
-      }
+      },
+      "objectTile": {"x": 8, "y": 5}
     },
     {
       "id": "town_hall_main_room",
@@ -3768,6 +3718,54 @@
         "x": 4,
         "y": 5
       }
+    },
+    {
+      "id": "town_chief_parlor",
+      "name": "村长家会客处",
+      "sceneId": "chief_home",
+      "tile": {
+        "x": 1,
+        "y": 2
+      },
+      "objectTile": {
+        "x": 0,
+        "y": 2
+      }
+    },
+    {
+      "id": "town_monk_service",
+      "name": "西南街",
+      "sceneId": "town",
+      "tile": {"x": 8, "y": 7},
+      "objectTile": {"x": 8, "y": 8}
+    },
+    {
+      "id": "town_tailor_apprentice_service",
+      "name": "裁缝店前间",
+      "sceneId": "tailor_shop",
+      "tile": {"x": 3, "y": 6},
+      "objectTile": {"x": 3, "y": 5}
+    },
+    {
+      "id": "town_tailor_elder_service",
+      "name": "裁缝店后间",
+      "sceneId": "tailor_shop",
+      "tile": {"x": 5, "y": 2},
+      "objectTile": {"x": 5, "y": 3}
+    },
+    {
+      "id": "town_child_service",
+      "name": "老婆婆家东侧",
+      "sceneId": "granny_home",
+      "tile": {"x": 6, "y": 6},
+      "objectTile": {"x": 6, "y": 5}
+    },
+    {
+      "id": "town_tofu_keeper_service",
+      "name": "豆腐案旁",
+      "sceneId": "tofu_shop",
+      "tile": {"x": 5, "y": 3},
+      "objectTile": {"x": 4, "y": 3}
     }
   ],
   "npcs": [
@@ -3775,6 +3773,8 @@
       "id": "sample_granny",
       "name": "老婆婆",
       "locationId": "granny_service",
+      "description": "住在镇西，常请后辈帮忙料理家务，也会匀些口粮给需要的人。",
+      "challengeEncounterId": "sample_granny_challenge",
       "morality": 60,
       "initialAffinity": 5,
       "luck": 50,
@@ -3850,6 +3850,8 @@
       "id": "sample_master",
       "name": "师父",
       "locationId": "town_training_shed",
+      "description": "在武馆西侧指点来学武的人，负责校场口信和开局的师门安排。",
+      "challengeEncounterId": "sample_master_challenge",
       "morality": 45,
       "initialAffinity": 0,
       "luck": 50,
@@ -3918,6 +3920,7 @@
       "services": [
         "SHOP",
         "MESSAGE",
+        "COMMISSION",
         "TRAINING",
         "SECT"
       ]
@@ -3926,6 +3929,8 @@
       "id": "town_sparring_partner",
       "name": "校场陪练",
       "locationId": "town_training_east",
+      "description": "在校场东侧帮人练习攻守，也能转达校场的口信。",
+      "challengeEncounterId": "town_sparring_partner_challenge",
       "morality": 30,
       "initialAffinity": 0,
       "luck": 50,
@@ -3997,9 +4002,77 @@
       ]
     },
     {
+      "id": "town_chief",
+      "name": "村长",
+      "locationId": "town_chief_parlor",
+      "description": "平安镇的村长，平日在家中会客，熟悉镇民的住处和近况。",
+      "challengeEncounterId": "town_chief_challenge",
+      "morality": 55,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {
+            "title": "在会客处打招呼",
+            "text": "有事一件件讲。你说得清楚，我这儿就好记。"
+          },
+          {
+            "title": "看看现在可以拜访谁",
+            "text": "先看手头有没有该办的一趟。有活可接时，我把人名和地方一道告诉你。"
+          },
+          {
+            "title": "问拜访怎么算办妥",
+            "text": "跟托你去找的人见一面，把要问的话说到。问清了，这趟就算办妥。"
+          },
+          {
+            "title": "问镇上这几天忙什么",
+            "text": "镇口在修路，走街的人来去得多。找人问事时，耐心等人把手里的活放下。"
+          }
+        ],
+        "NORMAL": [
+          {
+            "title": "问他怎么认得镇上各家",
+            "text": "光记门牌可不成。有人收了摊先到井边歇脚，走两步过去，比站家门前等更快。"
+          },
+          {
+            "title": "问能替他往哪儿走一趟",
+            "text": "先看这趟要见谁。我给你指个常去的地方，到了以后，你自己开口。"
+          },
+          {
+            "title": "问谈完之后做什么",
+            "text": "问清了就算办妥。下回来我家，若还有人要见，我再告诉你。"
+          },
+          {
+            "title": "问路修好他想先去哪儿",
+            "text": "我想从镇口慢慢走一遍。看看雨天抱着东西的人，能不能两手腾不开也走稳当。"
+          }
+        ],
+        "CLOSE": [
+          {
+            "title": "聊这一路见了哪些镇民",
+            "text": "你比我去得勤。有些话我一坐正堂，人家就咽回去了。你听到了什么，坐下说说。"
+          },
+          {
+            "title": "问有没有哪户想托人看看",
+            "text": "有合适的，我先把人和地方告诉你。你手头的活做完了，就来看看下一趟。"
+          },
+          {
+            "title": "请他教怎么上门问话",
+            "text": "先说明来意，再让人把手里那件事收尾。人心里松了，有话也愿意讲。"
+          },
+          {
+            "title": "问他年轻时怎样记事",
+            "text": "我拿豆子记过户数。如今簿子齐了，碰上急事，我的手还是爱数两下。"
+          }
+        ]
+      }
+    },
+    {
       "id": "town_seamstress",
       "name": "中年妇人",
       "locationId": "town_mending_stall",
+      "description": "在村长家的缝补处做针线活，手边常备布料与衣物。",
+      "challengeEncounterId": "town_seamstress_challenge",
       "morality": 45,
       "initialAffinity": 0,
       "luck": 50,
@@ -4071,6 +4144,8 @@
       "id": "town_physician",
       "name": "游方郎中",
       "locationId": "town_medicine_stall",
+      "description": "在东街摆摊，熟悉药材和镇上的伤病，随身带着行医用的药箱。",
+      "challengeEncounterId": "town_physician_challenge",
       "morality": -20,
       "initialAffinity": 0,
       "luck": 50,
@@ -4142,6 +4217,8 @@
       "id": "town_trial_opponent",
       "name": "试武对手",
       "locationId": "town_trial_platform",
+      "description": "在校场北台等候领到试武委托的人，负责检验他们的攻守功夫。",
+      "challengeEncounterId": "training_yard_trial",
       "morality": 35,
       "initialAffinity": 0,
       "luck": 50,
@@ -4207,6 +4284,216 @@
       "services": [
         "TRIAL"
       ]
+    },
+    {
+      "id": "town_monk",
+      "name": "道德和尚",
+      "locationId": "town_monk_service",
+      "description": "常在镇西南街的路沿上驻足。走街的人有为难事，也会停下来同他说两句。",
+      "challengeEncounterId": "town_monk_challenge",
+      "morality": 40,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "问钟在什么时候响", "text": "等值钟的人到齐，先有一记提醒。"},
+          {"title": "请他听一件为难事", "text": "先把发生的讲明白，慢着说。"},
+          {"title": "问他为何守在这里", "text": "这里有人经过，话听得见。"},
+          {"title": "问念珠怎么数", "text": "慢一点数，手上这一颗先摸稳。"}
+        ],
+        "NORMAL": [
+          {"title": "问钟在什么时候响", "text": "早晚各有时候，听见钟声，街边的人便知道该收哪一摊。"},
+          {"title": "请他听一件为难事", "text": "我愿意听。先说还有谁会被这件事牵连。"},
+          {"title": "问他为何守在这里", "text": "我习惯了街上一天的声音，日子也好记。"},
+          {"title": "问念珠怎么数", "text": "念头乱了，便从手里这一颗重新数。"}
+        ],
+        "CLOSE": [
+          {"title": "问钟在什么时候响", "text": "有时我敲慢一点，是等走远的人也能听清。"},
+          {"title": "请他听一件为难事", "text": "你若愿意重讲一遍，我也陪你想想哪些地方还有转圜。"},
+          {"title": "问他为何守在这里", "text": "旧友说钟声让我听着心安。他后来走远，我倒一直记着。"},
+          {"title": "问念珠怎么数", "text": "有一颗磨得比旁的圆，我每次摸到就想起带我入门的人。"}
+        ]
+      }
+    },
+    {
+      "id": "town_tailor_apprentice",
+      "name": "小裁缝",
+      "locationId": "town_tailor_apprentice_service",
+      "description": "在裁缝店前间理布、量尺寸，正跟着老裁缝学做衣裳。",
+      "challengeEncounterId": "town_tailor_apprentice_challenge",
+      "morality": 30,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "看裁好的布片", "text": "手先擦一擦，布片得留给客人。"},
+          {"title": "问量衣从哪开始", "text": "先站直，手上的东西搁一搁。"},
+          {"title": "聊学手艺最难处", "text": "刚入行，先把线引过去。"},
+          {"title": "问怎样收线头", "text": "先别扯，扯紧了布会起皱。"}
+        ],
+        "NORMAL": [
+          {"title": "看裁好的布片", "text": "这块做领口，那块才够裁一只袖子。"},
+          {"title": "问量衣从哪开始", "text": "我先量肩，再记袖口留多少。"},
+          {"title": "聊学手艺最难处", "text": "师傅说第一针慢一点，后头才齐。"},
+          {"title": "问怎样收线头", "text": "往里藏两针，翻过来找不着线头才算收好。"}
+        ],
+        "CLOSE": [
+          {"title": "看裁好的布片", "text": "来，把两块叠一下，你帮我看看花纹接得齐不齐。"},
+          {"title": "问量衣从哪开始", "text": "头次我量到自己身上，结果客人比我高一头。"},
+          {"title": "聊学手艺最难处", "text": "我练坏的线都攒在抽屉里，那一团能织件小衣。"},
+          {"title": "问怎样收线头", "text": "你看看我袖口，今天这针终于没露在线外了。"}
+        ]
+      }
+    },
+    {
+      "id": "town_tailor_elder",
+      "name": "老裁缝",
+      "locationId": "town_tailor_elder_service",
+      "description": "在裁缝店后间看布裁衣，掂一掂布边便能分清厚薄。",
+      "challengeEncounterId": "town_tailor_elder_challenge",
+      "morality": 10,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "问旧衣能否补", "text": "摊开看里衬，裂在哪儿我才说得准。"},
+          {"title": "问怎么辨料", "text": "给我看布边，光看正面容易看走眼。"},
+          {"title": "问常来店里的客人", "text": "我记尺寸，至于谁穿，问衣主去。"},
+          {"title": "聊旧布尺", "text": "尺在案上，量完搁回去。"}
+        ],
+        "NORMAL": [
+          {"title": "问旧衣能否补", "text": "接缝还结实的话，换一片布就够。"},
+          {"title": "问怎么辨料", "text": "轻轻一捻，厚薄和经纬就有数了。"},
+          {"title": "问常来店里的客人", "text": "常来的各有要求，有人袖口留宽一些。"},
+          {"title": "聊旧布尺", "text": "尺口磨圆了些，量肩时得从下一格起。"}
+        ],
+        "CLOSE": [
+          {"title": "问旧衣能否补", "text": "这件你穿惯了，我会先看哪些旧针脚值得留下。"},
+          {"title": "问怎么辨料", "text": "当年我把一匹漂亮的布买错了，学费交在这两根指头上。"},
+          {"title": "问常来店里的客人", "text": "以前一位客人只做同款，说家里人远远看见便认得他。"},
+          {"title": "聊旧布尺", "text": "跟我学手艺的人都用过这把尺，换新的反倒不顺手。"}
+        ]
+      }
+    },
+    {
+      "id": "town_child",
+      "name": "小顽童",
+      "locationId": "town_child_service",
+      "description": "常在老婆婆家的东侧玩耍，手里几乎总拽着风筝线。",
+      "challengeEncounterId": "town_child_challenge",
+      "morality": 25,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "问风筝是谁扎的", "text": "你先别碰尾巴，我刚给它理顺。"},
+          {"title": "问怎么走到井边", "text": "沿街走，听见水桶响就近了。"},
+          {"title": "问他爱和谁玩", "text": "一起跑得动的那几个。"},
+          {"title": "问线轴怎么缠", "text": "你别往反方向绕，我才把它解开。"}
+        ],
+        "NORMAL": [
+          {"title": "问风筝是谁扎的", "text": "竹条是东街捡的，纸还是我自己贴的。"},
+          {"title": "问怎么走到井边", "text": "下过雨走右边，左边水洼特别深。"},
+          {"title": "问他爱和谁玩", "text": "我和隔壁轮流拽风筝线，输的人收线。"},
+          {"title": "问线轴怎么缠", "text": "先把线头压在里面，顺着绕才不会打结。"}
+        ],
+        "CLOSE": [
+          {"title": "问风筝是谁扎的", "text": "我把它画成一条鱼，放上天时，水里的鱼会不会羡慕？"},
+          {"title": "问怎么走到井边", "text": "我带你看我上回跳过的那道沟，再过去就是井。"},
+          {"title": "问他爱和谁玩", "text": "我最怕玩伴突然不来，有人和我约好了我就一直等。"},
+          {"title": "问线轴怎么缠", "text": "上回结打得太紧，老婆婆拿针挑了半天才解开。"}
+        ]
+      }
+    },
+    {
+      "id": "town_tofu_keeper",
+      "name": "豆腐店掌柜",
+      "locationId": "town_tofu_keeper_service",
+      "description": "在镇西豆腐店看守案台，天未亮就起来磨豆、起锅。",
+      "challengeEncounterId": "town_tofu_keeper_challenge",
+      "morality": 10,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "看摊上口粮", "text": "锅边有水汽，站外侧看牌子。"},
+          {"title": "问清早为何开摊", "text": "早起才赶得上赶路的人。"},
+          {"title": "打听市街邻摊", "text": "街里有几家，你要问哪一门生意。"},
+          {"title": "问豆腐何时出模", "text": "得再等一会儿，压不住就会散。"}
+        ],
+        "NORMAL": [
+          {"title": "看摊上口粮", "text": "先看份量和标价，给谁带都好算。"},
+          {"title": "问清早为何开摊", "text": "天亮前先起锅，第一拨多是出门做活的。"},
+          {"title": "打听市街邻摊", "text": "缝补和卖线都在市街，顺路可看看。"},
+          {"title": "问豆腐何时出模", "text": "掀开布时不再往下滴水，差不多就成了。"}
+        ],
+        "CLOSE": [
+          {"title": "看摊上口粮", "text": "你常往远处走，我教你把路粮分开包，走远也不怕压坏。"},
+          {"title": "问清早为何开摊", "text": "最早来的常是扫街的人，我听脚步就知道锅该开了。"},
+          {"title": "打听市街邻摊", "text": "去找做针线的问一句，她比我更清楚这街谁收了摊。"},
+          {"title": "问豆腐何时出模", "text": "头一盘还热着时最香，我给自家留的也是那一盘。"}
+        ]
+      }
+    },
+    {
+      "id": "town_scholar",
+      "name": "顾炎武",
+      "locationId": "town_hall_counter",
+      "description": "常驻镇公所外间，负责登记赏簿，平日也整理书册。",
+      "challengeEncounterId": "town_scholar_challenge",
+      "morality": 40,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "在柜台前说明来意", "text": "在这边说就好。我先翻到你名下，再说哪一笔的事。"},
+          {"title": "问账页怎么分", "text": "人名和日子各有一栏。记清了，后头来问才翻得快。"},
+          {"title": "问生字该怎么认", "text": "先看它在句里作什么，再回头认字形。"},
+          {"title": "问账没对上怎么办", "text": "有凭据的那几张先留下，别混了。"}
+        ],
+        "NORMAL": [
+          {"title": "在柜台前说明来意", "text": "一页一人。翻页前我先按住角，写错一笔容易，回头找这笔能找一天。"},
+          {"title": "问账页怎么分", "text": "铜钱和件数分两栏。每回过一遍，就知道哪笔写岔了。"},
+          {"title": "问生字该怎么认", "text": "先记自家一天用掉的米和钱，连着记几天，再来对数。"},
+          {"title": "问账没对上怎么办", "text": "先找有凭据的几笔。剩下那一笔，多半就露出来了。"}
+        ],
+        "CLOSE": [
+          {"title": "在柜台前说明来意", "text": "等外间静了，我就泡碗热茶，把砚台洗干净。白日里一口顾不上喝，晚上那碗格外香。"},
+          {"title": "问账页怎么分", "text": "旧簿放在下层，纸薄了，翻时得从边上托着。"},
+          {"title": "问生字该怎么认", "text": "小时候我记不住的字就另写一张夹进书里，读到了再翻出来。"},
+          {"title": "问账没对上怎么办", "text": "有一年下雨，票据字都洇了，只好挨家再核一遍。"}
+        ]
+      }
+    },
+    {
+      "id": "town_constable",
+      "name": "捕快",
+      "locationId": "town_hall_watch_room",
+      "description": "在镇公所东侧值房整理案卷，出门巡查时也留心街巷的岔路。",
+      "challengeEncounterId": "town_constable_challenge",
+      "morality": 40,
+      "initialAffinity": 0,
+      "luck": 50,
+      "dialogue": {
+        "WARY": [
+          {"title": "在值房门口说话", "text": "就站这儿说。桌上的单子按轮铺着，我得认清你问的是哪一趟。"},
+          {"title": "问案卷先记什么", "text": "姓名和出没的地方都写在这一页，先把这两项看清。"},
+          {"title": "问哪个路口容易走错", "text": "门外先看方向，别一路跟着人群走。"},
+          {"title": "问他刚做捕快时学的哪一课", "text": "先听人把一句话说完，再问他最早在哪儿见到的。"}
+        ],
+        "NORMAL": [
+          {"title": "在值房门口说话", "text": "这一摞是近日收到的消息，那一摞是已核过的差事。两头顺序摆对了，找起来快。"},
+          {"title": "问案卷先记什么", "text": "同名的要多核一句。问清是谁，再问他在什么地方出没。"},
+          {"title": "问哪个路口容易走错", "text": "从衙门出去，过了转角再数巷子，别把第一条窄缝算进去。"},
+          {"title": "问他刚做捕快时学的哪一课", "text": "问得明白，能省两趟冤枉路。"}
+        ],
+        "CLOSE": [
+          {"title": "在值房门口说话", "text": "刚做这行时我也会把案卷顺序翻乱，直到挨了几回训才改过来。"},
+          {"title": "问案卷先记什么", "text": "我吃过一次没问全的亏，跑到河对岸才知道认错了人。"},
+          {"title": "问哪个路口容易走错", "text": "以前我巡街，常在岔口站久一点，等同行的人都跟上。"},
+          {"title": "问他刚做捕快时学的哪一课", "text": "越是自认熟悉的人和地方，越该开口问清楚。"}
+        ]
+      }
     }
   ],
   "quests": [
@@ -4221,7 +4508,7 @@
           "name": "确认试武安排",
           "actionLabel": "确认试武安排",
           "npcId": "sample_master",
-          "completionText": "师父说，试武对手在校场北台等你。先来我这里领棍和盘缠，再到镇西裁缝店找中年妇人置办护具。"
+          "completionText": "师父说，试武对手在校场北台等你。先来我这里领棍和盘缠，再到镇东村长家找中年妇人置办护具。"
         }
       ],
       "reward": {
@@ -4289,6 +4576,40 @@
       "settleOnObjective": true
     },
     {
+      "id": "town_visit",
+      "name": "拜访镇民",
+      "giverNpcId": "town_chief",
+      "turnInNpcId": "town_chief",
+      "reward": {
+        "coins": 40,
+        "potential": 12,
+        "experience": 20,
+        "items": [],
+        "martialArts": []
+      },
+      "objectives": [
+        {
+          "id": "visit_granny",
+          "name": "拜访老婆婆",
+          "actionLabel": "问南井边的石路",
+          "npcId": "sample_granny",
+          "assignmentText": "去趟镇西老婆婆家，替我问问南井边那段石路，下雨时好不好走。",
+          "completionText": "老婆婆说，井边靠墙的石板雨后发滑。要修石路，先给提水的人留一段干爽的落脚处。"
+        },
+        {
+          "id": "visit_physician",
+          "name": "拜访游方郎中",
+          "actionLabel": "问药摊旁的歇脚处",
+          "npcId": "town_physician",
+          "assignmentText": "去镇东药摊找游方郎中，问问来往的行人多在哪儿歇脚。",
+          "completionText": "游方郎中说，过桥的人常在药摊边站一会儿。若能搁条长凳，让人放下担子喝口水，就方便多了。"
+        }
+      ],
+      "assignOnDialogue": true,
+      "settleOnObjective": true,
+      "repeatable": true
+    },
+    {
       "id": "training_message",
       "name": "校场口信",
       "giverNpcId": "sample_master",
@@ -4337,6 +4658,60 @@
         "potential": 8,
         "experience": 3,
         "items": [],
+        "martialArts": []
+      }
+    },
+    {
+      "id": "sect_drill",
+      "name": "师门演练",
+      "giverNpcId": "sample_master",
+      "turnInNpcId": "sample_master",
+      "sectDrill": true,
+      "repeatable": true,
+      "objectives": [
+        {
+          "id": "win_sparring",
+          "name": "到校场东侧找陪练切磋，赢一场后确认战利品。",
+          "actionLabel": "切磋",
+          "npcId": "town_sparring_partner",
+          "encounterId": "opening_sparring",
+          "completionText": "切磋已胜，回校场西侧找师父，在「师门安排」中复命。"
+        }
+      ],
+      "reward": {
+        "coins": 8,
+        "potential": 4,
+        "experience": 3,
+        "items": [],
+        "martialArts": []
+      }
+    },
+    {
+      "id": "spare_wristguard",
+      "name": "备副护腕",
+      "giverNpcId": "sample_master",
+      "turnInNpcId": "sample_master",
+      "requiresIntroduction": true,
+      "itemCommission": true,
+      "turnInItems": [
+        { "itemId": "cloth_wristguard", "quantity": 1 }
+      ],
+      "objectives": [
+        {
+          "id": "deliver_wristguard",
+          "name": "交给师父一件未穿戴的布护腕，可得厚布护腕一件。",
+          "actionLabel": "交付布护腕 ×1",
+          "npcId": "sample_master",
+          "completionText": "已交付布护腕 ×1，获得厚布护腕 ×1。"
+        }
+      ],
+      "reward": {
+        "coins": 0,
+        "potential": 0,
+        "experience": 0,
+        "items": [
+          { "itemId": "thick_cloth_wristguard", "quantity": 1 }
+        ],
         "martialArts": []
       }
     }
@@ -4458,6 +4833,176 @@
           }
         }
       ]
+    },
+    {
+      "id": "sample_granny_challenge",
+      "npcId": "sample_granny",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 6,
+        "agility": 6,
+        "maxHealth": 32,
+        "maxInnerPower": 6,
+        "defense": {"baseParryPercent": 6, "protection": 1}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "sample_master_challenge",
+      "npcId": "sample_master",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 11,
+        "agility": 9,
+        "maxHealth": 68,
+        "maxInnerPower": 28,
+        "defense": {"baseParryPercent": 18, "protection": 6}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_sparring_partner_challenge",
+      "npcId": "town_sparring_partner",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 7,
+        "maxHealth": 45,
+        "maxInnerPower": 18,
+        "defense": {"baseParryPercent": 8, "protection": 0}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_chief_challenge",
+      "npcId": "town_chief",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 9,
+        "agility": 6,
+        "maxHealth": 56,
+        "maxInnerPower": 18,
+        "defense": {"baseParryPercent": 14, "protection": 4}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_seamstress_challenge",
+      "npcId": "town_seamstress",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 6,
+        "agility": 7,
+        "maxHealth": 36,
+        "maxInnerPower": 8,
+        "defense": {"baseParryPercent": 6, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_physician_challenge",
+      "npcId": "town_physician",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 9,
+        "maxHealth": 44,
+        "maxInnerPower": 20,
+        "defense": {"baseParryPercent": 10, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_monk_challenge",
+      "npcId": "town_monk",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 11,
+        "agility": 8,
+        "maxHealth": 62,
+        "maxInnerPower": 28,
+        "defense": {"baseParryPercent": 12, "protection": 4}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_tailor_apprentice_challenge",
+      "npcId": "town_tailor_apprentice",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 6,
+        "agility": 8,
+        "maxHealth": 30,
+        "maxInnerPower": 8,
+        "defense": {"baseParryPercent": 5, "protection": 1}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_tailor_elder_challenge",
+      "npcId": "town_tailor_elder",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 6,
+        "maxHealth": 36,
+        "maxInnerPower": 9,
+        "defense": {"baseParryPercent": 7, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_child_challenge",
+      "npcId": "town_child",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 4,
+        "agility": 8,
+        "maxHealth": 22,
+        "maxInnerPower": 5,
+        "defense": {"baseParryPercent": 3, "protection": 0}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_tofu_keeper_challenge",
+      "npcId": "town_tofu_keeper",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 7,
+        "agility": 7,
+        "maxHealth": 37,
+        "maxInnerPower": 8,
+        "defense": {"baseParryPercent": 6, "protection": 2}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_scholar_challenge",
+      "npcId": "town_scholar",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 12,
+        "agility": 6,
+        "maxHealth": 42,
+        "maxInnerPower": 12,
+        "powerBonus": 3,
+        "defense": {"baseParryPercent": 3, "protection": 0}
+      },
+      "damageVariance": 1
+    },
+    {
+      "id": "town_constable_challenge",
+      "npcId": "town_constable",
+      "playerDefense": {"baseParryPercent": 5},
+      "opponent": {
+        "strength": 10,
+        "agility": 9,
+        "maxHealth": 55,
+        "maxInnerPower": 16,
+        "defense": {"baseParryPercent": 10, "protection": 4}
+      },
+      "damageVariance": 1
     }
   ],
   "basicWeaponArts": {"SWORD": "basic_sword", "SABER": "basic_saber", "WHIP": "basic_whip"},

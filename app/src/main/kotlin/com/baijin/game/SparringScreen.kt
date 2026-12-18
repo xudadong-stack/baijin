@@ -77,6 +77,7 @@ internal class SparringScreen(private val context: Context, private val session:
         visibility = View.GONE
         setOnClickListener { followLatest() }
     }
+    private val quests = context.gameButton(R.string.quests)
     private val confirm = context.gameButton(R.string.sparring_claim, primary = true)
     private val review = context.gameButton(R.string.sparring_log).apply {
         setOnClickListener {
@@ -93,7 +94,7 @@ internal class SparringScreen(private val context: Context, private val session:
         setOnClickListener { session.retrySave() }
     }
     private val combatControls = buttonRow(actions)
-    private val resultControls = buttonRow(listOf(review, confirm))
+    private val resultControls = buttonRow(listOf(review, quests, confirm))
 
     val view = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -301,6 +302,18 @@ internal class SparringScreen(private val context: Context, private val session:
         val text = formatLines(decisiveRound).append("\n\n").append(summary)
         if (result is SparringResult.Victory && result.experienceGranted > 0) {
             text.append("\n").append(context.getString(R.string.combat_first_victory_experience, result.experienceGranted))
+        }
+        val drill = game.exploration.quests.firstOrNull { it.awaitsConfirmation }
+        quests.visibility = if (drill == null) View.GONE else View.VISIBLE
+        if (drill != null) {
+            val round = context.getString(R.string.quest_round, checkNotNull(drill.round).number)
+            val status = context.drillStatus(drill)
+            text.append("\n").append(drill.quest.name).append(" · ").append(round).append(" · ").append(status)
+            quests.setOnClickListener {
+                dialog = AlertDialog.Builder(context).setTitle(drill.quest.name)
+                    .setMessage("$round\n${checkNotNull(drill.objective).name}\n$status")
+                    .setPositiveButton(R.string.close, null).show()
+            }
         }
         if (resultText.text.toString() != text.toString()) {
             resultText.text = text

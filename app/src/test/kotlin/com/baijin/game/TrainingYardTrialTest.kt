@@ -83,6 +83,34 @@ class TrainingYardTrialTest {
         assertEquals(QuestStage.IN_PROGRESS, spar.state.questRounds[trial]?.stage)
     }
 
+    @Test fun wristguardDeliveryRestartsFromTheLastCommittedStateWithoutAdvancingTrial() {
+        val quest = "spare_wristguard"
+        val cloth = "cloth_wristguard"
+        val thick = "thick_cloth_wristguard"
+        val deliver = GameAction.TurnInQuest(quest, 1)
+        for (sect in content.openingTraining!!.sects) {
+            val previous = walk(prepare(sect).state, master)
+            val start = SaveSnapshot.restore(SaveSnapshot.encode(previous), engine) as ActionResult.Display
+            assertEquals(previous, start.state)
+            assertNull(start.state.questRounds[quest])
+            val accepted = restore(change(start.state, GameAction.AcceptQuest(quest, "deliver_wristguard", 0)))
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestItemMissing("布护腕", true)),
+                engine.dispatch(accepted.state, deliver))
+            val ready = change(accepted.state, GameAction.Unequip(EquipmentSlot.HANDS, cloth))
+            val original = SaveSnapshot.encode(ready.state)
+            val pending = change(ready.state, deliver)
+            val interrupted = SaveSnapshot.restore(original, engine) as ActionResult.Display
+            assertEquals(ready.state, interrupted.state)
+            val paid = restore(change(interrupted.state, deliver))
+            assertEquals(pending.state, paid.state)
+            assertEquals(ready.state.inventory - cloth + (thick to 1), paid.state.inventory)
+            assertEquals(QuestStage.TURNED_IN, paid.state.questRounds[quest]?.stage)
+            assertEquals(previous.questRounds[trial], paid.state.questRounds[trial])
+            assertFalse(paid.state.trialTurnedIn)
+            assertEquals(ActionResult.Blocked(ActionRequirement.QuestRoundChanged), engine.dispatch(paid.state, deliver))
+        }
+    }
+
     @Test fun rematchesNeverRepeatTheFirstVictoryOrTheClaimedToken() {
         val prepared = prepare(content.openingTraining!!.sects.first()).state
         val win = winning(prepared)
@@ -163,7 +191,108 @@ class TrainingYardTrialTest {
         assertTrue(restored.state.wonEncounters.isEmpty())
     }
 
-    private fun prepare(sect: OpeningSectDefinition): ActionResult.Changed {
+    @Test fun drillRestartsAtEveryBoundaryAndPaysOnlyForEachNewConfirmedWin() {
+        for (sect in content.openingTraining!!.sects) {
+            var state = trainedAtMaster(sect)
+            val initial = state
+            val drill = "sect_drill"
+            val legacy = SaveSnapshot.encode(state)
+            assertFalse(legacy.contains(drill))
+            assertFalse(legacy.contains("pendingBoutId"))
+            drillEvidence("${sect.id}-trained", state)
+            state = (SaveSnapshot.restore(legacy, engine) as ActionResult.Display).state
+            for (number in 1..2) {
+                val start = GameAction.AcceptQuest(drill, "win_sparring", number - 1)
+                val report = GameAction.TurnInQuest(drill, number)
+                val accepted = restore(change(state, start))
+                assertEquals(QuestRound(number, start.objectiveId, QuestStage.IN_PROGRESS), accepted.state.questRounds[drill])
+                assertEquals(ActionResult.Blocked(ActionRequirement.QuestRoundChanged), engine.dispatch(accepted.state, report))
+                val partner = walk(accepted.state, "town_training_east")
+                val opening = (0L..200L).asSequence()
+                    .map { change(partner, GameAction.BeginSparring("town_sparring_partner", it)) }
+                    .first { terminal(it).sparring?.result is SparringResult.Victory }
+                val round = act(opening, CombatAction.Attack())
+                assertNull(round.sparring!!.result)
+                val won = terminal(restore(round))
+                assertEquals(terminal(opening), won)
+                val pending = restore(won)
+                assertEquals(won.state, pending.state)
+                assertEquals(won.sparring, pending.sparring)
+                assertTrue(pending.exploration.quests.single { it.quest.id == drill }.awaitsConfirmation)
+                val claim = GameAction.ClaimSparringLoot(pending.sparring!!.boutId)
+                val ready = restore(change(pending.state, claim, pending.sparring))
+                assertNull(ready.sparring)
+                assertEquals(QuestRound(number, start.objectiveId, QuestStage.READY), ready.state.questRounds[drill])
+                assertEquals(ActionResult.Blocked(ActionRequirement.SparringChanged), engine.dispatch(ready.state, claim))
+                val back = walk(ready.state, master)
+                assertEquals(state.coins, back.coins)
+                assertEquals(state.potential, back.potential)
+                assertEquals(state.experience, back.experience)
+                val original = SaveSnapshot.encode(back)
+                val prepared = change(back, report)
+                val interrupted = SaveSnapshot.restore(original, engine) as ActionResult.Display
+                assertEquals(back, interrupted.state)
+                state = restore(change(interrupted.state, report)).state
+                assertEquals(prepared.state, state)
+                assertEquals(initial.coins + 8 * number, state.coins)
+                assertEquals(initial.potential + 4 * number, state.potential)
+                assertEquals(initial.experience + 3 * number, state.experience)
+                assertEquals(QuestRound(number, start.objectiveId, QuestStage.TURNED_IN), state.questRounds[drill])
+                assertEquals(ActionResult.Blocked(ActionRequirement.QuestRoundChanged), engine.dispatch(state, report))
+                assertFalse(state.trialTurnedIn)
+                if (number == 1) {
+                    drillEvidence("${sect.id}-opening", opening.state, opening.sparring)
+                    drillEvidence("${sect.id}-pending", pending.state, pending.sparring)
+                    drillEvidence("${sect.id}-back", back)
+                    drillEvidence("${sect.id}-paid", state)
+                }
+            }
+        }
+    }
+
+    @Test fun trialTokenWristguardAndDrillSettleIndependentlyInOneSave() {
+        val drill = "sect_drill"
+        val guard = "spare_wristguard"
+        val sect = content.openingTraining!!.sects.last()
+        val prepared = walk(prepare(sect).state, master)
+        val parallel = change(prepared, GameAction.AcceptQuest(guard, "deliver_wristguard", 0))
+        drillEvidence("parallel", parallel.state)
+        val started = change(parallel.state, GameAction.AcceptQuest(drill, "win_sparring", 0))
+        val won = winning(walk(started.state, platform))
+        val token = restore(change(won.state, GameAction.ClaimSparringLoot(won.sparring!!.boutId), won.sparring))
+        assertEquals(QuestStage.READY, token.state.questRounds[trial]?.stage)
+        assertEquals(started.state.questRounds[drill], token.state.questRounds[drill])
+        val partner = walk(token.state, "town_training_east")
+        val spar = (0L..200L).asSequence()
+            .map { terminal(change(partner, GameAction.BeginSparring("town_sparring_partner", it))) }
+            .first { it.sparring?.result is SparringResult.Victory }
+        val confirmed = restore(change(spar.state, GameAction.ClaimSparringLoot(spar.sparring!!.boutId), spar.sparring))
+        val back = walk(confirmed.state, master)
+        val paid = restore(change(back, GameAction.TurnInQuest(drill, 1)))
+        assertFalse(paid.state.trialTurnedIn)
+        assertEquals(back.inventory, paid.state.inventory)
+        assertEquals(1, paid.state.inventory["trial_token"])
+        assertEquals(QuestStage.READY, paid.state.questRounds[trial]?.stage)
+        assertEquals(QuestStage.IN_PROGRESS, paid.state.questRounds[guard]?.stage)
+        val removed = change(paid.state, GameAction.Unequip(EquipmentSlot.HANDS, "cloth_wristguard"))
+        val delivered = restore(change(removed.state, GameAction.TurnInQuest(guard, 1)))
+        val end = restore(change(delivered.state, turnIn))
+        assertTrue(end.state.trialTurnedIn)
+        assertFalse("trial_token" in end.state.inventory)
+        assertEquals((back.inventory["thick_cloth_wristguard"] ?: 0) + 1, end.state.inventory["thick_cloth_wristguard"])
+        assertEquals(prepared.coins + 16, end.state.coins)
+        assertEquals(prepared.potential + 12, end.state.potential)
+        assertEquals(prepared.experience + 11, end.state.experience)
+        for (id in listOf(drill, trial, guard)) assertEquals(QuestStage.TURNED_IN, end.state.questRounds[id]?.stage)
+    }
+
+    private fun drillEvidence(name: String, state: GameState, battle: SavedSparring? = null) {
+        System.getenv("BAIJIN_T23_EVIDENCE")?.let { directory ->
+            File(directory, "$name.json").writeText(SaveSnapshot.encode(state, battle))
+        }
+    }
+
+    private fun trainedAtMaster(sect: OpeningSectDefinition): GameState {
         var state = change(null, GameAction.Start(Gender.FEMALE, engine.creation.balancedAttributes)).state
         state = change(walk(state, master), GameAction.AcceptQuest("training_message", "confirm_arrangement", 0)).state
         state = change(walk(state, "town_training_east"),
@@ -173,6 +302,11 @@ class TrainingYardTrialTest {
         for (art in listOf("basic_unarmed", sect.unarmedArtId)) {
             state = change(state, GameAction.LearnMartialArt("sample_master", art, 1)).state
         }
+        return state
+    }
+
+    private fun prepare(sect: OpeningSectDefinition): ActionResult.Changed {
+        var state = trainedAtMaster(sect)
         state = change(state, GameAction.AcceptQuest("sample_sect_introduction", "confirm_trial", 0)).state
         state = change(state, GameAction.CompleteQuestObjective("sample_sect_introduction", "confirm_trial", 1)).state
         state = change(state, GameAction.TurnInQuest("sample_sect_introduction", 1)).state

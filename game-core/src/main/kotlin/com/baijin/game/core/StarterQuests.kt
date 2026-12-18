@@ -4,6 +4,7 @@ import com.baijin.game.core.content.AffinityBand
 import com.baijin.game.core.content.DialogueTopic
 import com.baijin.game.core.content.GameContent
 import com.baijin.game.core.content.NpcDefinition
+import com.baijin.game.core.content.NpcService
 import com.baijin.game.core.content.OpeningStaffDefinition
 import com.baijin.game.core.content.QuestDefinition
 import com.baijin.game.core.content.QuestObjective
@@ -12,7 +13,17 @@ import kotlin.random.Random
 
 enum class MoralityBand { SELF_SERVING, NEUTRAL, BENEVOLENT }
 
-data class NpcDialogue(val npc: NpcDefinition, val affinity: AffinityBand, val topics: List<DialogueTopic>) {
+sealed interface NpcOpening {
+    data class Task(val questId: String) : NpcOpening
+    data class SmallTalk(val topic: DialogueTopic?) : NpcOpening
+}
+
+data class NpcDialogue(
+    val npc: NpcDefinition,
+    val affinity: AffinityBand,
+    val topics: List<DialogueTopic>,
+    val opening: NpcOpening? = null,
+) {
     val morality: MoralityBand = when {
         npc.morality <= -20 -> MoralityBand.SELF_SERVING
         npc.morality >= 20 -> MoralityBand.BENEVOLENT
@@ -24,7 +35,12 @@ data class NpcDialogue(val npc: NpcDefinition, val affinity: AffinityBand, val t
 enum class QuestStage { IN_PROGRESS, READY, TURNED_IN }
 
 @Serializable
-data class QuestRound(val number: Int, val objectiveId: String, val stage: QuestStage)
+data class QuestRound(
+    val number: Int,
+    val objectiveId: String,
+    val stage: QuestStage,
+    val pendingBoutId: String? = null,
+)
 
 data class SectPreparation(val questId: String, val stage: QuestStage?) {
     val unlocked: Boolean get() = stage == QuestStage.TURNED_IN
@@ -32,6 +48,10 @@ data class SectPreparation(val questId: String, val stage: QuestStage?) {
 
 internal fun OpeningStaffDefinition.preparation(state: GameState) =
     SectPreparation(questId, state.questRounds[questId]?.stage)
+
+// Item availability can change after acceptance, so readiness is never persisted for a commission.
+private val QuestDefinition.turnInStage: QuestStage
+    get() = if (itemCommission) QuestStage.IN_PROGRESS else QuestStage.READY
 
 data class QuestView(
     val quest: QuestDefinition,
@@ -42,9 +62,13 @@ data class QuestView(
     val turnInPlace: String,
     val acceptanceBlock: ActionRequirement?,
     val canCompleteHere: Boolean,
-)
+    val turnInBlock: ActionRequirement? = null,
+) {
+    val awaitsTurnIn: Boolean get() = round?.stage == quest.turnInStage
+    val awaitsConfirmation: Boolean get() = round?.pendingBoutId != null
+}
 
-data class NpcMarker(val name: String, val tile: Tile, val serviceTile: Tile)
+data class NpcMarker(val name: String, val tile: Tile, val serviceTile: Tile, val id: String)
 
 internal class StarterQuests(private val content: GameContent, private val training: MartialTraining) {
     private val quests = content.quests.filter { it.objectives.isNotEmpty() }.associateBy { it.id }
@@ -53,15 +77,33 @@ internal class StarterQuests(private val content: GameContent, private val train
     private val scenes = content.scenes.associateBy { it.id }
     private val staff = content.openingTraining?.staff
 
-    fun validState(state: GameState): Boolean =
+    private fun QuestDefinition.introductionMet(state: GameState) =
+        !requiresIntroduction || staff?.preparation(state)?.unlocked == true
+
+    fun validState(state: GameState, battle: SavedSparring?): Boolean =
         state.potential >= 0 && state.experience >= 0 &&
             state.affinities.all { (id, value) -> id in npcs && value in -100..100 } &&
             state.questRounds.all { (id, round) ->
                 val quest = quests[id]
                 quest != null && round.number > 0 &&
-                    (quest.repeatBelowExperience != null || round.number == 1) &&
-                    quest.objectives.any { it.id == round.objectiveId }
+                    (quest.repeats || round.number == 1) &&
+                    (!quest.itemCommission || (round.stage != QuestStage.READY && quest.introductionMet(state))) &&
+                    quest.objectives.any { it.id == round.objectiveId } &&
+                    if (quest.sectDrill) training.introductionBlock(state) == null &&
+                        validDrillRound(quest, round, battle)
+                    else round.pendingBoutId == null
             }
+
+    private fun validDrillRound(quest: QuestDefinition, round: QuestRound, battle: SavedSparring?): Boolean {
+        val before = battle?.fight?.explorationAtStart
+        if (before != null && before.questRounds[quest.id] != round) return false
+        // A pending win and its unclaimed result must be restored together.
+        val expectedBout = battle?.takeIf {
+            round.stage == QuestStage.IN_PROGRESS && it.result is SparringResult.Victory &&
+                !it.fight.formal && it.fight.encounterId == quest.objectives.single().encounterId
+        }?.boutId
+        return round.pendingBoutId == expectedBout
+    }
 
     fun npcAt(state: GameState): NpcDialogue? {
         val npc = content.npcs.firstOrNull { at(state, it.locationId) } ?: return null
@@ -74,12 +116,16 @@ internal class StarterQuests(private val content: GameContent, private val train
         val topics = npc.dialogue.getValue(affinity).filter {
             tier >= (it.minAppearanceTier ?: 1) && tier <= (it.maxAppearanceTier ?: Int.MAX_VALUE)
         }
-        return NpcDialogue(npc, affinity, topics)
+        val hideCommission = NpcService.COMMISSION in npc.services && quests.values.none {
+            it.itemCommission && it.giverNpcId == npc.id && it.introductionMet(state)
+        }
+        val speaker = if (hideCommission) npc.copy(services = npc.services - NpcService.COMMISSION) else npc
+        return NpcDialogue(speaker, affinity, topics)
     }
 
     fun markers(scene: String): List<NpcMarker> = content.npcs.mapNotNull { npc ->
         val place = locations.getValue(npc.locationId)
-        if (place.sceneId == scene) NpcMarker(npc.name, place.objectTile ?: place.tile, place.tile) else null
+        if (place.sceneId == scene) NpcMarker(npc.name, place.objectTile ?: place.tile, place.tile, npc.id) else null
     }
 
     fun views(state: GameState): List<QuestView> = quests.values.map { quest ->
@@ -90,8 +136,9 @@ internal class StarterQuests(private val content: GameContent, private val train
                 target.npcId?.let(::npcPlace) ?: locationPlace(target.locationId!!)
             },
             npcPlace(quest.giverNpcId), npcPlace(quest.turnInNpcId), acceptanceBlock(state, quest, round),
-            round?.stage == QuestStage.IN_PROGRESS && objective != null && objective.encounterId == null &&
-                at(state, objectiveLocation(objective)),
+            canCompleteHere = !quest.itemCommission && round?.stage == QuestStage.IN_PROGRESS &&
+                objective != null && objective.encounterId == null && at(state, objectiveLocation(objective)),
+            turnInBlock = if (quest.itemCommission && round?.stage == quest.turnInStage) itemBlock(state, quest) else null,
         )
     }
 
@@ -125,7 +172,7 @@ internal class StarterQuests(private val content: GameContent, private val train
             round.objectiveId != action.objectiveId
         ) return QuestChange.Blocked(ActionRequirement.QuestRoundChanged)
         val objective = quest.objectives.first { it.id == round.objectiveId }
-        if (objective.encounterId != null) return QuestChange.Blocked(ActionRequirement.QuestUnavailable)
+        if (quest.itemCommission || objective.encounterId != null) return QuestChange.Blocked(ActionRequirement.QuestUnavailable)
         if (!at(state, objectiveLocation(objective))) return QuestChange.Blocked(ActionRequirement.QuestLocation)
         if (quest.settleOnObjective) return settle(state, quest, round)
         return change(state, quest, round.copy(stage = QuestStage.READY))
@@ -135,7 +182,7 @@ internal class StarterQuests(private val content: GameContent, private val train
         val quest = quests[action.questId] ?: return QuestChange.Blocked(ActionRequirement.QuestUnavailable)
         if (!at(state, npcLocation(quest.turnInNpcId))) return QuestChange.Blocked(ActionRequirement.QuestLocation)
         val round = state.questRounds[quest.id]
-        if (round?.number != action.round || round.stage != QuestStage.READY) {
+        if (round?.number != action.round || round.stage != quest.turnInStage) {
             return QuestChange.Blocked(ActionRequirement.QuestRoundChanged)
         }
         return settle(state, quest, round)
@@ -149,15 +196,36 @@ internal class StarterQuests(private val content: GameContent, private val train
             } else current
         }
 
-    fun claimBattleLoot(state: GameState, encounterId: String): GameState =
+    fun recordSparringWin(state: GameState, battle: SavedSparring): GameState {
+        if (battle.fight.formal) return state
+        val before = battle.fight.explorationAtStart ?: return state
+        return state.questRounds.entries.fold(state) { current, (id, round) ->
+            val quest = quests.getValue(id)
+            if (quest.sectDrill && round.stage == QuestStage.IN_PROGRESS && before.questRounds[id] == round &&
+                quest.objectives.single().encounterId == battle.fight.encounterId) {
+                change(current, quest, round.copy(pendingBoutId = battle.boutId)).state
+            } else current
+        }
+    }
+
+    fun claimBattleLoot(state: GameState, battle: SavedSparring): GameState =
         state.questRounds.entries.fold(state) { current, (id, round) ->
             val quest = quests.getValue(id)
             val objective = quest.objectives.first { it.id == round.objectiveId }
-            if (round.stage == QuestStage.IN_PROGRESS && objective.encounterId == encounterId &&
+            if (round.stage == QuestStage.IN_PROGRESS && objective.encounterId == battle.fight.encounterId &&
+                (!quest.sectDrill || round.pendingBoutId == battle.boutId) &&
                 quest.turnInItems.all { (state.inventory[it.itemId] ?: 0) >= it.quantity }) {
-                change(current, quest, round.copy(stage = QuestStage.READY)).state
+                change(current, quest, round.copy(stage = QuestStage.READY, pendingBoutId = null)).state
             } else current
         }
+
+    private fun itemBlock(state: GameState, quest: QuestDefinition): ActionRequirement? {
+        val missing = quest.turnInItems.firstOrNull { state.availableQuantity(it.itemId) < it.quantity }
+            ?: return null
+        if (!quest.itemCommission) return ActionRequirement.ItemMissing
+        val item = content.items.first { it.id == missing.itemId }
+        return ActionRequirement.QuestItemMissing(item.name, item.id in state.equipped.values)
+    }
 
     private fun settle(state: GameState, quest: QuestDefinition, round: QuestRound): QuestChange {
         val isIntroduction = quest.id == staff?.questId
@@ -166,10 +234,9 @@ internal class StarterQuests(private val content: GameContent, private val train
         if (state.coins > Int.MAX_VALUE - reward.coins || state.potential > Int.MAX_VALUE - reward.potential ||
             state.experience > Int.MAX_VALUE - reward.experience
         ) return QuestChange.Blocked(ActionRequirement.RewardLimit)
+        itemBlock(state, quest)?.let { return QuestChange.Blocked(it) }
         val inventory = state.inventory.toMutableMap()
         for (required in quest.turnInItems) {
-            val available = state.availableQuantity(required.itemId)
-            if (available < required.quantity) return QuestChange.Blocked(ActionRequirement.ItemMissing)
             val remaining = inventory.getValue(required.itemId) - required.quantity
             if (remaining == 0) inventory.remove(required.itemId) else inventory[required.itemId] = remaining
         }
@@ -201,11 +268,13 @@ internal class StarterQuests(private val content: GameContent, private val train
         if (round != null && round.stage != QuestStage.TURNED_IN) return ActionRequirement.QuestAlreadyActive
         val limit = quest.repeatBelowExperience
         return when {
-            limit == null && round != null -> ActionRequirement.QuestAlreadyTurnedIn
+            !quest.repeats && round != null -> ActionRequirement.QuestAlreadyTurnedIn
             limit != null && state.experience >= limit -> ActionRequirement.HouseworkRetired(limit)
             round?.number == Int.MAX_VALUE -> ActionRequirement.QuestUnavailable
-            quest.id == staff?.questId -> training.introductionBlock(state)
-            quest.requiresIntroduction && staff?.preparation(state)?.unlocked != true -> ActionRequirement.TrialIntroductionRequired
+            quest.id == staff?.questId || quest.sectDrill -> training.introductionBlock(state)
+            !quest.introductionMet(state) ->
+                if (quest.itemCommission) ActionRequirement.CommissionIntroductionRequired
+                else ActionRequirement.TrialIntroductionRequired
             else -> null
         }
     }
