@@ -12,7 +12,17 @@ import kotlin.random.Random
 
 enum class MoralityBand { SELF_SERVING, NEUTRAL, BENEVOLENT }
 
-data class NpcDialogue(val npc: NpcDefinition, val affinity: AffinityBand, val topics: List<DialogueTopic>) {
+sealed interface NpcOpening {
+    data class Task(val questId: String) : NpcOpening
+    data class SmallTalk(val topic: DialogueTopic?) : NpcOpening
+}
+
+data class NpcDialogue(
+    val npc: NpcDefinition,
+    val affinity: AffinityBand,
+    val topics: List<DialogueTopic>,
+    val opening: NpcOpening? = null,
+) {
     val morality: MoralityBand = when {
         npc.morality <= -20 -> MoralityBand.SELF_SERVING
         npc.morality >= 20 -> MoralityBand.BENEVOLENT
@@ -44,7 +54,7 @@ data class QuestView(
     val canCompleteHere: Boolean,
 )
 
-data class NpcMarker(val name: String, val tile: Tile, val serviceTile: Tile)
+data class NpcMarker(val name: String, val tile: Tile, val serviceTile: Tile, val id: String)
 
 internal class StarterQuests(private val content: GameContent, private val training: MartialTraining) {
     private val quests = content.quests.filter { it.objectives.isNotEmpty() }.associateBy { it.id }
@@ -59,7 +69,7 @@ internal class StarterQuests(private val content: GameContent, private val train
             state.questRounds.all { (id, round) ->
                 val quest = quests[id]
                 quest != null && round.number > 0 &&
-                    (quest.repeatBelowExperience != null || round.number == 1) &&
+                    (quest.repeats || round.number == 1) &&
                     quest.objectives.any { it.id == round.objectiveId }
             }
 
@@ -79,7 +89,7 @@ internal class StarterQuests(private val content: GameContent, private val train
 
     fun markers(scene: String): List<NpcMarker> = content.npcs.mapNotNull { npc ->
         val place = locations.getValue(npc.locationId)
-        if (place.sceneId == scene) NpcMarker(npc.name, place.objectTile ?: place.tile, place.tile) else null
+        if (place.sceneId == scene) NpcMarker(npc.name, place.objectTile ?: place.tile, place.tile, npc.id) else null
     }
 
     fun views(state: GameState): List<QuestView> = quests.values.map { quest ->
@@ -201,7 +211,7 @@ internal class StarterQuests(private val content: GameContent, private val train
         if (round != null && round.stage != QuestStage.TURNED_IN) return ActionRequirement.QuestAlreadyActive
         val limit = quest.repeatBelowExperience
         return when {
-            limit == null && round != null -> ActionRequirement.QuestAlreadyTurnedIn
+            !quest.repeats && round != null -> ActionRequirement.QuestAlreadyTurnedIn
             limit != null && state.experience >= limit -> ActionRequirement.HouseworkRetired(limit)
             round?.number == Int.MAX_VALUE -> ActionRequirement.QuestUnavailable
             quest.id == staff?.questId -> training.introductionBlock(state)

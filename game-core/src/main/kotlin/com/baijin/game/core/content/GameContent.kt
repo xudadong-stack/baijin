@@ -63,6 +63,8 @@ data class NpcDefinition(
     override val id: String,
     override val name: String,
     val locationId: String,
+    val description: String,
+    val challengeEncounterId: String,
     val morality: Int,
     val initialAffinity: Int,
     val luck: Int,
@@ -98,7 +100,10 @@ data class QuestDefinition(
     val settleOnObjective: Boolean = false,
     val requiresIntroduction: Boolean = false,
     val turnInItems: List<ItemAmount> = emptyList(),
-) : ContentEntry
+    val repeatable: Boolean = false,
+) : ContentEntry {
+    val repeats: Boolean get() = repeatable || repeatBelowExperience != null
+}
 
 @Serializable
 data class QuestObjective(
