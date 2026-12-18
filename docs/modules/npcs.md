@@ -14,12 +14,14 @@
 
 ## 小镇与周边
 
+[平安镇人物站位与首批美术设计](../art/pingan-town-npc-design.md)记录《平安镇全图》的位置依据、Blender 总图试摆点和首批造型。
+
 - [小镇民居与市街](npcs/town-street.md) · [老婆婆](npcs/town-street.md#老婆婆) · [中年妇人](npcs/town-street.md#中年妇人) · [游方郎中](npcs/town-street.md#游方郎中)
 - [校场](npcs/training-yard.md) · [师父](npcs/training-yard.md#师父) · [校场陪练](npcs/training-yard.md#校场陪练) · [试武对手](npcs/training-yard.md#试武对手)
 - [镇公所](npcs/town-hall.md) · [顾炎武](npcs/town-hall.md#顾炎武) · [村长](npcs/town-hall.md#村长) · [捕快](npcs/town-hall.md#捕快)
 - [镇外采石场](npcs/quarry.md) · [石料管事](npcs/quarry.md#石料管事)
 - [镇口修路工地](npcs/roadwork.md) · [工地管事](npcs/roadwork.md#工地管事)
-- [公共授艺者（已确认，待实现）](npcs/public-teachers.md) · 顾炎武与独行大侠的教学分工、学费和分阶段开放规则
+- [公共授艺者](npcs/public-teachers.md) · 顾炎武与独行大侠的入门教学、学费和分阶段开放规则
 
 初始好感度针对每个新角色设置，当前好感度按游戏事件变化。善恶值与当前好感度的用途见 [战败处置](combat.md#战败处置)。
 
@@ -30,8 +32,9 @@
 | [师父](npcs/training-yard.md#师父) | 发布校场口信和师门委托，受理交付及武学请教 | 校场任务对应人物待核对 |
 | [校场陪练](npcs/training-yard.md#校场陪练) | 确认校场口信，接受切磋 | 校场任务对应人物待核对 |
 | [试武对手](npcs/training-yard.md#试武对手) | 在北台接受校场试武 | 校场任务对应人物待核对 |
-| [顾炎武](npcs/town-hall.md#顾炎武) | 已确认持续教授读书识字，收取潜能与铜钱学费，待实现 | [NC2000 公共授艺](../reference/nc2000.md#nc2000-公共授艺) |
-| [独行大侠](npcs/public-teachers.md) | 已确认分阶段教授公共基本功，收取潜能与铜钱学费，待实现 | [NC2000 公共授艺](../reference/nc2000.md#nc2000-公共授艺)，本作地点待定 |
+| [顾炎武](npcs/town-hall.md#顾炎武) | 在镇公所外间教授读书识字，当前开放入门段 | [NC2000 公共授艺](../reference/nc2000.md#nc2000-公共授艺) |
+| [独行大侠](npcs/public-teachers.md) | 在北市回街客栈外教授公共基本功、登记公开试武，当前开放入门段 | [NC2000 公共授艺](../reference/nc2000.md#nc2000-公共授艺) |
+| [道德和尚](world.md#终局挑战) | 在镇西南街与居民来往，在合印门内主持本作终局试艺 | [NC2000 六派信物](../reference/nc2000.md#nc2000-六派信物) |
 | [村长](npcs/town-hall.md#村长) | 在对话中派发拜访委托 | [NC2000 任务参考](../reference/nc2000.md#掌机版任务参考) |
 | [捕快](npcs/town-hall.md#捕快) | 在对话中派发追缉 | 已核对称呼与追缉职责。[NC2000 捕快追缉](../reference/nc2000.md#nc2000-捕快追缉) |
 | [石料管事](npcs/quarry.md#石料管事) | 派发搬运差事、发放石料 | 已核对原版称呼。[石料搬运的版本记录](../reference/nc2000.md#石料搬运的版本记录) |
