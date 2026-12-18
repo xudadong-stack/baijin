@@ -4,11 +4,86 @@
 
 ![小镇横屏探索参考图，街道贯穿画面，角色站在水井旁，左下有圆形摇杆](images/baijin-town-exploration.png)
 
-概念图提供材质、人物比例、斜俯视视角和探索界面风格。当前道路、水道、建筑与室内排版以[现有 NC2000 参考图片](../reference/nc2000-west-layout.md)为准，已替换早先 D01 的自定格图。[小镇开局地图](../modules/world/town.md#小镇格图) · [NPC 人物索引](../modules/npcs.md#小镇与周边)
+概念图提供材质、人物比例和早期探索布局参考。新增或改造的界面遵循[墨青描金视觉规范](ui-style.md)。当前道路、水道、建筑与室内排版以[现有 NC2000 参考图片](../reference/nc2000-west-layout.md)为准，已替换早先 D01 的自定格图。[小镇开局地图](../modules/world/town.md#小镇格图) · [NPC 人物索引](../modules/npcs.md#小镇与周边)
+
+## Blender 场景搭建
+
+新增和改造的地图、建筑、地面、墙件及室内外陈设统一用 Blender 搭建。室外以镇西、镇东为样板，室内以[开顶主角家](player-home.md)为样板。探索镜头采用上北、下南、左西、右东的正交俯视，保持屋檐、墙身、门槛和桥面的高低关系。瓦、木、石和灰泥沿用小镇的材质与柔和日光，各地点用符合用途的门面和陈设辨认。
+
+建筑按实际用途确定体量、屋顶、开间和门前空间。民居体现居住和炊事，店铺把售卖或作业的空间朝向街道，公用建筑按用途确定开敞程度和入口层次。先在总图尺寸验证轮廓，再在探索尺寸核对入口、招牌和器物。
+
+按场景格图确定道路、门位、家具占地和交互锚点。先用主角实际尺寸核对适用的墙角、门洞、桥头和通行路线，再用同一镜头烘焙底图、投影和前景深度，交给 Android Canvas 显示。人物画风以[已确认的男女主角手绘立绘](#生成人物时保留的元素)为准。
+
+## 老婆婆家的家务陈设
+
+[家务陈设脚本](../../tools/town-art/housework.py)沿用室内和街区同一套正交俯视、暖光和材质。屋内西墙边保留竹扫帚和簸箕。另渲染透明落叶、纸屑图层，接到扫地任务后在同一格显示，收工保存后隐藏。门外左侧为带木桩的三层柴堆，柴堆和南井按场景投影遮挡。核对待扫、扫净、屋外柴堆、井口及从门槛到桥头的通路。
+
+按[开顶室内](player-home.md)重建 `granny_home`，将生成的 `granny_home/town_sweep_litter.png` 同步到 `app/src/main/res/drawable-nodpi/`，按下文总图步骤用当前茅屋版工程烘焙街景。随包格图的柴堆位置通过 `FIREWOOD` 陈设传入，室内扫具使用 `SWEEPING`。
+
+## Blender 室外地图
+
+镇西和镇东采用同一套正交镜头，从正南向北俯视。东西街路在屏幕上水平，南北街路垂直，摇杆方向对应屏幕上下左右。青瓦、暖木、石板与蓝绿水面统一打光。水面低于街道，石岸画出临水立面，两种方向的桥都保留连续桥面与木栏。镇西家门的门阶在屋角接到东侧通路，南井、布棚与豆腐案各有辨识。镇东用武馆木桩、药摊布棚、衙门匾额和村长家门区分路口和入口。
+
+地图源仍是随包格图与场景配置。每区从同一镜头导出彩色底图、坐标投影和前景深度。主角沿用四向公仔贴图，走上桥面时脚底随桥高抬起。树冠、屋檐和近侧栏杆按深度遮挡主角。水纹、晾衣、家畜和灶上热气继续由 Canvas 绘制。下文的手绘街景截图记录此前的美术和布局沿革。可进入的七处场景采用同组光线和材质，详见[开顶室内美术](player-home.md)。
+
+渲染源在[小镇烘焙工具](../../tools/town-art)，成品随应用打包在[室外地图资源](../../app/src/main/assets/town-art)。生成时使用 Blender 4.5 LTS、Python 3.12、Shapely 2.1.2、OpenEXR 3.4.9 和 Pillow 12.2.0。以下命令从项目根目录分别重建两区的底图、遮挡和投影。`$blender` 指向本机 Blender 可执行文件，`$font` 指向含简体中文的字体文件。
+
+```powershell
+$blender = (Resolve-Path '.tmp/town-blender/blender-4.5.17-windows-x64/blender.exe').Path
+$font = 'C:/Windows/Fonts/msyh.ttc'
+python -m pip install --target .tmp/town-blender/bake-deps shapely==2.1.2 OpenEXR==3.4.9 Pillow==12.2.0
+$env:PYTHONPATH = (Resolve-Path '.tmp/town-blender/bake-deps').Path
+foreach ($site in 'town', 'town_east') {
+    $output = Join-Path (Get-Location) ".tmp/town-blender/bakes/$site"
+    python tools/town-art/prepare.py $site $output
+    if ($LASTEXITCODE -ne 0) { throw '地图几何准备失败' }
+    & $blender --background --factory-startup --python-exit-code 1 --python tools/town-art/scene.py -- $output $font
+    if ($LASTEXITCODE -ne 0) { throw '场景渲染失败' }
+    python tools/town-art/pack.py $output "app/src/main/assets/town-art/$site"
+    if ($LASTEXITCODE -ne 0) { throw '地图资源打包失败' }
+}
+```
+
+验收时先在一屏内检查河湾、两种桥头和门槛位置，再以正常角色尺寸核对屋后、桥栏和多个出入口。测试步骤见[小镇接入与验收](../modules/world/town.md#接入与验收)和[横屏验收](../acceptance.md#真机验证)。
+
+### 平安镇总图生成
+
+T22 的东郊田埂、南郊岔路、采石场和修路工地用[郊外烘焙脚本](../../tools/town-art/haul_sites.py)读取随包格图并搭建 Blender 场景。镜头与镇内沿用同一投影，木桥、领料棚、凉棚和验料架沿既定格位摆放。生成时将 `--python` 入口换为 `tools/town-art/haul_sites.py`，在 `--` 后依序传入场景 ID 与输出目录，再用相同的 `pack.py` 打包。工地管事沿用用户素材，石料管事在样例中使用挑夫立像。[搬运石料通路](../modules/world/town.md#搬运石料通路)
+
+总图复用镇西、镇东的地标陈设和桥件，并统一重建两区与外围相接的地面、道路和河道。Blender 文件按地形、镇西、镇东、北市街及郊野片区划分集合，可按区调整。镇西、镇东通过同一张 `pingan_streets` 底图和遮挡资源显示，走到交界保持同一街景。装饰及人物的底图投影按各场景的原点换算，游戏中 NPC 仍按场景配置站位。[平安镇室外总图](../modules/world/town.md#平安镇室外总图)
+
+北市和西郊探索图直接从总图的已定分区和原点烘焙。用 [分区烘焙脚本](../../tools/town-art/bake_overview_sector.py) 依次接收场景 ID、总图 `.blend` 路径与输出目录，成品用 `pack.py` 打包。
+
+北市分区烘焙时在回街加石井、布架、肉摊和糖串架。用[接点补烘脚本](../../tools/town-art/bake_world_approach.py)传入 `north_market`、分区生成的 `north_market.blend` 与新输出目录，接上林径北端的北渡桥引道，再用 `pack.py` 打包补烘结果。东郊田埂的卸担木箱和凉棚由 `haul_sites.py` 随田埂一起烘焙。三清观外院用 [周边场景烘焙脚本](../../tools/town-art/exploration_sites.py) 读取随包格图，搭建青瓦前殿、石坪和石泉。复用上面的 Blender、Python 依赖和打包命令。三清观的 `--` 参数依次为 `wudang_sanqing` 和输出目录。[三清观进出与交互格](../modules/world.md#门派驻地与拜师线索) · [镇外场景制作](../modules/world/regions.md)
+
+镇内七栋建筑按原有门位和用途分别搭建。主角家用白墙灰瓦和灶房，老婆婆家是低矮土墙茅屋，村长家用高低错落的白墙。裁缝店以二层布廊朝街，豆腐店在单坡屋檐下保留灶和工作案。武馆用开敞木柱廊和练功桩，衙门用重檐、朱柱和石台阶。外围铺面按卸货、摆摊和作业的需求建模，其经营用途供底稿审阅。模型由[总图建筑脚本](../../tools/town-art/overview_buildings.py)生成。
+
+沿用上面的 Blender 与 Python 依赖。先生成镇西和镇东的 `.blend`，再从项目根目录执行以下命令。总图输出为 `ping-an-overview.blend` 和 `ping-an-overview.png`。
+
+```powershell
+$overview = '.tmp/town-blender/full-town'
+$townBakes = '.tmp/town-blender/bakes'
+python tools/town-art/overview_layout.py $overview
+if ($LASTEXITCODE -ne 0) { throw '总图格网校验失败' }
+python tools/town-art/prepare.py town_overview $overview
+if ($LASTEXITCODE -ne 0) { throw '总图几何准备失败' }
+& $blender --background --factory-startup --python-exit-code 1 --python tools/town-art/overview_scene.py -- $overview "$townBakes/town/town.blend" "$townBakes/town_east/town_east.blend"
+if ($LASTEXITCODE -ne 0) { throw '总图渲染失败' }
+```
+
+用总图烘焙游戏里的镇西和镇东。输出工程同时标记了两个街区的门位、露天 NPC 与互动格。
+
+```powershell
+$streetBake = '.tmp/town-blender/pingan-streets'
+& $blender --background --factory-startup --python-exit-code 1 --python tools/town-art/bake_pingan_streets.py -- "$overview/ping-an-overview.blend" $streetBake
+if ($LASTEXITCODE -ne 0) { throw '平安镇街景烘焙失败' }
+python tools/town-art/pack.py $streetBake app/src/main/assets/town-art/pingan_streets
+if ($LASTEXITCODE -ne 0) { throw '平安镇街景打包失败' }
+```
 
 ## 共同画法
 
-- **手绘淡彩。** 用细墨线勾出屋檐、井栏、衣服等主要轮廓。低饱和色块表现瓦、木、土和石，保留少量瓦缝、木纹和石块接缝。路面和界面阅读区留出平整色面。
+- **材质与轮廓。** 场景用低饱和材质表现瓦、木、土和石，保留少量瓦缝、木纹和石块接缝。人物以细墨线和淡彩表现衣服与轮廓。路面和界面阅读区留出平整色面。
 - **市井日常。** 保留青瓦白墙、旧木院门、布棚、竹篮和陶罐。器物放在有人会用的位置，像井边的水桶、院门旁的粮篮、校场里的练功木桩。花木沿墙根和街边成簇，路上留出走动空间。
 - **统一光线。** 地图和人物共用柔和的日光与投影方向。屋檐下、井栏内侧和人物脚下有轻重不同的阴影。
 
@@ -19,14 +94,14 @@
 | 灰米 | `#B3A189` | 石墙、井栏与路沿 |
 | 暖棕 | `#94735B` | 木门、井架与木桶 |
 | 灰绿 | `#768561` | 树叶和墙边草木 |
-| 暖白 | `#F1E4CD` | 素纸界面底色 |
-| 墨青 | `#445C62` | 当前主要操作的按钮 |
+| 暖白 | `#F1E4CD` | 早期素纸界面底色 |
+| 墨青 | `#445C62` | 早期概念图中的主操作按钮 |
 
 色值用来对照材质和明暗，随场景光照调整。朱红用于界面上的伤势和警示。
 
 ## 画地图时保留的元素
 
-用斜俯视画出街巷和院落，让屋顶、墙面与地面同时可读。以小镇格图核对通行格和交互格，再画路面和遮挡。路沿、墙和门洞把能走的路径交代清楚，井、院门和校场各有不同的轮廓。
+用上北下南的正交俯视呈现街巷和院落，让屋顶、墙面与地面同时可读。以格图核对通行格和交互格，再搭设路面和遮挡。路沿、墙和门洞把能走的路径交代清楚，井、院门和校场各有不同的轮廓。
 
 | 元素 | 保留的画法 | 放进地图时检查 |
 | --- | --- | --- |
@@ -59,9 +134,11 @@
 
 - 常态探索以铺满横屏的地图为主。左下摇杆叠在地图上，采用半透明圆盘、四向箭头和中心摇杆。拨住连续走，松手回中。
 - 角色到达水井的交互格时，右侧显示井边信息栏，呈现角色读数和「喝水」操作。离开井边后信息栏收起。[井边站位](../modules/world/town.md#地点与交互格)
-- 井边信息栏采用暖白素纸、细分隔线和深墨正文。「喝水」用墨青色强调。低饱和状态条按实际角色数值显示。按钮与文字的安全区按两种横屏比例核对。[触控与布局验收](../acceptance.md#真机验证)
+- 现有井边信息栏沿用暖白素纸和深墨正文。「喝水」用墨青色强调。后续改造按[界面视觉规范](ui-style.md)选色，保持状态条读取实际角色数值，按两种横屏比例检查按钮与文字的安全区。[触控与布局验收](../acceptance.md#真机验证)
 
 ## 随包贴图
+
+以下记录 Blender 改造前的室外美术选型、摆放和检查。仍在使用的人物及街边动态素材沿用同组约定。
 
 镇西布局重排复用已有 `town_v2_` 小镇素材、`home_` 室内素材和已确认男女主角；后续小镇氛围增补使用 `town_village_` 素材，见下方记录。小镇素材原由 Grsai `gpt-image-2.6` 生成，原始 PNG、完整提示词、任务 ID 与拆图脚本保存在 `.tmp/town-redraw/`；室内源图在 `.tmp/hero-home/`。[随包贴图](../../app/src/main/res/drawable-nodpi)
 
@@ -130,12 +207,12 @@
 
 > 原创市井武侠的细墨线和手绘淡彩。瓦青、土褐、灰绿、暖白，柔和日光。用青瓦、旧木、青灰石和布衣表现朴素的小镇日常，轮廓清晰。
 
-- **地图。** 生成「地点」的斜俯视地图底图。按给定格图画出主路、转角、围墙、出入口和交互位置，用实物轮廓区分「地标」。底图供角色和界面叠加。
+- **地图。** 概念图用格图标出主路、转角、围墙、出入口和交互位置，用实物轮廓区分地标。随包地图按 [Blender 场景搭建](#blender-场景搭建) 导出。
 - **人物。** 用[男女主角样板](images/baijin-opening-travelers.png)作风格参考，生成「人物称呼」的全身地图贴图。按档案写明年龄、身份、衣着、发式与姿态，沿用[统一人物画风](#生成人物时保留的元素)并按游戏内尺寸验收。
 
 ### 成组素材验收
 
-《英雄坛说》灰度图 004 和 002 用于核对素材类别、拆件方式和原图用法。地图的画风、镜头和景物比例以本页的白金探索参考图为准。人物画风以[男女主角样板](#生成人物时保留的元素)为准。
+《英雄坛说》灰度图 004 和 002 用于核对素材类别、拆件方式和原图用法。地图的画风、镜头和景物比例以[已确认的 Blender 场景样板](#blender-场景搭建)为准。人物画风以[男女主角样板](#生成人物时保留的元素)为准。
 
 **生成前先定齐套条件。** 按组登记用途、使用场景、必备变体、验收样板和缺件。将必备变体写进生图要求。同一物件兼有场景摆放和背包用途时，分别登记场景贴图和物品图标。
 
