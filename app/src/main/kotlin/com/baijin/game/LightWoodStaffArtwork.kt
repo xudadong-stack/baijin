@@ -3,6 +3,7 @@ package com.baijin.game
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import com.baijin.game.core.Direction
 import com.baijin.game.core.Gender
 
 internal class LightWoodStaffArtwork {
@@ -19,18 +20,35 @@ internal class LightWoodStaffArtwork {
         canvas.scale(frame.width() / 256f, frame.height() / 320f)
         canvas.translate(hold.x.toFloat(), hold.y.toFloat())
         canvas.rotate(hold.angle.toFloat())
+        drawShaft(canvas, -112f, 61f)
+        canvas.restoreToCount(checkpoint)
+    }
 
+    fun drawAcrossLap(canvas: Canvas, frame: RectF, direction: Direction) {
+        val checkpoint = canvas.save()
+        canvas.translate(frame.left, frame.top)
+        canvas.scale(frame.width() / 256f, frame.height() / 320f)
+        canvas.translate(128f, if (direction == Direction.NORTH) 300f else 286f)
+        canvas.rotate(when (direction) {
+            Direction.NORTH -> 90f
+            Direction.SOUTH -> 86f
+            Direction.WEST -> 98f
+            Direction.EAST -> 82f
+        })
+        drawShaft(canvas, -65f, 65f)
+        canvas.restoreToCount(checkpoint)
+    }
+
+    private fun drawShaft(canvas: Canvas, from: Float, to: Float) {
         ink.color = 0xFF49372A.toInt()
         ink.strokeWidth = 13f
-        canvas.drawLine(0f, -112f, 0f, 61f, ink)
+        canvas.drawLine(0f, from, 0f, to, ink)
         ink.color = 0xFF946A40.toInt()
         ink.strokeWidth = 9f
-        canvas.drawLine(0f, -112f, 0f, 61f, ink)
+        canvas.drawLine(0f, from, 0f, to, ink)
         ink.color = 0xFFE0B579.toInt()
         ink.strokeWidth = 2.5f
-        canvas.drawLine(-2f, -110f, -2f, 58f, ink)
-
-        canvas.restoreToCount(checkpoint)
+        canvas.drawLine(-2f, from + 2f, -2f, to - 3f, ink)
     }
 
     companion object {
